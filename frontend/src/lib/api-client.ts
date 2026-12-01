@@ -2,6 +2,8 @@ import axios, { AxiosError } from "axios";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 const USER_ID = import.meta.env.VITE_USER_ID;
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
+const DEMO_USER_ID = "11111111-1111-1111-1111-111111111111";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -11,7 +13,10 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  if (USER_ID) {
+  if (DEMO_MODE) {
+    config.headers["x-demo-mode"] = "true";
+    config.headers["X-User-Id"] = DEMO_USER_ID;
+  } else if (USER_ID) {
     config.headers["X-User-Id"] = USER_ID;
   }
 

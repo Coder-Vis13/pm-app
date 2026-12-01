@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { TaskDep } from "../types/database";
+import { StatusType, TaskDep } from "../types/database";
 import { requireProjectAccess, validateTaskAccess } from "./accessService";
 
 //All deps where blocked task is in project
@@ -130,6 +130,68 @@ if (!data) {
 }
 }
 
+export interface DependencyTaskInfo {
+  id: string;
+  title: string;
+  status: StatusType;
+  start_date: string | null;
+  due_date: string | null;
+  is_deleted: boolean;
+}
+
+// Builds dependency details from already-loaded dependency and task rows.
+export function buildTaskDependencyDetails(
+  deps: TaskDep[],
+  tasks: DependencyTaskInfo[],
+  currentTask: DependencyTaskInfo
+) {
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const currentTaskData = taskById.get(currentTask.id) ?? currentTask;
+
+  return deps.map((dep) => {
+    const blockingTask = dep.blocking_task_id
+      ? taskById.get(dep.blocking_task_id)
+      : undefined;
+    const blockedTask = dep.blocked_task_id
+      ? taskById.get(dep.blocked_task_id)
+      : undefined;
+
+    const blockingDueDate = blockingTask?.due_date
+      ? new Date(blockingTask.due_date).getTime()
+      : null;
+    const blockedStartDate = blockedTask?.start_date
+      ? new Date(blockedTask.start_date).getTime()
+      : null;
+    const blockedDueDate = blockedTask?.due_date
+      ? new Date(blockedTask.due_date).getTime()
+      : null;
+    const dateConflict =
+      blockingTask?.is_deleted === false &&
+      blockedTask?.is_deleted === false &&
+      blockingTask.status !== "done" &&
+      blockingDueDate !== null &&
+      ((blockedStartDate !== null && blockedStartDate < blockingDueDate) ||
+        (blockedDueDate !== null && blockedDueDate < blockingDueDate));
+
+    return {
+      ...dep,
+      blocking_task_title: blockingTask?.title ?? "Unknown task",
+      blocking_task_status: blockingTask?.status ?? null,
+      blocking_task_start_date: blockingTask?.start_date ?? null,
+      blocking_task_due_date: blockingTask?.due_date ?? null,
+      blocking_task_is_deleted: blockingTask?.is_deleted ?? null,
+      blocked_task_title: blockedTask?.title ?? "Unknown task",
+      blocked_task_status: blockedTask?.status ?? currentTaskData.status ?? null,
+      blocked_task_start_date:
+        blockedTask?.start_date ?? currentTaskData.start_date ?? null,
+      blocked_task_due_date:
+        blockedTask?.due_date ?? currentTaskData.due_date ?? null,
+      blocked_task_is_deleted:
+        blockedTask?.is_deleted ?? currentTaskData.is_deleted ?? null,
+      date_conflict: dateConflict,
+    };
+  });
+}
 
 export async function listTaskDependenciesForTask(
   taskId: string,
@@ -168,59 +230,11 @@ export async function listTaskDependenciesForTask(
     throw new AppError(taskError.message, 500);
   }
 
-  const taskById = new Map(
-    (tasks ?? []).map((task) => [task.id, task])
+  return buildTaskDependencyDetails(
+    deps,
+    (tasks ?? []) as DependencyTaskInfo[],
+    currentTask as DependencyTaskInfo
   );
-
-  const currentTaskData = taskById.get(currentTask.id) ?? currentTask;
-
-  return deps.map((dep) => {
-    const blockingTask = dep.blocking_task_id
-      ? taskById.get(dep.blocking_task_id)
-      : undefined;
-    const blockedTask = dep.blocked_task_id
-      ? taskById.get(dep.blocked_task_id)
-      : undefined;
-
-    const blockingDueDate = blockingTask?.due_date
-      ? new Date(blockingTask.due_date).getTime()
-      : null;
-    const blockedStartDate = blockedTask?.start_date
-      ? new Date(blockedTask.start_date).getTime()
-      : null;
-    const blockedDueDate = blockedTask?.due_date
-      ? new Date(blockedTask.due_date).getTime()
-      : null;
-
-    const dateConflict =
-      blockingTask?.is_deleted === false &&
-      blockedTask?.is_deleted === false &&
-      blockingTask.status !== "done" &&
-      blockingDueDate !== null &&
-      ((blockedStartDate !== null &&
-        blockedStartDate < blockingDueDate) ||
-        (blockedDueDate !== null &&
-          blockedDueDate < blockingDueDate));
-
-    return {
-      ...dep,
-      blocking_task_title: blockingTask?.title ?? "Unknown task",
-      blocking_task_status: blockingTask?.status ?? null,
-      blocking_task_start_date: blockingTask?.start_date ?? null,
-      blocking_task_due_date: blockingTask?.due_date ?? null,
-      blocking_task_is_deleted: blockingTask?.is_deleted ?? null,
-      blocked_task_title: blockedTask?.title ?? "Unknown task",
-      blocked_task_status:
-        blockedTask?.status ?? currentTaskData.status ?? null,
-      blocked_task_start_date:
-        blockedTask?.start_date ?? currentTaskData.start_date ?? null,
-      blocked_task_due_date:
-        blockedTask?.due_date ?? currentTaskData.due_date ?? null,
-      blocked_task_is_deleted:
-        blockedTask?.is_deleted ?? currentTaskData.is_deleted ?? null,
-      date_conflict: dateConflict,
-    };
-  });
 }
 
 export async function listTaskDependencies(

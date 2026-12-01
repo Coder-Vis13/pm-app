@@ -40,6 +40,7 @@ export interface IntelligenceCardViewModel {
   title: string;
   metric: string;
   explanation: string;
+  taskId?: string;
 }
 
 export interface WorkflowSignalsViewModel {
@@ -149,12 +150,21 @@ function formatInsightMetric(
   metrics: Record<string, unknown>
 ): string {
   if (type === "waiting") {
-    const hours = Number(metrics.idleHours ?? metrics.currentIdleHours ?? 0);
+    const idleHours = Number(metrics.idleHours ?? 0);
+    const currentIdleHours = Number(metrics.currentIdleHours ?? 0);
+    const hours = idleHours > 0 ? idleHours : currentIdleHours;
     const segments = Number(metrics.idleSegmentCount ?? 0);
-    if (hours > 0) return `${hours.toFixed(1)}h waiting`;
-    if (segments > 0) {
-      return `${segments} waiting period${segments === 1 ? "" : "s"}`;
+
+    if (
+      "idleHours" in metrics ||
+      "currentIdleHours" in metrics ||
+      "idleSegmentCount" in metrics
+    ) {
+      return `${hours.toFixed(1)}h waiting · ${segments} idle period${
+        segments === 1 ? "" : "s"
+      }`;
     }
+
     return "Waiting activity detected";
   }
 
@@ -176,32 +186,33 @@ function formatInsightMetric(
 }
 
 
-function formatWaitingExplanation(metrics: Record<string, unknown>): string {
+function formatWaitingExplanation(
+  metrics: Record<string, unknown>,
+  narrative?: string | null
+): string {
   const idleHours = Number(metrics.idleHours ?? 0);
   const currentIdle = Number(metrics.currentIdleHours ?? 0);
   const segments = Number(metrics.idleSegmentCount ?? 0);
+  const totalHours = idleHours > 0 ? idleHours : currentIdle;
+  const periodLabel = `idle period${segments === 1 ? "" : "s"}`;
 
-  if (currentIdle > 0 && segments > 1) {
-    return `Currently waiting for ${currentIdle.toFixed(1)} hours, after ${segments} waiting periods in total.`;
+  if (
+    "idleHours" in metrics ||
+    "currentIdleHours" in metrics ||
+    "idleSegmentCount" in metrics
+  ) {
+    const explanation =
+      `Spent ${totalHours.toFixed(1)} hours waiting across ` +
+      `${segments} ${periodLabel}.`;
+
+    if (currentIdle > 0) {
+      return `${explanation} Currently idle for ${currentIdle.toFixed(1)} hours.`;
+    }
+
+    return explanation;
   }
 
-  if (currentIdle > 0) {
-    return `Currently waiting for ${currentIdle.toFixed(1)} hours with no recorded progress during this period.`;
-  }
-
-  if (idleHours > 0 && segments > 1) {
-    return `Spent ${idleHours.toFixed(1)} hours waiting across ${segments} separate waiting periods.`;
-  }
-
-  if (idleHours > 0) {
-    return `Spent ${idleHours.toFixed(1)} hours in a waiting state.`;
-  }
-
-  if (segments > 1) {
-    return `Entered a waiting state ${segments} times during its recorded workflow.`;
-  }
-
-  return "The workflow history contains a waiting period for this task.";
+  return narrative ?? "The workflow history contains a waiting period for this task.";
 }
 
 function formatHandoffExplanation(metrics: Record<string, unknown>): string {
@@ -254,9 +265,13 @@ function formatFocusExplanation(metrics: Record<string, unknown>): string {
 
 function formatInsightExplanation(
   type: Exclude<IntelligenceFilter, "all">,
-  metrics: Record<string, unknown>
+  metrics: Record<string, unknown>,
+  narrative?: string | null
 ): string {
-  if (type === "waiting") return formatWaitingExplanation(metrics);
+  if (type === "waiting") {
+    return formatWaitingExplanation(metrics, narrative);
+  }
+
   if (type === "handoff") return formatHandoffExplanation(metrics);
   return formatFocusExplanation(metrics);
 }
@@ -269,10 +284,12 @@ export function formatIntelligenceCards(
   return insights.map((insight) => {
     const type = normalizeInsightType(insight.insight_type);
     const metrics = (insight.metrics ?? {}) as Record<string, unknown>;
+    const isUserInsight = insight.entity_type === "user";
     const title =
-      insight.entity_type === "user"
+      insight.entity_label ??
+      (isUserInsight
         ? (projectMeta.userLabels[insight.entity_id ?? ""] ?? "Member")
-        : (projectMeta.taskLabels[insight.entity_id ?? ""] ?? "Task");
+        : (projectMeta.taskLabels[insight.entity_id ?? ""] ?? "Task"));
 
     return {
       id: insight.id,
@@ -280,7 +297,8 @@ export function formatIntelligenceCards(
       typeLabel: INSIGHT_TYPE_LABELS[type],
       title,
       metric: formatInsightMetric(type, metrics),
-      explanation: formatInsightExplanation(type, metrics),
+      explanation: formatInsightExplanation(type, metrics, insight.narrative),
+      taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
     };
   });
 }

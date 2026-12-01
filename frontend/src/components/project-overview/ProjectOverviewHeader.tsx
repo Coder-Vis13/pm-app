@@ -1,4 +1,3 @@
-import { MoreHorizontal, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ProjectOverviewViewModel } from "@/data/project-overview/formatters";
 
@@ -25,14 +24,6 @@ export function ProjectOverviewHeader({ data }: ProjectOverviewHeaderProps) {
           <span className="text-neutral-800">{data.projectName}</span>
         </nav>
 
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="More options">
-            <MoreHorizontal className="size-4" strokeWidth={1.75} />
-          </Button>
-          <Button variant="ghost" size="icon" aria-label="Project settings">
-            <Settings className="size-4" strokeWidth={1.75} />
-          </Button>
-        </div>
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

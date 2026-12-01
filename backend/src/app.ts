@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { requireUser } from "./middleware/auth";
+import { demoMode } from "./middleware/demoMode";
 import { errorHandler } from "./middleware/errorHandler";
 import projectRoutes from "./routes/projects";
 import sectionRoutes from "./routes/sections";
@@ -17,6 +18,7 @@ export function createApp() {
 
   app.use(cors());
   app.use(express.json());
+  app.use(demoMode);
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true });

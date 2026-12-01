@@ -12,6 +12,7 @@ import { SectionLabel } from "./shared";
 interface ProjectIntelligenceProps {
   cards: IntelligenceCardViewModel[];
   totalCount: number;
+  onTaskSelect?: (taskId: string) => void;
 }
 
 const FILTERS: { id: IntelligenceFilter; label: string }[] = [
@@ -24,6 +25,7 @@ const FILTERS: { id: IntelligenceFilter; label: string }[] = [
 export function ProjectIntelligence({
   cards,
   totalCount,
+  onTaskSelect,
 }: ProjectIntelligenceProps) {
   const [filter, setFilter] = useState<IntelligenceFilter>("all");
   const visible = filterIntelligenceCards(cards, filter).slice(0, 4);
@@ -60,7 +62,11 @@ export function ProjectIntelligence({
 
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((card) => (
-          <IntelligenceCard key={card.id} card={card} />
+          <IntelligenceCard
+            key={card.id}
+            card={card}
+            onTaskSelect={onTaskSelect}
+          />
         ))}
       </div>
 

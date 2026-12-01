@@ -18,12 +18,35 @@ import {
 import { getTaskImpact } from "../services/dependencyAnalysisService";
 import { addAssignee, listAssignees, removeAssignee } from "../services/assigneeService";
 import { StatusType } from "../types/database";
+import {
+  addDemoAssignee,
+  createDemoSubtask,
+  createDemoTask,
+  deleteDemoTask,
+  getDemoTaskImpact,
+  getDemoSectionTaskSummary,
+  listDemoAssignees,
+  listDemoDependencyDetails,
+  listDemoMyTasks,
+  listDemoSectionTasks,
+  listDemoTaskHistory,
+  listDemoSubtasks,
+  listDemoTasks,
+  removeDemoAssignee,
+  updateDemoTask,
+  updateDemoTaskStatus,
+  validateDemoTaskAccess,
+} from "../services/demoDataService";
+import { buildStatusTimeline, sumIdleHours } from "../services/historyService";
 
 const router = Router();
 
 router.get("/project/:projectId", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      return res.json(listDemoTasks(req.params.projectId));
+    }
     const tasks = await listTasks(req.params.projectId, userId);
     res.json(tasks);
   } catch (err) {
@@ -42,6 +65,9 @@ router.get("/project/:projectId", async (req, res, next) => {
 router.get("/my", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      return res.json(listDemoMyTasks(userId));
+    }
 
     const tasks = await listMyTasks(userId);
 
@@ -70,6 +96,21 @@ router.post("/project/:projectId", async (req, res, next) => {
       return res.status(400).json({
         message: "Invalid task status",
       });
+    }
+
+    if (req.isDemoMode) {
+      return res.status(201).json(createDemoTask({
+        title: req.body.title,
+        projectId: req.params.projectId,
+        sectionId: req.body.sectionId,
+        userId,
+        description: req.body.description,
+        priority: req.body.priority,
+        status,
+        startDate: req.body.startDate,
+        dueDate: req.body.dueDate,
+        parentTaskId: req.body.parentTaskId,
+      }));
     }
 
     const task = await createTask({
@@ -125,6 +166,14 @@ router.get(
         status = rawStatus as StatusType;
       }
 
+      if (req.isDemoMode) {
+        return res.json(listDemoSectionTasks(
+          req.params.projectId,
+          req.params.sectionId,
+          status
+        ));
+      }
+
       const tasks = await listSectionTasks(
         req.params.projectId,
         req.params.sectionId,
@@ -146,6 +195,13 @@ router.get(
     try {
       const userId = getUserId(req);
 
+      if (req.isDemoMode) {
+        return res.json(getDemoSectionTaskSummary(
+          req.params.projectId,
+          req.params.sectionId
+        ));
+      }
+
       const summary = await getSectionTaskSummary(
         req.params.projectId,
         req.params.sectionId,
@@ -162,6 +218,16 @@ router.get(
 router.post("/:taskId/subtasks", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+
+    if (req.isDemoMode) {
+      return res.status(201).json(createDemoSubtask(req.params.taskId, userId, {
+        title: req.body.title,
+        description: req.body.description,
+        priority: req.body.priority,
+        startDate: req.body.startDate,
+        dueDate: req.body.dueDate,
+      }));
+    }
 
     const subtask = await createSubtask(
       req.params.taskId,
@@ -186,6 +252,11 @@ router.get("/:taskId/subtasks", async (req, res, next) => {
   try {
     const userId = getUserId(req);
 
+    if (req.isDemoMode) {
+      validateDemoTaskAccess(userId, req.params.taskId);
+      return res.json(listDemoSubtasks(req.params.taskId));
+    }
+
     const subtasks = await getSubtasks(
       req.params.taskId,
       userId
@@ -201,6 +272,15 @@ router.get("/:taskId/subtasks", async (req, res, next) => {
 router.get("/:taskId/detail", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      const task = validateDemoTaskAccess(userId, req.params.taskId);
+      return res.json({
+        task,
+        subtasks: listDemoSubtasks(req.params.taskId),
+        assignees: listDemoAssignees(req.params.taskId),
+        dependencyDetails: listDemoDependencyDetails(req.params.taskId),
+      });
+    }
     const bundle = await getTaskDetailBundle(req.params.taskId, userId);
     res.json(bundle);
   } catch (err) {
@@ -211,6 +291,9 @@ router.get("/:taskId/detail", async (req, res, next) => {
 router.get("/:taskId", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      return res.json(validateDemoTaskAccess(userId, req.params.taskId));
+    }
     const task = await getTaskById(req.params.taskId, userId);
     res.json(task);
   } catch (err) {
@@ -221,6 +304,18 @@ router.get("/:taskId", async (req, res, next) => {
 router.patch("/:taskId", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      return res.json(updateDemoTask(req.params.taskId, userId, {
+        title: req.body.title,
+        description: req.body.description,
+        priority: req.body.priority,
+        startDate: req.body.startDate,
+        dueDate: req.body.dueDate,
+        sectionId: req.body.sectionId,
+        delayCauseId: req.body.delayCauseId,
+        expectedUpdatedAt: req.body.expectedUpdatedAt,
+      }));
+    }
     const task = await updateTask(req.params.taskId, userId, {
       title: req.body.title,
       description: req.body.description,
@@ -240,6 +335,10 @@ router.patch("/:taskId", async (req, res, next) => {
 router.delete("/:taskId", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      deleteDemoTask(req.params.taskId, userId, req.body.expectedUpdatedAt);
+      return res.status(204).send();
+    }
     await deleteTask(req.params.taskId, userId, req.body.expectedUpdatedAt);
     res.status(204).send();
   } catch (err) {
@@ -251,6 +350,14 @@ router.patch("/:taskId/status", async (req, res, next) => {
   try {
     const userId = getUserId(req);
     const status = req.body.status as StatusType;
+    if (req.isDemoMode) {
+      return res.json(updateDemoTaskStatus(
+        req.params.taskId,
+        userId,
+        status,
+        req.body.expectedUpdatedAt
+      ));
+    }
     const task = await updateTaskStatus(req.params.taskId, userId, status, req.body.expectedUpdatedAt);
     res.json(task);
   } catch (err) {
@@ -261,6 +368,14 @@ router.patch("/:taskId/status", async (req, res, next) => {
 router.get("/:taskId/delay-days", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      const task = validateDemoTaskAccess(userId, req.params.taskId);
+      const history = listDemoTaskHistory(task.id);
+      const delayDays = Math.floor(
+        sumIdleHours(buildStatusTimeline(task.id, history, task)) / 24
+      );
+      return res.json({ taskId: task.id, delayDays, status: task.status });
+    }
     const task = await getTaskById(req.params.taskId, userId);
     const delayDays = await getDelayDays(task);
     res.json({ taskId: task.id, delayDays, status: task.status });
@@ -272,6 +387,10 @@ router.get("/:taskId/delay-days", async (req, res, next) => {
 router.get("/:taskId/impact", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      validateDemoTaskAccess(userId, req.params.taskId);
+      return res.json(getDemoTaskImpact(req.params.taskId));
+    }
     await getTaskById(req.params.taskId, userId);
     const impact = await getTaskImpact(req.params.taskId);
     res.json(impact);
@@ -284,6 +403,10 @@ router.get("/:taskId/impact", async (req, res, next) => {
 router.get("/:taskId/assignees", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+    if (req.isDemoMode) {
+      validateDemoTaskAccess(userId, req.params.taskId);
+      return res.json(listDemoAssignees(req.params.taskId));
+    }
     const assignees = await listAssignees(req.params.taskId, userId);
     res.json(assignees);
   } catch (err) {
@@ -294,6 +417,15 @@ router.get("/:taskId/assignees", async (req, res, next) => {
 router.post("/:taskId/assignees", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+
+    if (req.isDemoMode) {
+      return res.status(201).json(addDemoAssignee(
+        req.params.taskId,
+        userId,
+        req.body.assigneeId,
+        req.body.expectedUpdatedAt
+      ));
+    }
 
     const row = await addAssignee(
       req.params.taskId,
@@ -311,6 +443,15 @@ router.post("/:taskId/assignees", async (req, res, next) => {
 router.delete("/:taskId/assignees/:assigneeId", async (req, res, next) => {
   try {
     const userId = getUserId(req);
+
+    if (req.isDemoMode) {
+      return res.json(removeDemoAssignee(
+        req.params.taskId,
+        userId,
+        req.params.assigneeId,
+        req.body.expectedUpdatedAt
+      ));
+    }
 
     const result = await removeAssignee(
       req.params.taskId,

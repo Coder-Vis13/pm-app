@@ -222,11 +222,10 @@ export function extractFocusMetrics(
  Build the complete feature vector for a project.
  Direct input to anomalyDetectionService.
  */
-export async function extractProjectMetrics(
-  projectId: string,
-  userId: string
-): Promise<ProjectMetrics> {
-  const snapshot = await loadProjectAnalyticsSnapshot(projectId, userId);
+// Extracts workflow features from an already-loaded analytics snapshot.
+export function extractProjectMetricsFromSnapshot(
+  snapshot: ProjectAnalyticsSnapshot
+): ProjectMetrics {
   const timelines: StatusTimeline[] = [];
 
   for (const task of snapshot.tasks) {
@@ -268,4 +267,12 @@ export async function extractProjectMetrics(
     handoffs: handoffMetrics,
     focus,
   };
+}
+
+export async function extractProjectMetrics(
+  projectId: string,
+  userId: string
+): Promise<ProjectMetrics> {
+  const snapshot = await loadProjectAnalyticsSnapshot(projectId, userId);
+  return extractProjectMetricsFromSnapshot(snapshot);
 }

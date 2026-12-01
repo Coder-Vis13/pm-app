@@ -11,6 +11,7 @@ import {
   getUserProgressMetrics,
   sumIdleHours,
 } from "./historyService";
+import { extractFocusMetrics } from "./metricsExtractorService";
 import { getDependenciesForTaskIds } from "./dependencyService";
 import {
   loadProjectAnalyticsSnapshot,
@@ -407,6 +408,31 @@ export async function getProjectTaskCounts(
   return buildTaskCounts(projectId, tasks);
 }
 
+// Builds task counts from an already-loaded analytics snapshot.
+export function getProjectTaskCountsFromSnapshot(
+  projectId: string,
+  snapshot: ProjectAnalyticsSnapshot
+): ProjectTaskCounts {
+  return buildTaskCounts(projectId, snapshot.tasks);
+}
+
+// Builds the lighter home overview from an analytics snapshot.
+export function getProjectOverviewSummaryFromSnapshot(
+  projectId: string,
+  snapshot: ProjectAnalyticsSnapshot
+): ProjectOverview {
+  return {
+    projectId,
+    tasks: buildTaskCounts(projectId, snapshot.tasks),
+    health: computeProjectHealth(
+      snapshot.tasks,
+      snapshot.dependencies,
+      0,
+      snapshot.sections.length
+    ),
+  };
+}
+
 // Lighter overview for Home cards (no task history / workflow timeline).
 export async function getProjectOverviewSummary(
   projectId: string,
@@ -529,6 +555,21 @@ function buildSectionProgressFromSnapshot(
   };
 }
 
+// Builds the complete overview from an already-loaded snapshot.
+export function getProjectOverviewFromSnapshot(
+  projectId: string,
+  snapshot: ProjectAnalyticsSnapshot
+): ProjectOverview {
+  return buildOverviewFromSnapshot(projectId, snapshot);
+}
+
+// Builds section progress from an already-loaded snapshot.
+export function getProjectSectionProgressFromSnapshot(
+  snapshot: ProjectAnalyticsSnapshot
+): ProjectSectionProgress {
+  return buildSectionProgressFromSnapshot(snapshot);
+}
+
 export async function getProjectOverviewCore(
   projectId: string,
   userId: string
@@ -633,6 +674,14 @@ export async function getProjectWorkflowMetrics(projectId: string, userId: strin
     userId
   );
 
+  return getProjectWorkflowMetricsFromSnapshot(snapshot);
+}
+
+// Builds workflow metrics from an already-loaded snapshot.
+export function getProjectWorkflowMetricsFromSnapshot(
+  snapshot: ProjectAnalyticsSnapshot
+) {
+
   const segments = buildProjectStatusSegments(snapshot);
   const transitions = extractStatusChange(snapshot.history);
   const assigneeHandoffs = extractAssigneeHandoffs(
@@ -658,7 +707,7 @@ export async function getProjectWorkflowMetrics(projectId: string, userId: strin
     .slice(0, 10);
 
   return {
-    projectId,
+    projectId: snapshot.projectId,
     depCount: snapshot.dependencies.length,
     totalStatusSegments: segments.length,
     waitingSegmentCount: waitingSegments.length,
@@ -668,6 +717,14 @@ export async function getProjectWorkflowMetrics(projectId: string, userId: strin
     assigneeHandoffs,
     longestWaits,
   };
+}
+
+// Builds focus signals from an already-loaded snapshot.
+export function getUserFocusSignalsFromSnapshot(
+  userId: string,
+  snapshot: ProjectAnalyticsSnapshot
+) {
+  return extractFocusMetrics(userId, snapshot);
 }
 
 export { getUserProgressMetrics as getUserFocusSignals };

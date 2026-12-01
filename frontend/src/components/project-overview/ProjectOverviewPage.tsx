@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -21,6 +21,7 @@ import { ProjectProgress } from "./ProjectProgress";
 import { SectionProgress } from "./SectionProgress";
 import { SectionLabel } from "./shared";
 import { WorkflowSignals } from "./WorkflowSignals";
+import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDialog";
 
 interface ProjectOverviewPageProps {
   projectId: string;
@@ -72,6 +73,8 @@ export function ProjectOverviewPage({
   projectDescription,
   onSectionSelect,
 }: ProjectOverviewPageProps) {
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+
   const {
     data: coreData,
     isPending: corePending,
@@ -173,6 +176,7 @@ export function ProjectOverviewPage({
             <ProjectIntelligence
               cards={data.intelligence}
               totalCount={data.intelligenceTotal}
+              onTaskSelect={setSelectedTaskId}
             />
           )}
         </section>
@@ -194,6 +198,12 @@ export function ProjectOverviewPage({
           )}
         </section>
       </div>
+
+      <TaskDetailDialog
+        taskId={selectedTaskId}
+        open={selectedTaskId !== null}
+        onClose={() => setSelectedTaskId(null)}
+      />
     </div>
   );
 }

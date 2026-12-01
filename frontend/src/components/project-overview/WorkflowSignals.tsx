@@ -28,7 +28,9 @@ export function WorkflowSignals({ signals }: WorkflowSignalsProps) {
           <p className="text-sm text-neutral-500">Focus</p>
           <p className="text-2xl font-semibold tabular-nums text-neutral-900">
             {signals.focusPeopleCount}{" "}
-            <span className="text-base font-normal text-neutral-500">people</span>
+            <span className="text-base font-normal text-neutral-500">
+              {signals.focusPeopleCount === 1 ? "person" : "people"}
+            </span>
           </p>
           <p className="text-xs text-neutral-500">overloaded</p>
         </div>

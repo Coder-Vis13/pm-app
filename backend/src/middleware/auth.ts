@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
+import { DEMO_USER_ID } from "../demo/demoConfig";
 
 export interface AuthRequest extends Request {
   userId: string;
@@ -13,6 +14,11 @@ export async function requireUser(
   next: NextFunction
 ) {
   try {
+    if (req.isDemoMode) {
+      (req as AuthRequest).userId = DEMO_USER_ID;
+      return next();
+    }
+
     const userId = req.header("X-User-Id");
     if (!userId) {
       throw new AppError("Missing X-User-Id header", 401);

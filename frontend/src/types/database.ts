@@ -139,6 +139,7 @@ export interface ProjectInsight {
   metrics: Record<string, unknown> | null;
   narrative: string | null;
   computed_at: string;
+  entity_label?: string | null;
 }
 
 export interface TaskAssignee {
