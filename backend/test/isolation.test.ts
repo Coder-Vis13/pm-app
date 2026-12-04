@@ -1,19 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startApi, type TestApi } from "./support/api";
+import { json, sendJson } from "./support/http";
 import { createAnonymousUser, type TestUser } from "./support/users";
 
 // DM-8: one demo visitor can't read or change another visitor's Workspace.
-
-async function json(res: Response, expectedStatus: number) {
-  const body = await res.json();
-  assert.equal(res.status, expectedStatus, JSON.stringify(body));
-  return body;
-}
-
-function sendJson(method: string, body: unknown): RequestInit {
-  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-}
 
 /** Builds a Workspace → Project → Section → Task chain owned by `visitor`. */
 async function createOwnData(api: TestApi, visitor: TestUser) {

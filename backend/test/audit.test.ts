@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTask as createTaskInService } from "../src/services/taskService";
 import { startApi, type TestApi } from "./support/api";
+import { json, sendJson } from "./support/http";
 import {
   adminClient,
   createAnonymousUser,
@@ -9,23 +10,13 @@ import {
   type TestUser,
 } from "./support/users";
 
-// §5.8 (Q12, C7): a guest's Task changes are recorded in Task History but not
-// sealed into the global audit hash chain, so purging Demo Workspaces never
-// cuts it. Real users' changes are sealed as before.
+// §5.8 (Q12, C7): a Demo Visitor's Task changes are recorded in Task History
+// but not sealed into the global audit hash chain, so purging Demo Workspaces
+// never cuts it. Signed-up Members' changes are sealed as before.
 //
 // Other test files run in parallel and may seal rows of their own, so these
-// tests look for this Task's History rows among the newest audit entries
-// rather than comparing global counts.
-
-async function json(res: Response, expectedStatus: number) {
-  const body = res.status === 204 ? null : await res.json();
-  assert.equal(res.status, expectedStatus, JSON.stringify(body));
-  return body;
-}
-
-function sendJson(method: string, body: unknown): RequestInit {
-  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-}
+// tests look up the seals for this Task's History rows directly rather than
+// comparing global counts.
 
 /** Builds a Project → Section in `user`'s Workspace, named after the Task it will hold. */
 async function createProject(api: TestApi, user: TestUser, title: string) {
@@ -70,28 +61,36 @@ async function deletedTaskHistoryIds(taskId: string): Promise<string[]> {
   return data!.map((row) => row.id);
 }
 
-/** The newest audit entries that seal any of `ids`. */
-async function auditEntriesFor(api: TestApi, user: TestUser, ids: string[]) {
-  const entries = await json(await api.requestAs(user, "/api/history/audit/entries"), 200);
-  return entries.filter((e: { task_history_id: string }) => ids.includes(e.task_history_id));
+/** The audit hash chain rows that seal any of the Task History rows `ids`. */
+async function sealsFor(ids: string[]) {
+  const { data, error } = await adminClient()
+    .from("cryptographic_audit_log")
+    .select("id, task_history_id")
+    .in("task_history_id", ids);
+  assert.ifError(error);
+  return data!;
 }
 
-test("a guest's Task changes are recorded in Task History but not sealed", async (t) => {
+test("a Demo Visitor's Task changes are recorded in Task History but not sealed", async (t) => {
   const api = await startApi();
   t.after(api.close);
-  const guest = await createAnonymousUser();
+  const demoVisitor = await createAnonymousUser();
 
-  const parent = await createTask(api, guest, "Guest parent");
+  const parent = await createTask(api, demoVisitor, "Demo Visitor parent");
   const subtask = await json(
-    await api.requestAs(guest, `/api/tasks/${parent.id}/subtasks`, sendJson("POST", { title: "Guest subtask" })),
+    await api.requestAs(
+      demoVisitor,
+      `/api/tasks/${parent.id}/subtasks`,
+      sendJson("POST", { title: "Demo Visitor subtask" })
+    ),
     201
   );
   // Alone in its Section: deleting a Task beside others currently fails on
-  // the position constraint, which is unrelated to auditing.
-  const task = await createTask(api, guest, "Guest task");
+  // the position constraint, which is unrelated to sealing.
+  const task = await createTask(api, demoVisitor, "Demo Visitor task");
   const edited = await json(
     await api.requestAs(
-      guest,
+      demoVisitor,
       `/api/tasks/${task.id}`,
       sendJson("PATCH", { title: "Edited", expectedUpdatedAt: task.updated_at })
     ),
@@ -99,7 +98,7 @@ test("a guest's Task changes are recorded in Task History but not sealed", async
   );
   const moved = await json(
     await api.requestAs(
-      guest,
+      demoVisitor,
       `/api/tasks/${task.id}/status`,
       sendJson("PATCH", { status: "in_progress", expectedUpdatedAt: edited.updated_at })
     ),
@@ -107,7 +106,7 @@ test("a guest's Task changes are recorded in Task History but not sealed", async
   );
   await json(
     await api.requestAs(
-      guest,
+      demoVisitor,
       `/api/tasks/${task.id}`,
       sendJson("DELETE", { expectedUpdatedAt: moved.updated_at })
     ),
@@ -117,43 +116,43 @@ test("a guest's Task changes are recorded in Task History but not sealed", async
   // create, edit, status change and delete each add a History row
   const taskIds = await deletedTaskHistoryIds(task.id);
   assert.ok(taskIds.length >= 4, `expected 4+ Task History rows, got ${taskIds.length}`);
-  const parentIds = await historyIds(api, guest, parent.id);
-  const subtaskIds = await historyIds(api, guest, subtask.id);
+  const parentIds = await historyIds(api, demoVisitor, parent.id);
+  const subtaskIds = await historyIds(api, demoVisitor, subtask.id);
   assert.ok(subtaskIds.length >= 1, "Task History should record the Subtask create");
-  assert.deepEqual(await auditEntriesFor(api, guest, [...taskIds, ...parentIds, ...subtaskIds]), []);
+  assert.deepEqual(await sealsFor([...taskIds, ...parentIds, ...subtaskIds]), []);
 });
 
-test("a registered user's Task edit is sealed once and the chain stays valid", async (t) => {
+test("a signed-up Member's Task edit is sealed once and the chain stays valid", async (t) => {
   const api = await startApi();
   t.after(api.close);
-  const user = await createRegisteredUser();
-  const task = await createTask(api, user, "Real task");
-  const before = await historyIds(api, user, task.id);
+  const member = await createRegisteredUser();
+  const task = await createTask(api, member, "Member task");
+  const before = await historyIds(api, member, task.id);
 
   await json(
     await api.requestAs(
-      user,
+      member,
       `/api/tasks/${task.id}`,
-      sendJson("PATCH", { title: "Real task, edited", expectedUpdatedAt: task.updated_at })
+      sendJson("PATCH", { title: "Member task, edited", expectedUpdatedAt: task.updated_at })
     ),
     200
   );
 
-  const added = (await historyIds(api, user, task.id)).filter((id) => !before.includes(id));
+  const added = (await historyIds(api, member, task.id)).filter((id) => !before.includes(id));
   assert.equal(added.length, 1);
-  assert.equal((await auditEntriesFor(api, user, added)).length, 1);
-  const chain = await json(await api.requestAs(user, "/api/history/audit"), 200);
+  assert.equal((await sealsFor(added)).length, 1);
+  const chain = await json(await api.requestAs(member, "/api/history/audit"), 200);
   assert.equal(chain.valid, true, JSON.stringify(chain));
 });
 
 test("Task writes are sealed when the caller doesn't pass the audit flag", async (t) => {
   const api = await startApi();
   t.after(api.close);
-  const user = await createRegisteredUser();
-  const { projectId, sectionId } = await createProject(api, user, "Default task");
+  const member = await createRegisteredUser();
+  const { projectId, sectionId } = await createProject(api, member, "Default task");
 
-  const task = await createTaskInService({ title: "Default task", projectId, sectionId, userId: user.id });
+  const task = await createTaskInService({ title: "Default task", projectId, sectionId, userId: member.id });
 
-  const ids = await historyIds(api, user, task.id);
-  assert.equal((await auditEntriesFor(api, user, ids)).length, 1);
+  const ids = await historyIds(api, member, task.id);
+  assert.equal((await sealsFor(ids)).length, 1);
 });

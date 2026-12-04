@@ -21,7 +21,7 @@ interface CreateTaskInput {
   dueDate?: string;
   parentTaskId?: string;
   status?: StatusType;
-  /** Seal the change into the audit log. Off for anonymous callers (spec §5.8). */
+  /** Seal the change into the audit hash chain. Routes turn this off for Demo Visitors (spec §5.8). */
   audit?: boolean;
 }
 
