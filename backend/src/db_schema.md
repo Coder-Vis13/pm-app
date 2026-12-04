@@ -4,9 +4,9 @@ The `public` schema as built by `supabase/migrations/` (last checked against `20
 
 ## Access
 
-- **RLS is enabled on every table, with no policies** (`pg_policies` for `public` is empty). The `anon` and `authenticated` roles, which the browser's anon key and user tokens use, can read and write nothing through the REST API.
-- The backend uses the **service-role key**, which bypasses RLS. All authorization happens in the backend (see `docs/architecture/adr/0002-demo-via-anonymous-auth-demo-workspaces.md`).
-- A new table must have RLS enabled and no client policies. `backend/test/lockdown.test.ts` checks each table.
+- **RLS is enabled on every table, with no policies** (`pg_policies` for `public` is empty). The `anon` and `authenticated` roles, which the browser's anon key and user tokens use, keep their default table grants, but with no policy to match, RLS gives them no rows to read and rejects their writes through the REST API.
+- The backend uses the **service-role key**, which bypasses RLS. All authorization happens in the backend (see [ADR-0002](../../docs/adr/0002-demo-via-anonymous-auth-demo-workspaces.md)).
+- A new table must have RLS enabled and no client policies. `backend/test/lockdown.test.ts` checks a hand-written list of tables, not every table, so add the new table to its `tables` list.
 
 ## Enums
 
@@ -24,7 +24,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 | Table | Columns | Constraints and notes |
 | --- | --- | --- |
 | `app_user` | `name text` not null, `email text` (nullable), `job_role_id text` | `email` unique. One row per `auth.users` row, created by `handle_new_user`; no FK to `auth.users`. Demo Visitors have no email. Personas are rows with no `auth.users` account. |
-| `workspace` | `name text` not null, `owner_user_id` → `app_user` not null, `created_at` | `one_workspace_per_user`: unique `owner_user_id`. No demo flag: a Workspace owned by an anonymous user is a Demo Workspace. |
+| `workspace` | `name text` not null, `owner_user_id` → `app_user` not null, `created_at` | `one_workspace_per_user`: unique `owner_user_id`. No demo flag: a Workspace whose Workspace Owner is a Supabase anonymous user is a Demo Workspace. |
 | `workspace_members` | `workspace_id` → `workspace` (cascade), `user_id` → `app_user` (cascade), `role role_type` default `viewer`, `created_at` | Unique (`workspace_id`, `user_id`). |
 | `project` | `name text` not null, `workspace_id` → `workspace`, `created_by` → `app_user`, `description text`, `created_at`, `is_deleted bool` default false, `deleted_at` | Unique (`workspace_id`, `name`) among non-deleted Projects. |
 | `project_members` | `project_id` → `project` (cascade), `user_id` → `app_user`, `role role_type` default `viewer` | Unique (`project_id`, `user_id`). A Project Member must be a Member of the Project's Workspace (trigger). |
@@ -43,7 +43,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 
 | Table | Trigger | Function | What it does |
 | --- | --- | --- | --- |
-| `auth.users` | `on_auth_user_created` (after insert) | `handle_new_user` | Creates the `app_user` row, a "My Workspace" Workspace and its owner's Admin membership. Name: metadata `name`, else the email's local part, else `Guest`; empty strings count as missing. |
+| `auth.users` | `on_auth_user_created` (after insert) | `handle_new_user` | Creates the `app_user` row, a "My Workspace" Workspace and the Workspace Owner's Admin membership. Name: metadata `name`, else the email's local part, else `Guest`; empty strings count as missing. |
 | `task` | `task_history_trigger` (after insert, update) | `log_task_history` | Writes a `task_history` row: `created`, `updated`, or `deleted` on a soft delete. |
 | `task` | `task_delete_trigger` (after delete) | `log_task_history` | Writes a `deleted` row on a hard delete. |
 | `task` | `set_task_position_trigger` (before insert) | `set_task_position` | Appends the Task to its Section. |
