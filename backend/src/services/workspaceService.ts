@@ -25,7 +25,7 @@ async function requireWorkspaceOwner(userId: string, workspaceId: string) {
  * edge case 8): a 401 makes the frontend sign that caller out. Only called
  * once the caller turns out to have no Workspace, so normal requests skip it.
  */
-async function assertAccountExists(userId: string) {
+async function requireAccount(userId: string) {
   const { data, error } = await supabase
     .from("app_user")
     .select("id")
@@ -59,7 +59,7 @@ export async function listWorkspaces(userId: string) {
     const workspace = row.workspace as NonNullable<(typeof owned)[number]> | null;
     if (workspace) byId.set(workspace.id, workspace);
   }
-  if (byId.size === 0) await assertAccountExists(userId);
+  if (byId.size === 0) await requireAccount(userId);
 
   return Array.from(byId.values()).sort((a, b) =>
     a.created_at.localeCompare(b.created_at)
@@ -75,7 +75,7 @@ export async function getOwnedWorkspaceId(userId: string): Promise<string> {
     .maybeSingle();
 
   if (error) throw new AppError(error.message, 500);
-  if (!data) await assertAccountExists(userId);
+  if (!data) await requireAccount(userId);
   return assertFound(data, "Workspace").id;
 }
 
