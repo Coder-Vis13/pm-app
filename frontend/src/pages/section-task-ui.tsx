@@ -78,28 +78,6 @@ export function formatDueDate(dueDate: string) {
   };
 }
 
-export function riskTone(score: number) {
-  if (score >= 70) {
-    return {
-      className: "text-red-600",
-      label: "High",
-    };
-  }
-
-  if (score >= 40) {
-    return {
-      className: "text-amber-600",
-      label: "Medium",
-    };
-  }
-
-  return {
-    className: "text-neutral-500",
-    label: "Low",
-  };
-}
-
-
 export function SubtaskIndicator({
   count,
   expanded,
@@ -217,12 +195,20 @@ export function StatusBadge({
   );
 }
 
-export function DueDateCell({ dueDate }: { dueDate: string | null }) {
+export function DueDateCell({
+  dueDate,
+  status,
+}: {
+  dueDate: string | null;
+  status: StatusType;
+}) {
   if (!dueDate) {
     return <span className="text-sm text-muted-foreground">—</span>;
   }
 
-  const { label, isOverdue } = formatDueDate(dueDate);
+  const { label, isOverdue: isPastDue } = formatDueDate(dueDate);
+  // Overdue = not Done and Due Date has passed (GLOSSARY.md).
+  const isOverdue = isPastDue && status !== "done";
 
   return (
     <span
@@ -232,17 +218,6 @@ export function DueDateCell({ dueDate }: { dueDate: string | null }) {
     >
       <Calendar className="size-3.5 shrink-0 opacity-60" strokeWidth={1.75} />
       {label}
-    </span>
-  );
-}
-
-export function RiskCell({ score }: { score: number }) {
-  const tone = riskTone(score);
-
-  return (
-    <span className={`text-sm tabular-nums ${tone.className}`}>
-      {score}
-      <span className="sr-only"> ({tone.label} risk)</span>
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { requireProjectAccess } from "./accessService";
+import { requireProjectAccess, requireProjectManager } from "./accessService";
 
 //Deletes member row + cleans task_assignees for all project tasks
 export async function removeUserFromProject(userId: string, projectId: string) {
@@ -33,14 +33,14 @@ export async function removeUserFromProject(userId: string, projectId: string) {
   if (assigneeError) throw new AppError(assigneeError.message, 500);
 }
 
-//Admin-only. upserts project_members with role
+//Project Admin or Workspace Admin only. upserts project_members with role
 export async function addProjectMember(
   projectId: string,
   actorId: string,
   newUserId: string,
   role: "admin" | "editor" | "viewer"
 ) {
-  await requireProjectAccess(actorId, projectId, "admin");
+  await requireProjectManager(actorId, projectId);
 
   const { data, error } = await supabase
     .from("project_members")

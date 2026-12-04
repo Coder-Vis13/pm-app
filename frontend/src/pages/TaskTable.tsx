@@ -35,7 +35,6 @@ import {
   EmptyTasksState,
   ErrorState,
   PriorityBadge,
-  RiskCell,
   SortIcon,
   StatusBadge,
   SubtaskIndicator,
@@ -286,14 +285,10 @@ export function TaskTable({
           return aDate - bDate;
         },
         cell: ({ row }) => (
-          <DueDateCell dueDate={row.original.due_date} />
-        ),
-      },
-      {
-        accessorKey: "risk_score",
-        header: "Risk",
-        cell: ({ row }) => (
-          <RiskCell score={row.original.risk_score} />
+          <DueDateCell
+            dueDate={row.original.due_date}
+            status={row.original.status}
+          />
         ),
       },
       {
@@ -458,12 +453,7 @@ export function TaskTable({
                             <TableCell className="px-4 py-2.5">
                               <DueDateCell
                                 dueDate={subtask.due_date}
-                              />
-                            </TableCell>
-
-                            <TableCell className="px-4 py-2.5">
-                              <RiskCell
-                                score={subtask.risk_score}
+                                status={subtask.status}
                               />
                             </TableCell>
 

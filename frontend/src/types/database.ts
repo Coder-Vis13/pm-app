@@ -73,7 +73,6 @@ export interface Task {
   delay_cause_id: string | null;
   parent_task_id: string | null;
   priority: PriorityLevel;
-  risk_score: number;
   start_date: string | null;
   due_date: string | null;
   position: number | null;

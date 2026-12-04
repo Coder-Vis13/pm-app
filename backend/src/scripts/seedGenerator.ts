@@ -35,8 +35,8 @@ for(let i=11;i<=20;i++){
  const sec=i<16?BACKLOG:DEV;
  const pat=patterns[(i-11)%patterns.length];
  const finalStatus=pat[pat.length-1];
- sql+=`INSERT INTO task(id,title,description,project_id,section_id,delay_cause_id,parent_task_id,priority,risk_score,start_date,due_date,position,created_by,created_at,updated_at,deleted_at,is_deleted,status)
-VALUES('${task}','${titles[i-11]}','Generated task','${PROJECT}','${sec}',NULL,NULL,'medium',${(i%9)+1},'2026-07-${String(i).padStart(2,"0")}','2026-08-${String(i).padStart(2,"0")}',${i},'${user}','2026-07-${String(i).padStart(2,"0")} 09:00+00','2026-07-${String(i).padStart(2,"0")} 09:00+00',NULL,false,'${finalStatus}');
+ sql+=`INSERT INTO task(id,title,description,project_id,section_id,delay_cause_id,parent_task_id,priority,start_date,due_date,position,created_by,created_at,updated_at,deleted_at,is_deleted,status)
+VALUES('${task}','${titles[i-11]}','Generated task','${PROJECT}','${sec}',NULL,NULL,'medium','2026-07-${String(i).padStart(2,"0")}','2026-08-${String(i).padStart(2,"0")}',${i},'${user}','2026-07-${String(i).padStart(2,"0")} 09:00+00','2026-07-${String(i).padStart(2,"0")} 09:00+00',NULL,false,'${finalStatus}');
 `;
  sql+=`INSERT INTO task_assignees(id,task_id,user_id) VALUES(gen_random_uuid(),'${task}','${user}');
 `;

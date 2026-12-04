@@ -98,7 +98,6 @@ type DemoTaskInput =
       | "description"
       | "delay_cause_id"
       | "parent_task_id"
-      | "risk_score"
       | "start_date"
       | "due_date"
       | "position"
@@ -126,7 +125,6 @@ function createTask(input: DemoTaskInput): Task {
     delay_cause_id: input.delay_cause_id ?? null,
     parent_task_id: input.parent_task_id ?? null,
     priority: input.priority,
-    risk_score: input.risk_score ?? 0,
     start_date: input.start_date ?? input.created_at,
     due_date: input.due_date ?? null,
     position: input.position ?? 0,
@@ -413,7 +411,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-01T09:00:00.000Z",
       due_date: "2026-08-08T17:00:00.000Z",
-      risk_score: 12,
       position: 1,
     }),
     createTask({
@@ -426,7 +423,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-03T09:00:00.000Z",
       due_date: "2026-08-15T17:00:00.000Z",
-      risk_score: 20,
       position: 2,
     }),
     createTask({
@@ -439,7 +435,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-04T09:00:00.000Z",
       due_date: "2026-09-03T17:00:00.000Z",
-      risk_score: 28,
       position: 1,
     }),
     createTask({
@@ -452,7 +447,6 @@ function createInitialDemoData(): DemoData {
       status: "waiting",
       created_at: "2026-08-01T09:00:00.000Z",
       due_date: "2026-09-10T17:00:00.000Z",
-      risk_score: 86,
       position: 1,
     }),
     createTask({
@@ -465,7 +459,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-08-05T09:00:00.000Z",
       due_date: "2026-09-05T17:00:00.000Z",
-      risk_score: 72,
       position: 2,
     }),
     createTask({
@@ -478,7 +471,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-08-10T09:00:00.000Z",
       due_date: "2026-09-25T17:00:00.000Z",
-      risk_score: 58,
       position: 3,
     }),
     createTask({
@@ -491,7 +483,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-08-11T09:00:00.000Z",
       due_date: "2026-09-22T17:00:00.000Z",
-      risk_score: 62,
       position: 4,
     }),
     createTask({
@@ -504,7 +495,6 @@ function createInitialDemoData(): DemoData {
       status: "waiting",
       created_at: "2026-08-12T09:00:00.000Z",
       due_date: "2026-09-29T17:00:00.000Z",
-      risk_score: 74,
       position: 1,
     }),
     createTask({
@@ -517,7 +507,6 @@ function createInitialDemoData(): DemoData {
       status: "blocked",
       created_at: "2026-08-01T09:00:00.000Z",
       due_date: "2026-09-18T17:00:00.000Z",
-      risk_score: 94,
       position: 5,
     }),
     createTask({
@@ -530,7 +519,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-05T09:00:00.000Z",
       due_date: "2026-10-15T17:00:00.000Z",
-      risk_score: 48,
       position: 2,
     }),
     createTask({
@@ -543,7 +531,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-10T09:00:00.000Z",
       due_date: "2026-10-12T17:00:00.000Z",
-      risk_score: 32,
       position: 3,
     }),
     createTask({
@@ -556,7 +543,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-09-15T09:00:00.000Z",
       due_date: "2026-10-20T17:00:00.000Z",
-      risk_score: 68,
       position: 6,
     }),
     createTask({
@@ -570,7 +556,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-07T09:00:00.000Z",
       due_date: "2026-08-10T17:00:00.000Z",
-      risk_score: 10,
       position: 2,
     }),
     createTask({
@@ -584,7 +569,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-09-01T09:00:00.000Z",
       due_date: "2026-10-14T17:00:00.000Z",
-      risk_score: 40,
       position: 3,
     }),
     createTask({
@@ -598,7 +582,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-03T09:00:00.000Z",
       due_date: "2026-10-16T17:00:00.000Z",
-      risk_score: 52,
       position: 7,
     }),
     createTask({
@@ -612,7 +595,6 @@ function createInitialDemoData(): DemoData {
       status: "waiting",
       created_at: "2026-09-05T09:00:00.000Z",
       due_date: "2026-10-18T17:00:00.000Z",
-      risk_score: 55,
       position: 4,
     }),
     createTask({
@@ -625,7 +607,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-01T09:00:00.000Z",
       due_date: "2026-08-12T17:00:00.000Z",
-      risk_score: 18,
       position: 1,
     }),
     createTask({
@@ -638,7 +619,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-08-15T09:00:00.000Z",
       due_date: "2026-10-20T17:00:00.000Z",
-      risk_score: 46,
       position: 2,
     }),
     createTask({
@@ -651,7 +631,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-08-20T09:00:00.000Z",
       due_date: "2026-10-28T17:00:00.000Z",
-      risk_score: 38,
       position: 1,
     }),
     createTask({
@@ -664,7 +643,6 @@ function createInitialDemoData(): DemoData {
       status: "waiting",
       created_at: "2026-08-20T09:00:00.000Z",
       due_date: "2026-10-22T17:00:00.000Z",
-      risk_score: 64,
       position: 2,
     }),
     createTask({
@@ -677,7 +655,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-01T09:00:00.000Z",
       due_date: "2026-11-01T17:00:00.000Z",
-      risk_score: 24,
       position: 1,
     }),
     createTask({
@@ -690,7 +667,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-05T09:00:00.000Z",
       due_date: "2026-11-05T17:00:00.000Z",
-      risk_score: 58,
       position: 2,
     }),
     createTask({
@@ -703,7 +679,6 @@ function createInitialDemoData(): DemoData {
       status: "in_progress",
       created_at: "2026-08-05T09:00:00.000Z",
       due_date: "2026-10-18T17:00:00.000Z",
-      risk_score: 30,
       position: 1,
     }),
     createTask({
@@ -716,7 +691,6 @@ function createInitialDemoData(): DemoData {
       status: "waiting",
       created_at: "2026-08-10T09:00:00.000Z",
       due_date: "2026-10-15T17:00:00.000Z",
-      risk_score: 52,
       position: 1,
     }),
     createTask({
@@ -729,7 +703,6 @@ function createInitialDemoData(): DemoData {
       status: "done",
       created_at: "2026-08-12T09:00:00.000Z",
       due_date: "2026-09-01T17:00:00.000Z",
-      risk_score: 20,
       position: 2,
     }),
     createTask({
@@ -742,7 +715,6 @@ function createInitialDemoData(): DemoData {
       status: "to_do",
       created_at: "2026-09-01T09:00:00.000Z",
       due_date: "2026-10-30T17:00:00.000Z",
-      risk_score: 16,
       position: 2,
     }),
   ];

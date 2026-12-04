@@ -177,7 +177,7 @@ export function SectionPage({
                   </span>
 
                   <span className="text-muted-foreground">
-                    {summary.completed} completed
+                    {summary.completed} done
                   </span>
 
                   <span className="text-muted-foreground">

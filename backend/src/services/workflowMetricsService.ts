@@ -24,7 +24,6 @@ import {
   Task,
   TaskDep,
 } from "../types/database";
-// import { calcRiskScore } from "./dependencyAnalysisService";
 
 const ALL_STATUSES: StatusType[] = [
   "to_do",

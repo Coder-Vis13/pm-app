@@ -13,7 +13,6 @@ import {
   Flag,
   Loader2,
   Save,
-  Target,
   User,
 } from "lucide-react";
 
@@ -509,17 +508,6 @@ export function TaskDetailDialogFields({
               onChange={setPriority}
             />
           }
-        />
-
-        <TaskField
-          icon={
-            <Target
-              className="size-4"
-              strokeWidth={1.75}
-            />
-          }
-          label="Risk"
-          value={task.risk_score}
         />
       </div>
     </section>

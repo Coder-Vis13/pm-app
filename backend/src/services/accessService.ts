@@ -88,6 +88,64 @@ export async function requireWorkspaceAccess(
 }
 
 /**
+ * returns the user's Workspace Role, or null if they aren't a Workspace Member.
+ * The Workspace Owner always counts as Admin.
+ */
+export async function getWorkspaceRole(
+  userId: string,
+  workspaceId: string
+): Promise<RoleType | null> {
+  const [workspaceResult, membershipResult] = await Promise.all([
+    supabase
+      .from("workspace")
+      .select("owner_user_id")
+      .eq("id", workspaceId)
+      .maybeSingle(),
+    supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
+
+  const { data: workspace, error: wsError } = workspaceResult;
+  const { data: membership, error: memberError } = membershipResult;
+
+  if (wsError) throw new AppError(wsError.message, 500);
+  if (!workspace) return null;
+  if (workspace.owner_user_id === userId) return "admin";
+
+  if (memberError) throw new AppError(memberError.message, 500);
+  return (membership?.role as RoleType | undefined) ?? null;
+}
+
+/**
+ * Allows managing a project's members and deleting the project.
+ * Granted to the project's Admin, or to an Admin (incl. the Owner) of its workspace.
+ * This does NOT grant Editor rights over the project's work.
+ */
+export async function requireProjectManager(userId: string, projectId: string) {
+  const [projectData, projectRole] = await Promise.all([
+    getProject(projectId),
+    getProjectRole(userId, projectId),
+  ]);
+  const project = assertFound(projectData, "Project");
+
+  if (projectRole === "admin") return;
+
+  if (project.workspace_id) {
+    const workspaceRole = await getWorkspaceRole(userId, project.workspace_id);
+    if (workspaceRole === "admin") return;
+  }
+
+  throw new AppError(
+    "Only a Project Admin or Workspace Admin can manage this project",
+    403
+  );
+}
+
+/**
 returns the user's explicit role in this project
 returns null if they are not a project member
  */

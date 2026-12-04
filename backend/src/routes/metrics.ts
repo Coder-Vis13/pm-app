@@ -14,7 +14,6 @@ import {
   getProjectTaskCountsFromSnapshot,
   getProjectWorkflowMetricsFromSnapshot,
   getUserFocusSignalsFromSnapshot,
-  // calcProjectRiskScores,
 } from "../services/workflowMetricsService";
 import { loadDemoProjectAnalyticsSnapshot } from "../services/projectAnalyticsDataService";
 

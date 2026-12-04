@@ -53,7 +53,6 @@
 //   delay_cause_id: null,
 //   parent_task_id: null,
 //   priority: "medium",
-//   risk_score: 0,
 //   start_date: null,
 //   due_date: null,
 //   position: null,

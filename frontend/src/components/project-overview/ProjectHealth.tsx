@@ -61,7 +61,7 @@ export function ProjectHealth({ health }: ProjectHealthProps) {
                 / {health.totalTasks}
               </span>
             </p>
-            <p className="text-xs text-neutral-500">completed</p>
+            <p className="text-xs text-neutral-500">done</p>
           </div>
 
           <div className="space-y-2">

@@ -294,7 +294,7 @@ export function HomePage({
                             </span>
 
                             <span>
-                              {overview.tasks.completed} completed
+                              {overview.tasks.completed} done
                             </span>
                           </div>
 

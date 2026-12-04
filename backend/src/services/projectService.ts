@@ -2,7 +2,11 @@ import { randomUUID } from "crypto";
 import { performance } from "node:perf_hooks";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { requireProjectAccess, requireWorkspaceAccess } from "./accessService";
+import {
+  requireProjectAccess,
+  requireProjectManager,
+  requireWorkspaceAccess,
+} from "./accessService";
 
 interface CreateProjectInput {
   name: string;
@@ -11,7 +15,7 @@ interface CreateProjectInput {
   description?: string;
 }
 
-//Workspace check → insert project → add creator as editor member
+//Workspace check → insert project → add creator as admin member
 export async function createProject(input: CreateProjectInput) {
   const { name, workspaceId, userId, description } = input;
 
@@ -35,7 +39,7 @@ export async function createProject(input: CreateProjectInput) {
     id: randomUUID(),
     project_id: project.id,
     user_id: userId,
-    role: "editor",
+    role: "admin",
   });
 
   if (memberError) throw new AppError(memberError.message, 500);
@@ -121,9 +125,9 @@ export async function updateProject(
   return data;
 }
 
-//Admin check → soft delete (cascades to sections and tasks via DB trigger)
+//Project Admin or Workspace Admin check → soft delete (cascades to sections and tasks via DB trigger)
 export async function deleteProject(projectId: string, userId: string) {
-  await requireProjectAccess(userId, projectId, "admin");
+  await requireProjectManager(userId, projectId);
 
   const { error } = await supabase
     .from("project")

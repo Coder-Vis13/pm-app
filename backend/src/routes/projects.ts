@@ -156,8 +156,8 @@ router.delete("/:projectId/members/:memberUserId", async (req, res, next) => {
       );
       return res.status(204).send();
     }
-    const { requireProjectAccess } = await import("../services/accessService");
-    await requireProjectAccess(userId, req.params.projectId, "admin");
+    const { requireProjectManager } = await import("../services/accessService");
+    await requireProjectManager(userId, req.params.projectId);
     await removeUserFromProject(req.params.memberUserId, req.params.projectId);
     res.status(204).send();
   } catch (err) {

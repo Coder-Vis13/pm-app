@@ -151,6 +151,44 @@ export function requireDemoProjectAccess(
   return project;
 }
 
+// Returns the user's workspace role; the owner always counts as admin.
+export function getDemoWorkspaceRole(
+  userId: string,
+  workspaceId: string
+): RoleType | null {
+  const workspace = findDemoWorkspace(workspaceId);
+  if (!workspace) return null;
+  if (workspace.owner_user_id === userId) return "admin";
+  return (
+    getDemoData().workspaceMembers.find(
+      (member) =>
+        member.workspace_id === workspaceId && member.user_id === userId
+    )?.role ?? null
+  );
+}
+
+// Requires project admin or workspace admin (to manage members or delete the project).
+export function requireDemoProjectManager(
+  userId: string,
+  projectId: string
+): Project {
+  const project = assertFound(findDemoProject(projectId), "Project");
+  const member = getDemoData().projectMembers.find(
+    (row) => row.project_id === projectId && row.user_id === userId
+  );
+  if (member?.role === "admin") return project;
+  if (
+    project.workspace_id &&
+    getDemoWorkspaceRole(userId, project.workspace_id) === "admin"
+  ) {
+    return project;
+  }
+  throw new AppError(
+    "Only a Project Admin or Workspace Admin can manage this project",
+    403
+  );
+}
+
 // Requires viewer access to a task's project.
 export function validateDemoTaskAccess(userId: string, taskId: string): Task {
   const task = assertFound(findDemoTask(taskId), "Task");
@@ -320,7 +358,7 @@ export function deleteDemoWorkspace(workspaceId: string, userId: string): void {
   );
 }
 
-// Creates a project and adds its creator as an editor.
+// Creates a project and adds its creator as an admin.
 export function createDemoProject(
   name: string,
   workspaceId: string,
@@ -344,7 +382,7 @@ export function createDemoProject(
     id: randomUUID(),
     project_id: project.id,
     user_id: userId,
-    role: "editor",
+    role: "admin",
   });
   return project;
 }
@@ -363,7 +401,7 @@ export function updateDemoProject(
 
 // Soft-deletes a project and its child records.
 export function deleteDemoProject(projectId: string, userId: string): void {
-  const project = requireDemoProjectAccess(userId, projectId, "admin");
+  const project = requireDemoProjectManager(userId, projectId);
   const now = new Date().toISOString();
   const data = getDemoData();
   project.is_deleted = true;
@@ -390,7 +428,7 @@ export function addDemoProjectMember(
   userId: string,
   role: RoleType
 ): ProjectMember {
-  requireDemoProjectAccess(actorId, projectId, "admin");
+  requireDemoProjectManager(actorId, projectId);
   if (!getDemoData().appUsers.some((user) => user.id === userId)) {
     throw new AppError("User not found", 404);
   }
@@ -413,7 +451,7 @@ export function removeDemoProjectMember(
   actorId: string,
   userId: string
 ): void {
-  requireDemoProjectAccess(actorId, projectId, "admin");
+  requireDemoProjectManager(actorId, projectId);
   const data = getDemoData();
   data.projectMembers = data.projectMembers.filter(
     (member) => !(member.project_id === projectId && member.user_id === userId)
@@ -662,7 +700,6 @@ export function createDemoTask(input: CreateDemoTaskInput): Task {
     delay_cause_id: null,
     parent_task_id: input.parentTaskId ?? null,
     priority: input.priority ?? "medium",
-    risk_score: 0,
     start_date: input.startDate ?? null,
     due_date: input.dueDate ?? null,
     position: nextTaskPosition(section.id),
