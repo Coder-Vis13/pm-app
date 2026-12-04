@@ -20,6 +20,22 @@ async function requireWorkspaceOwner(userId: string, workspaceId: string) {
   }
 }
 
+/**
+ * An access token outlives a purged account (an expired Demo Visitor, §5.5,
+ * edge case 8): a 401 makes the frontend sign that caller out. Only called
+ * once the caller turns out to have no Workspace, so normal requests skip it.
+ */
+async function assertAccountExists(userId: string) {
+  const { data, error } = await supabase
+    .from("app_user")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) throw new AppError(error.message, 500);
+  if (!data) throw new AppError("This account no longer exists", 401);
+}
+
 export async function listWorkspaces(userId: string) {
   const { data: owned, error: ownedError } = await supabase
     .from("workspace")
@@ -43,6 +59,7 @@ export async function listWorkspaces(userId: string) {
     const workspace = row.workspace as NonNullable<(typeof owned)[number]> | null;
     if (workspace) byId.set(workspace.id, workspace);
   }
+  if (byId.size === 0) await assertAccountExists(userId);
 
   return Array.from(byId.values()).sort((a, b) =>
     a.created_at.localeCompare(b.created_at)
@@ -58,6 +75,7 @@ export async function getOwnedWorkspaceId(userId: string): Promise<string> {
     .maybeSingle();
 
   if (error) throw new AppError(error.message, 500);
+  if (!data) await assertAccountExists(userId);
   return assertFound(data, "Workspace").id;
 }
 

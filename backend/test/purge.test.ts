@@ -326,3 +326,22 @@ test("when purging one Demo Visitor fails, the purge warns, keeps them whole and
   assert.equal(await countRows("workspace", "id", workspaceId), 1);
   assert.deepEqual(await visibleData(api, blocked), blockedBefore);
 });
+
+// Edge cases 8 and 14: the purged visitor's access token is still valid until
+// it expires. The frontend signs out on a 401 and shows Try the demo again.
+
+test("a purged Demo Visitor's still-valid token is signed out instead of failing", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId, projectId } = await setUpDemo(api, demoVisitor);
+  expire(demoVisitor);
+  purgeExpiredDemoUsers();
+
+  await json(await api.requestAs(demoVisitor, "/api/demo/workspace", { method: "POST" }), 401);
+  await json(await api.requestAs(demoVisitor, "/api/workspaces"), 401);
+  for (const path of [`/api/workspaces/${workspaceId}`, `/api/projects/${projectId}`]) {
+    const res = await api.requestAs(demoVisitor, path);
+    assert.ok(res.status >= 400 && res.status < 500, `${path}: ${res.status} ${await res.text()}`);
+  }
+});
