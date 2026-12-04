@@ -1,4 +1,3 @@
-import { DEMO_USER_ID } from "./demoConfig";
 import {
   AppUser,
   AssigneeEvent,
@@ -15,6 +14,9 @@ import {
   Workspace,
   WorkspaceMember,
 } from "../types/database";
+
+/** The fixture's own user; seeding maps it onto the Demo Visitor. */
+export const DEMO_USER_ID = "11111111-1111-1111-1111-111111111111";
 
 export const DEMO_WORKSPACE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 export const DEMO_PROJECT_IDS = {
@@ -213,8 +215,8 @@ function createInsight(
   };
 }
 
-// Creates the mutable in-memory data used by the demo session.
-function createInitialDemoData(): DemoData {
+/** Builds a fresh copy of the demo fixture; callers may mutate it freely. */
+export function createDemoData(): DemoData {
   const appUsers: AppUser[] = [
     {
       id: userIds.demo,
@@ -989,7 +991,7 @@ function createInitialDemoData(): DemoData {
   };
 }
 
-let demoData = createInitialDemoData();
+let demoData = createDemoData();
 
 // Returns the live demo state shared by all requests in this process.
 export function getDemoData(): DemoData {
