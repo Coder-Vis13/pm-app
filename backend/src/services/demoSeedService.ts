@@ -47,10 +47,10 @@ export async function seedDemoWorkspace(
 ): Promise<DemoWorkspaceSetup> {
   return withWorkspaceLock(workspaceId, async () => {
     await finishPendingPurge(workspaceId);
-    if (!(await hasAnyProject(workspaceId))) {
-      await seedOrPurge(userId, workspaceId, now);
-    }
-    return { workspaceId, projectId: await findMainProjectId(workspaceId) };
+    const projectId = (await hasAnyProject(workspaceId))
+      ? await findMainProjectId(workspaceId)
+      : await seedOrPurge(userId, workspaceId, now);
+    return { workspaceId, projectId };
   });
 }
 
@@ -111,7 +111,8 @@ async function findMainProjectId(workspaceId: string): Promise<string | null> {
 // ---------------------------------------------------------------------------
 // Seeding
 
-async function seedOrPurge(userId: string, workspaceId: string, now: Date) {
+/** Seeds Atlas and returns its ID, or purges and throws a 500. */
+async function seedOrPurge(userId: string, workspaceId: string, now: Date): Promise<string> {
   const seed = buildAtlasSeed(userId, workspaceId, now);
   try {
     await seedSteps.writeSeed(workspaceId, seed);
@@ -125,6 +126,7 @@ async function seedOrPurge(userId: string, workspaceId: string, now: Date) {
     }
     throw new AppError("Setting up the demo failed. Please try again.", 500);
   }
+  return seed.project.id;
 }
 
 /**
@@ -318,18 +320,30 @@ function remapAssigneeEvent(remap: Remap, row: AssigneeEvent) {
 // ---------------------------------------------------------------------------
 // Writing the seed
 
+/**
+ * Writes in FK order, keeping every row's fixture position. Each round trip to
+ * the database is slow, so writes that don't depend on each other run
+ * together (each group waits for every write in it to finish, so a failure
+ * never leaves a write in flight while the Workspace is purged). Project Members need the Personas' Workspace memberships
+ * (`project_member_workspace_check`), and the history swap must follow the
+ * assignee inserts, whose trigger writes history.
+ */
 async function writeSeed(workspaceId: string, seed: AtlasSeed) {
-  await upsertPersonaMemberships(workspaceId);
-  await check(supabase.from("workspace").update({ name: seed.workspaceName }).eq("id", workspaceId));
-
-  // FK order; every row keeps its fixture position.
-  await check(supabase.from("project").insert(seed.project));
-  await check(supabase.from("project_members").insert(seed.projectMembers));
-  await check(supabase.from("section").insert(seed.sections));
+  await allSettledOrThrow([
+    upsertPersonaMemberships(workspaceId),
+    check(supabase.from("workspace").update({ name: seed.workspaceName }).eq("id", workspaceId)),
+    check(supabase.from("project").insert(seed.project)),
+  ]);
+  await allSettledOrThrow([
+    check(supabase.from("project_members").insert(seed.projectMembers)),
+    check(supabase.from("section").insert(seed.sections)),
+  ]);
   await check(supabase.from("task").insert(seed.parentTasks));
   await check(supabase.from("task").insert(seed.subtasks));
-  await check(supabase.from("task_assignees").insert(seed.taskAssignees));
-  await check(supabase.from("task_dependencies").insert(seed.taskDependencies));
+  await allSettledOrThrow([
+    check(supabase.from("task_assignees").insert(seed.taskAssignees)),
+    check(supabase.from("task_dependencies").insert(seed.taskDependencies)),
+  ]);
 
   await replaceGeneratedHistory(seed);
 }
@@ -354,10 +368,14 @@ async function upsertPersonaMemberships(workspaceId: string) {
  */
 async function replaceGeneratedHistory(seed: AtlasSeed) {
   const taskIds = [...seed.parentTasks, ...seed.subtasks].map((task) => task.id);
-  await check(supabase.from("task_history").delete().in("task_id", taskIds));
-  await check(supabase.from("assignee_event").delete().in("task_id", taskIds));
-  await check(supabase.from("task_history").insert(seed.taskHistory));
-  await check(supabase.from("assignee_event").insert(seed.assigneeEvents));
+  await allSettledOrThrow([
+    check(supabase.from("task_history").delete().in("task_id", taskIds)),
+    check(supabase.from("assignee_event").delete().in("task_id", taskIds)),
+  ]);
+  await allSettledOrThrow([
+    check(supabase.from("task_history").insert(seed.taskHistory)),
+    check(supabase.from("assignee_event").insert(seed.assigneeEvents)),
+  ]);
 }
 
 /**
@@ -365,6 +383,13 @@ async function replaceGeneratedHistory(seed: AtlasSeed) {
  * failures. Not part of the module's interface; production code never swaps them.
  */
 export const seedSteps = { writeSeed, purgeWorkspaceData };
+
+/** Like `Promise.all`, but rejects only once every write has settled. */
+async function allSettledOrThrow(writes: Promise<void>[]) {
+  const results = await Promise.allSettled(writes);
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) throw failure.reason;
+}
 
 async function check(query: PromiseLike<{ error: { message: string } | null }>) {
   const { error } = await query;
