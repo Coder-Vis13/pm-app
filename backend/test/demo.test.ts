@@ -20,7 +20,7 @@ import {
 
 /** Atlas's Tasks in the fixture, Subtasks included. */
 const ATLAS_TASK_COUNT = 16;
-/** Atlas's Dependencies in the fixture; the other two belong to Website Redesign. */
+/** Atlas's Dependencies in the fixture. */
 const ATLAS_DEPENDENCY_COUNT = 6;
 /** Atlas's Sections in the fixture. */
 const ATLAS_SECTION_COUNT = 4;

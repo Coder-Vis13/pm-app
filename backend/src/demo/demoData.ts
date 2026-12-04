@@ -1,9 +1,6 @@
 import {
-  AppUser,
   AssigneeEvent,
-  PriorityLevel,
   Project,
-  ProjectInsight,
   ProjectMember,
   RoleType,
   Section,
@@ -13,7 +10,6 @@ import {
   TaskDep,
   TaskHistory,
   Workspace,
-  WorkspaceMember,
 } from "../types/database";
 
 /** The fixture's own user; seeding maps it onto the Demo Visitor. */
@@ -22,8 +18,6 @@ export const FIXTURE_VISITOR_ID = "11111111-1111-1111-1111-111111111111";
 export const DEMO_WORKSPACE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 export const DEMO_PROJECT_IDS = {
   atlas: "99999999-9999-9999-9999-999999999999",
-  website: "41016e31-084a-44d2-a136-3a1259e028a6",
-  operations: "cccccccc-cccc-cccc-cccc-cccccccccccc",
 } as const;
 
 /**
@@ -57,11 +51,6 @@ const sectionIds = {
   atlasDesign: "a1000000-0000-4000-8000-000000000002",
   atlasEngineering: "a1000000-0000-4000-8000-000000000003",
   atlasLaunch: "a1000000-0000-4000-8000-000000000004",
-  websiteResearch: "b1000000-0000-4000-8000-000000000001",
-  websiteBuild: "b1000000-0000-4000-8000-000000000002",
-  websiteLaunch: "b1000000-0000-4000-8000-000000000003",
-  operationsPlanning: "c1000000-0000-4000-8000-000000000001",
-  operationsExecution: "c1000000-0000-4000-8000-000000000002",
 } as const;
 
 const taskIds = {
@@ -81,22 +70,10 @@ const taskIds = {
   progressIndicator: "a2000000-0000-4000-8000-000000000014",
   deepLinkRouting: "a2000000-0000-4000-8000-000000000015",
   accessibilityPass: "a2000000-0000-4000-8000-000000000016",
-  navigationAudit: "b2000000-0000-4000-8000-000000000001",
-  visualDirection: "b2000000-0000-4000-8000-000000000002",
-  landingPage: "b2000000-0000-4000-8000-000000000003",
-  cmsMigration: "b2000000-0000-4000-8000-000000000004",
-  seoMetadata: "b2000000-0000-4000-8000-000000000005",
-  publishRedesign: "b2000000-0000-4000-8000-000000000006",
-  escalationFlow: "c2000000-0000-4000-8000-000000000001",
-  statusReport: "c2000000-0000-4000-8000-000000000002",
-  accessReview: "c2000000-0000-4000-8000-000000000003",
-  onboardingChecklist: "c2000000-0000-4000-8000-000000000004",
 } as const;
 
 export interface DemoData {
-  appUsers: AppUser[];
   workspaces: Workspace[];
-  workspaceMembers: WorkspaceMember[];
   projects: Project[];
   projectMembers: ProjectMember[];
   sections: Section[];
@@ -105,7 +82,6 @@ export interface DemoData {
   taskHistory: TaskHistory[];
   assigneeEvents: AssigneeEvent[];
   taskDependencies: TaskDep[];
-  projectInsights: ProjectInsight[];
 }
 
 type DemoTaskInput =
@@ -210,65 +186,8 @@ function createTaskAssignee(id: string, taskId: string, userId: string): TaskAss
   };
 }
 
-// Builds a seeded insight that can be displayed before recomputation.
-function createInsight(
-  id: string,
-  projectId: string,
-  insightType: string,
-  entityType: string,
-  entityId: string,
-  score: number,
-  narrative: string,
-  metrics: Record<string, unknown>
-): ProjectInsight {
-  return {
-    id: createDemoId(id.charAt(0), Number(id.split("-").pop())),
-    project_id: projectId,
-    insight_type: insightType,
-    entity_type: entityType,
-    entity_id: entityId,
-    score,
-    metrics,
-    narrative,
-    computed_at: "2026-10-09T08:00:00.000Z",
-  };
-}
-
 /** Builds a fresh copy of the demo fixture; callers may mutate it freely. */
 export function createDemoData(): DemoData {
-  const appUsers: AppUser[] = [
-    {
-      id: userIds.visitor,
-      name: "Alex Morgan",
-      email: "alex.morgan@demo.local",
-      job_role_id: "product_manager",
-    },
-    {
-      id: userIds.priya,
-      name: "Priya Nair",
-      email: "priya.nair@demo.local",
-      job_role_id: "frontend_engineer",
-    },
-    {
-      id: userIds.mateo,
-      name: "Mateo Silva",
-      email: "mateo.silva@demo.local",
-      job_role_id: "backend_engineer",
-    },
-    {
-      id: userIds.jordan,
-      name: "Jordan Lee",
-      email: "jordan.lee@demo.local",
-      job_role_id: "qa_engineer",
-    },
-    {
-      id: userIds.lina,
-      name: "Lina Patel",
-      email: "lina.patel@demo.local",
-      job_role_id: "designer",
-    },
-  ];
-
   const workspaces: Workspace[] = [
     {
       id: DEMO_WORKSPACE_ID,
@@ -277,14 +196,6 @@ export function createDemoData(): DemoData {
       created_at: "2026-07-01T09:00:00.000Z",
     },
   ];
-
-  const workspaceMembers: WorkspaceMember[] = appUsers.map((user, index) => ({
-    id: createDemoId("w", index + 1),
-    workspace_id: DEMO_WORKSPACE_ID,
-    user_id: user.id,
-    role: index === 0 ? "admin" : "editor",
-    created_at: "2026-07-01T09:00:00.000Z",
-  }));
 
   const projects: Project[] = [
     {
@@ -297,36 +208,20 @@ export function createDemoData(): DemoData {
       deleted_at: null,
       is_deleted: false,
     },
-    {
-      id: DEMO_PROJECT_IDS.website,
-      name: "Website Redesign",
-      description: "Refresh the marketing site experience and prepare the new launch content.",
-      workspace_id: DEMO_WORKSPACE_ID,
-      created_by: userIds.visitor,
-      created_at: "2026-07-15T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: DEMO_PROJECT_IDS.operations,
-      name: "Internal Operations",
-      description: "Make recurring support and team operations easier to run and measure.",
-      workspace_id: DEMO_WORKSPACE_ID,
-      created_by: userIds.visitor,
-      created_at: "2026-08-01T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
   ];
 
-  const projectMembers: ProjectMember[] = projects.flatMap((project, projectIndex) =>
-    appUsers.slice(0, project.id === DEMO_PROJECT_IDS.atlas ? 5 : 4).map((user, index) => ({
-      id: createDemoId("p", projectIndex * 10 + index + 1),
-      project_id: project.id,
-      user_id: user.id,
-      role: index === 0 ? "admin" : "editor",
-    }))
-  );
+  const projectMembers: ProjectMember[] = [
+    userIds.visitor,
+    userIds.priya,
+    userIds.mateo,
+    userIds.jordan,
+    userIds.lina,
+  ].map((userId, index) => ({
+    id: createDemoId("p", index + 1),
+    project_id: DEMO_PROJECT_IDS.atlas,
+    user_id: userId,
+    role: index === 0 ? "admin" : "editor",
+  }));
 
   const sections: Section[] = [
     {
@@ -366,56 +261,6 @@ export function createDemoData(): DemoData {
       description: "Release, quality, and communications",
       position: 4,
       created_at: "2026-07-01T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: sectionIds.websiteResearch,
-      project_id: DEMO_PROJECT_IDS.website,
-      name: "Research",
-      description: "Audience and content discovery",
-      position: 1,
-      created_at: "2026-07-15T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: sectionIds.websiteBuild,
-      project_id: DEMO_PROJECT_IDS.website,
-      name: "Build",
-      description: "Design and frontend implementation",
-      position: 2,
-      created_at: "2026-07-15T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: sectionIds.websiteLaunch,
-      project_id: DEMO_PROJECT_IDS.website,
-      name: "Launch",
-      description: "Content, quality, and publication",
-      position: 3,
-      created_at: "2026-07-15T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: sectionIds.operationsPlanning,
-      project_id: DEMO_PROJECT_IDS.operations,
-      name: "Planning",
-      description: "Operating model and documentation",
-      position: 1,
-      created_at: "2026-08-01T09:00:00.000Z",
-      deleted_at: null,
-      is_deleted: false,
-    },
-    {
-      id: sectionIds.operationsExecution,
-      project_id: DEMO_PROJECT_IDS.operations,
-      name: "Execution",
-      description: "Recurring operations and controls",
-      position: 2,
-      created_at: "2026-08-01T09:00:00.000Z",
       deleted_at: null,
       is_deleted: false,
     },
@@ -618,126 +463,6 @@ export function createDemoData(): DemoData {
       due_date: "2026-10-18T17:00:00.000Z",
       position: 4,
     }),
-    createTask({
-      id: taskIds.navigationAudit,
-      title: "Audit current navigation",
-      description: "Review the current information architecture and identify high-friction paths.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteResearch,
-      priority: "medium",
-      status: "done",
-      created_at: "2026-08-01T09:00:00.000Z",
-      due_date: "2026-08-12T17:00:00.000Z",
-      position: 1,
-    }),
-    createTask({
-      id: taskIds.visualDirection,
-      title: "Create visual design direction",
-      description: "Define the new visual language and reusable page patterns.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteResearch,
-      priority: "high",
-      status: "in_progress",
-      created_at: "2026-08-15T09:00:00.000Z",
-      due_date: "2026-10-20T17:00:00.000Z",
-      position: 2,
-    }),
-    createTask({
-      id: taskIds.landingPage,
-      title: "Build responsive landing page",
-      description: "Implement the new landing page using the approved design direction.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteBuild,
-      priority: "high",
-      status: "to_do",
-      created_at: "2026-08-20T09:00:00.000Z",
-      due_date: "2026-10-28T17:00:00.000Z",
-      position: 1,
-    }),
-    createTask({
-      id: taskIds.cmsMigration,
-      title: "Migrate CMS content",
-      description: "Move the priority pages to the new content model and validate links.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteBuild,
-      priority: "high",
-      status: "waiting",
-      created_at: "2026-08-20T09:00:00.000Z",
-      due_date: "2026-10-22T17:00:00.000Z",
-      position: 2,
-    }),
-    createTask({
-      id: taskIds.seoMetadata,
-      title: "Validate SEO metadata",
-      description: "Check metadata, redirects, canonical URLs, and structured content.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteLaunch,
-      priority: "medium",
-      status: "to_do",
-      created_at: "2026-09-01T09:00:00.000Z",
-      due_date: "2026-11-01T17:00:00.000Z",
-      position: 1,
-    }),
-    createTask({
-      id: taskIds.publishRedesign,
-      title: "Publish website redesign",
-      description: "Coordinate the final review and production publication of the redesign.",
-      project_id: DEMO_PROJECT_IDS.website,
-      section_id: sectionIds.websiteLaunch,
-      priority: "critical",
-      status: "to_do",
-      created_at: "2026-09-05T09:00:00.000Z",
-      due_date: "2026-11-05T17:00:00.000Z",
-      position: 2,
-    }),
-    createTask({
-      id: taskIds.escalationFlow,
-      title: "Document support escalation flow",
-      description: "Make support ownership and escalation expectations explicit for the team.",
-      project_id: DEMO_PROJECT_IDS.operations,
-      section_id: sectionIds.operationsPlanning,
-      priority: "medium",
-      status: "in_progress",
-      created_at: "2026-08-05T09:00:00.000Z",
-      due_date: "2026-10-18T17:00:00.000Z",
-      position: 1,
-    }),
-    createTask({
-      id: taskIds.statusReport,
-      title: "Automate weekly status report",
-      description: "Create a repeatable report for project health and delivery risks.",
-      project_id: DEMO_PROJECT_IDS.operations,
-      section_id: sectionIds.operationsExecution,
-      priority: "high",
-      status: "waiting",
-      created_at: "2026-08-10T09:00:00.000Z",
-      due_date: "2026-10-15T17:00:00.000Z",
-      position: 1,
-    }),
-    createTask({
-      id: taskIds.accessReview,
-      title: "Review access permissions",
-      description: "Review workspace access and remove stale project memberships.",
-      project_id: DEMO_PROJECT_IDS.operations,
-      section_id: sectionIds.operationsExecution,
-      priority: "critical",
-      status: "done",
-      created_at: "2026-08-12T09:00:00.000Z",
-      due_date: "2026-09-01T17:00:00.000Z",
-      position: 2,
-    }),
-    createTask({
-      id: taskIds.onboardingChecklist,
-      title: "Set up onboarding checklist",
-      description: "Create a practical checklist for new team members joining a project.",
-      project_id: DEMO_PROJECT_IDS.operations,
-      section_id: sectionIds.operationsPlanning,
-      priority: "low",
-      status: "to_do",
-      created_at: "2026-09-01T09:00:00.000Z",
-      due_date: "2026-10-30T17:00:00.000Z",
-      position: 2,
-    }),
   ];
 
   const taskHistory: TaskHistory[] = [
@@ -784,25 +509,6 @@ export function createDemoData(): DemoData {
     createHistory("h-041", taskIds.accessibilityPass, userIds.visitor, "2026-09-05T09:00:00.000Z", "to_do"),
     createHistory("h-042", taskIds.accessibilityPass, userIds.visitor, "2026-09-06T09:00:00.000Z", "in_progress"),
     createHistory("h-043", taskIds.accessibilityPass, userIds.visitor, "2026-09-25T09:00:00.000Z", "waiting"),
-    createHistory("h-044", taskIds.navigationAudit, userIds.priya, "2026-08-01T09:00:00.000Z", "to_do"),
-    createHistory("h-045", taskIds.navigationAudit, userIds.priya, "2026-08-02T09:00:00.000Z", "in_progress"),
-    createHistory("h-046", taskIds.navigationAudit, userIds.priya, "2026-08-12T17:00:00.000Z", "done"),
-    createHistory("h-047", taskIds.visualDirection, userIds.lina, "2026-08-15T09:00:00.000Z", "to_do"),
-    createHistory("h-048", taskIds.visualDirection, userIds.lina, "2026-08-16T09:00:00.000Z", "in_progress"),
-    createHistory("h-049", taskIds.landingPage, userIds.priya, "2026-08-20T09:00:00.000Z", "to_do"),
-    createHistory("h-050", taskIds.cmsMigration, userIds.mateo, "2026-08-20T09:00:00.000Z", "to_do"),
-    createHistory("h-051", taskIds.cmsMigration, userIds.mateo, "2026-08-21T09:00:00.000Z", "in_progress"),
-    createHistory("h-052", taskIds.cmsMigration, userIds.mateo, "2026-09-25T09:00:00.000Z", "waiting"),
-    createHistory("h-053", taskIds.seoMetadata, userIds.priya, "2026-09-01T09:00:00.000Z", "to_do"),
-    createHistory("h-054", taskIds.publishRedesign, userIds.visitor, "2026-09-05T09:00:00.000Z", "to_do"),
-    createHistory("h-055", taskIds.escalationFlow, userIds.visitor, "2026-08-05T09:00:00.000Z", "to_do"),
-    createHistory("h-056", taskIds.escalationFlow, userIds.visitor, "2026-08-06T09:00:00.000Z", "in_progress"),
-    createHistory("h-057", taskIds.statusReport, userIds.visitor, "2026-08-10T09:00:00.000Z", "to_do"),
-    createHistory("h-058", taskIds.statusReport, userIds.visitor, "2026-08-11T09:00:00.000Z", "in_progress"),
-    createHistory("h-059", taskIds.statusReport, userIds.visitor, "2026-09-15T09:00:00.000Z", "waiting"),
-    createHistory("h-060", taskIds.accessReview, userIds.jordan, "2026-08-12T09:00:00.000Z", "to_do"),
-    createHistory("h-061", taskIds.accessReview, userIds.jordan, "2026-09-01T17:00:00.000Z", "done"),
-    createHistory("h-062", taskIds.onboardingChecklist, userIds.visitor, "2026-09-01T09:00:00.000Z", "to_do"),
     createHistory("h-063", taskIds.scope, userIds.visitor, "2026-08-02T09:00:00.000Z", "waiting"),
     createHistory("h-064", taskIds.scope, userIds.visitor, "2026-08-02T17:00:00.000Z", "in_progress"),
     createHistory("h-065", taskIds.requirements, userIds.priya, "2026-08-05T09:00:00.000Z", "waiting"),
@@ -839,13 +545,6 @@ export function createDemoData(): DemoData {
     createAssigneeEvent("e-023", taskIds.progressIndicator, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-02T09:00:00.000Z"),
     createAssigneeEvent("e-024", taskIds.deepLinkRouting, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-04T09:00:00.000Z"),
     createAssigneeEvent("e-025", taskIds.accessibilityPass, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-06T09:00:00.000Z"),
-    createAssigneeEvent("e-026", taskIds.navigationAudit, DEMO_PROJECT_IDS.website, userIds.priya, "assignee_added", "2026-08-02T09:00:00.000Z"),
-    createAssigneeEvent("e-027", taskIds.visualDirection, DEMO_PROJECT_IDS.website, userIds.lina, "assignee_added", "2026-08-16T09:00:00.000Z"),
-    createAssigneeEvent("e-028", taskIds.landingPage, DEMO_PROJECT_IDS.website, userIds.priya, "assignee_added", "2026-08-20T09:00:00.000Z"),
-    createAssigneeEvent("e-029", taskIds.cmsMigration, DEMO_PROJECT_IDS.website, userIds.mateo, "assignee_added", "2026-08-21T09:00:00.000Z"),
-    createAssigneeEvent("e-030", taskIds.escalationFlow, DEMO_PROJECT_IDS.operations, userIds.visitor, "assignee_added", "2026-08-06T09:00:00.000Z"),
-    createAssigneeEvent("e-031", taskIds.statusReport, DEMO_PROJECT_IDS.operations, userIds.visitor, "assignee_added", "2026-08-11T09:00:00.000Z"),
-    createAssigneeEvent("e-032", taskIds.accessReview, DEMO_PROJECT_IDS.operations, userIds.jordan, "assignee_added", "2026-08-12T09:00:00.000Z"),
     createAssigneeEvent("e-033", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-08-13T09:00:00.000Z"),
     createAssigneeEvent("e-034", taskIds.securityReview, DEMO_PROJECT_IDS.atlas, userIds.lina, "assignee_added", "2026-09-18T09:00:00.000Z"),
     createAssigneeEvent("e-035", taskIds.progressIndicator, DEMO_PROJECT_IDS.atlas, userIds.lina, "assignee_added", "2026-09-03T09:00:00.000Z"),
@@ -870,12 +569,6 @@ export function createDemoData(): DemoData {
     createTaskAssignee("ta-016", taskIds.progressIndicator, userIds.visitor),
     createTaskAssignee("ta-017", taskIds.deepLinkRouting, userIds.visitor),
     createTaskAssignee("ta-018", taskIds.accessibilityPass, userIds.visitor),
-    createTaskAssignee("ta-019", taskIds.visualDirection, userIds.lina),
-    createTaskAssignee("ta-020", taskIds.landingPage, userIds.priya),
-    createTaskAssignee("ta-021", taskIds.cmsMigration, userIds.mateo),
-    createTaskAssignee("ta-022", taskIds.escalationFlow, userIds.visitor),
-    createTaskAssignee("ta-023", taskIds.statusReport, userIds.visitor),
-    createTaskAssignee("ta-024", taskIds.accessReview, userIds.jordan),
     createTaskAssignee("ta-025", taskIds.securityReview, userIds.lina),
     createTaskAssignee("ta-026", taskIds.progressIndicator, userIds.lina),
   ];
@@ -912,18 +605,6 @@ export function createDemoData(): DemoData {
       created_at: "2026-08-15T09:00:00.000Z",
     },
     {
-      id: createDemoId("d", 6),
-      blocking_task_id: taskIds.visualDirection,
-      blocked_task_id: taskIds.landingPage,
-      created_at: "2026-08-20T09:00:00.000Z",
-    },
-    {
-      id: createDemoId("d", 7),
-      blocking_task_id: taskIds.cmsMigration,
-      blocked_task_id: taskIds.publishRedesign,
-      created_at: "2026-08-22T09:00:00.000Z",
-    },
-    {
       id: createDemoId("d", 8),
       blocking_task_id: taskIds.scope,
       blocked_task_id: taskIds.requirements,
@@ -931,73 +612,8 @@ export function createDemoData(): DemoData {
     },
   ];
 
-  const projectInsights: ProjectInsight[] = [
-    createInsight(
-      "insight-001",
-      DEMO_PROJECT_IDS.atlas,
-      "waiting_anomaly",
-      "task",
-      taskIds.paymentIntegration,
-      0.94,
-      "Payment-service integration has spent much longer blocked than the other Atlas tasks.",
-      { idleHours: 440, idleSegmentCount: 1, currentIdleHours: 440 }
-    ),
-    createInsight(
-      "insight-002",
-      DEMO_PROJECT_IDS.atlas,
-      "handoff_anomaly",
-      "task",
-      taskIds.paymentIntegration,
-      0.91,
-      "Payment-service integration experienced a long ownership gap before a new assignee took over.",
-      { handoffCount: 1, maxGapHours: 376 }
-    ),
-    createInsight(
-      "insight-003",
-      DEMO_PROJECT_IDS.atlas,
-      "focus_anomaly",
-      "user",
-      userIds.visitor,
-      0.88,
-      "Alex currently owns several active Atlas tasks at the same time.",
-      { concurrentInProgress: 5, tasksStarted: 11 }
-    ),
-    createInsight(
-      "insight-004",
-      DEMO_PROJECT_IDS.atlas,
-      "waiting_anomaly",
-      "task",
-      taskIds.accessibilityPass,
-      0.82,
-      "The accessibility pass has remained waiting while the release work continues around it.",
-      { idleHours: 80, idleSegmentCount: 1, currentIdleHours: 80 }
-    ),
-    createInsight(
-      "insight-005",
-      DEMO_PROJECT_IDS.atlas,
-      "handoff_anomaly",
-      "task",
-      taskIds.releaseAnalytics,
-      0.79,
-      "Release analytics had a prolonged ownership gap before the next assignee took over.",
-      { handoffCount: 1, maxGapHours: 40 }
-    ),
-    createInsight(
-      "insight-006",
-      DEMO_PROJECT_IDS.atlas,
-      "focus_anomaly",
-      "user",
-      userIds.lina,
-      0.76,
-      "Lina is carrying several active Atlas tasks at the same time.",
-      { concurrentInProgress: 4, tasksStarted: 4 }
-    ),
-  ];
-
   return {
-    appUsers,
     workspaces,
-    workspaceMembers,
     projects,
     projectMembers,
     sections,
@@ -1006,6 +622,5 @@ export function createDemoData(): DemoData {
     taskHistory,
     assigneeEvents,
     taskDependencies,
-    projectInsights,
   };
 }
