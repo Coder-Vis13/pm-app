@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createTask as createTaskInService } from "../src/services/taskService";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
+import { createProject, createTaskIn } from "./support/projects";
 import {
   adminClient,
   createAnonymousUser,
@@ -18,35 +19,9 @@ import {
 // tests look up the seals for this Task's History rows directly rather than
 // comparing global counts.
 
-/** Builds a Project → Section in `user`'s Workspace, named after the Task it will hold. */
-async function createProject(api: TestApi, user: TestUser, title: string) {
-  const [workspace] = await json(await api.requestAs(user, "/api/workspaces"), 200);
-  const project = await json(
-    await api.requestAs(
-      user,
-      "/api/projects",
-      sendJson("POST", { name: `Project for ${title}`, workspaceId: workspace.id })
-    ),
-    201
-  );
-  const section = await json(
-    await api.requestAs(
-      user,
-      `/api/projects/${project.id}/sections`,
-      sendJson("POST", { name: "To do" })
-    ),
-    201
-  );
-  return { projectId: project.id as string, sectionId: section.id as string };
-}
-
 /** Creates a Task alone in a new Project and Section. */
 async function createTask(api: TestApi, user: TestUser, title: string) {
-  const { projectId, sectionId } = await createProject(api, user, title);
-  return json(
-    await api.requestAs(user, `/api/tasks/project/${projectId}`, sendJson("POST", { title, sectionId })),
-    201
-  );
+  return createTaskIn(api, user, await createProject(api, user, `Project for ${title}`), title);
 }
 
 async function historyIds(api: TestApi, user: TestUser, taskId: string): Promise<string[]> {
@@ -149,7 +124,7 @@ test("Task writes are sealed when the caller doesn't pass the audit flag", async
   const api = await startApi();
   t.after(api.close);
   const member = await createRegisteredUser();
-  const { projectId, sectionId } = await createProject(api, member, "Default task");
+  const { projectId, sectionId } = await createProject(api, member, "Project for Default task");
 
   const task = await createTaskInService({ title: "Default task", projectId, sectionId, userId: member.id });
 

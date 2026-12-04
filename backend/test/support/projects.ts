@@ -1,0 +1,42 @@
+import type { Task } from "../../src/types/database";
+import type { TestApi } from "./api";
+import { json, sendJson } from "./http";
+import type { TestUser } from "./users";
+
+export interface TestProject {
+  workspaceId: string;
+  projectId: string;
+  /** The Project's one Section, "To do". */
+  sectionId: string;
+}
+
+/** Creates a Project named `name` with one Section in `user`'s first Workspace, via the API. */
+export async function createProject(api: TestApi, user: TestUser, name: string): Promise<TestProject> {
+  const [workspace] = await json(await api.requestAs(user, "/api/workspaces"), 200);
+  const project = await json(
+    await api.requestAs(user, "/api/projects", sendJson("POST", { name, workspaceId: workspace.id })),
+    201
+  );
+  const section = await json(
+    await api.requestAs(user, `/api/projects/${project.id}/sections`, sendJson("POST", { name: "To do" })),
+    201
+  );
+  return { workspaceId: workspace.id, projectId: project.id, sectionId: section.id };
+}
+
+/** Creates a Task titled `title` in `project`'s Section, via the API. */
+export async function createTaskIn(
+  api: TestApi,
+  user: TestUser,
+  project: Pick<TestProject, "projectId" | "sectionId">,
+  title: string
+): Promise<Task> {
+  return json(
+    await api.requestAs(
+      user,
+      `/api/tasks/project/${project.projectId}`,
+      sendJson("POST", { title, sectionId: project.sectionId })
+    ),
+    201
+  );
+}

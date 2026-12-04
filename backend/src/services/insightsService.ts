@@ -44,11 +44,23 @@ type InsightInsertRow = {
   computed_at: string;
 };
 
-const INSIGHT_CACHE_MINUTES = 15;
+/** How long stored Insights are served before a read recomputes them (§5.9). */
+export const INSIGHT_CACHE_MINUTES = 15;
 
-function isFresh(computedAt: string): boolean {
+function hasExpired(computedAt: string): boolean {
   const ageMs = Date.now() - new Date(computedAt).getTime();
-  return ageMs < INSIGHT_CACHE_MINUTES * 60 * 1000;
+  return ageMs >= INSIGHT_CACHE_MINUTES * 60 * 1000;
+}
+
+/**
+ * Newest first, then by id: rows from one compute share `computed_at`, so the
+ * id keeps the order deterministic. Matches `getProjectInsights`' query order
+ * (Postgres compares uuids bytewise, as `<` does lowercase hex strings).
+ */
+function byNewestThenId(a: ProjectInsight, b: ProjectInsight): number {
+  const byTime = Date.parse(b.computed_at) - Date.parse(a.computed_at);
+  if (byTime !== 0) return byTime;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** Load human-readable labels so narratives can reference task titles and user names. */
@@ -134,7 +146,7 @@ async function replaceProjectInsights(
     throw new AppError(insertError.message, 500);
   }
 
-  return (data ?? []) as ProjectInsight[];
+  return ((data ?? []) as ProjectInsight[]).sort(byNewestThenId);
 }
 
 function flattenNarratives(
@@ -316,8 +328,9 @@ async function addProjectInsightLabels(
 
 
 /**
- * Read a project's insights, recomputing them when none are stored or the
- * newest is at least INSIGHT_CACHE_MINUTES old (§5.9).
+ * Read a Project's Insights, newest first. When none are stored, or the newest
+ * is INSIGHT_CACHE_MINUTES or more old, this runs the Insight pipeline and
+ * stores its result in place of the old Insights before returning it (§5.9).
  */
 export async function getProjectInsights(
   projectId: string,
@@ -327,14 +340,15 @@ export async function getProjectInsights(
     .from("project_insights")
     .select("*")
     .eq("project_id", projectId)
-    .order("computed_at", { ascending: false });
+    .order("computed_at", { ascending: false })
+    .order("id", { ascending: true });
 
   if (error) {
     throw new AppError(error.message, 500);
   }
 
   const rows = (data ?? []) as ProjectInsight[];
-  if (rows.length === 0 || !isFresh(rows[0].computed_at)) {
+  if (rows.length === 0 || hasExpired(rows[0].computed_at)) {
     return computeProjectInsights(projectId, userId);
   }
 

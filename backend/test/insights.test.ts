@@ -1,18 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
+import type { StatusType, Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
+import { createProject, createTaskIn } from "./support/projects";
 import { adminClient, createRegisteredUser, type TestUser } from "./support/users";
 
 // §5.9 (Q7, C10; DM-11): reading a Project's Insights recomputes them when
-// none are stored or the newest is 15 minutes old or more.
+// none are stored or the newest is INSIGHT_CACHE_MINUTES (15) minutes old or more.
 //
 // The Project built below always yields one Waiting Insight: three Tasks are
 // Blocked once and the Idle Task is Blocked twice, so its count of idle
 // periods is above the rest of the Project regardless of how many hours pass.
 
 interface Insight {
+  id: string;
   insight_type: string;
   entity_id: string;
   narrative: string;
@@ -20,7 +24,12 @@ interface Insight {
 }
 
 /** Moves `task` through `statuses` in order, returning the updated Task. */
-async function setStatuses(api: TestApi, user: TestUser, task: any, statuses: string[]) {
+async function setStatuses(
+  api: TestApi,
+  user: TestUser,
+  task: Task,
+  statuses: StatusType[]
+): Promise<Task> {
   for (const status of statuses) {
     task = await json(
       await api.requestAs(
@@ -36,32 +45,8 @@ async function setStatuses(api: TestApi, user: TestUser, task: any, statuses: st
 
 /** A Project in `owner`'s Workspace whose Idle Task stands out with a Waiting Insight. */
 async function createProjectWithIdleTask(api: TestApi, owner: TestUser) {
-  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
-  const project = await json(
-    await api.requestAs(
-      owner,
-      "/api/projects",
-      sendJson("POST", { name: "Insights project", workspaceId: workspace.id })
-    ),
-    201
-  );
-  const section = await json(
-    await api.requestAs(
-      owner,
-      `/api/projects/${project.id}/sections`,
-      sendJson("POST", { name: "To do" })
-    ),
-    201
-  );
-  const createTask = async (title: string) =>
-    json(
-      await api.requestAs(
-        owner,
-        `/api/tasks/project/${project.id}`,
-        sendJson("POST", { title, sectionId: section.id })
-      ),
-      201
-    );
+  const project = await createProject(api, owner, "Insights project");
+  const createTask = (title: string) => createTaskIn(api, owner, project, title);
 
   for (const title of ["Blocked once A", "Blocked once B", "Blocked once C"]) {
     await setStatuses(api, owner, await createTask(title), ["blocked"]);
@@ -72,7 +57,7 @@ async function createProjectWithIdleTask(api: TestApi, owner: TestUser) {
     "blocked",
   ]);
 
-  return { workspaceId: workspace.id as string, projectId: project.id as string, idleTask };
+  return { workspaceId: project.workspaceId, projectId: project.projectId, idleTask };
 }
 
 async function readInsights(api: TestApi, user: TestUser, projectId: string): Promise<Insight[]> {
@@ -106,9 +91,18 @@ test("reading a Project with no stored Insights computes them", async (t) => {
   const insights = await readInsights(api, owner, projectId);
 
   assert.match(waitingInsightFor(insights, idleTask.id).narrative, /Idle Task/);
+  const { data: stored, error } = await adminClient()
+    .from("project_insights")
+    .select("id")
+    .eq("project_id", projectId);
+  assert.ifError(error);
+  assert.deepEqual(
+    stored!.map((row) => row.id).sort(),
+    insights.map((row) => row.id).sort()
+  );
 });
 
-test("a second read within 15 minutes returns the stored Insights", async (t) => {
+test(`a second read within ${INSIGHT_CACHE_MINUTES} minutes returns the stored Insights`, async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
@@ -121,7 +115,7 @@ test("a second read within 15 minutes returns the stored Insights", async (t) =>
   assert.deepEqual(second, first);
 });
 
-test("reading stale Insights recomputes them, so Task edits show up", async (t) => {
+test(`reading Insights ${INSIGHT_CACHE_MINUTES} minutes old or more recomputes them, so Task edits show up`, async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
@@ -136,11 +130,11 @@ test("reading stale Insights recomputes them, so Task edits show up", async (t) 
     ),
     200
   );
-  // Still fresh, so the stored Insights are returned without the edit.
+  // Not yet expired, so the stored Insights are returned without the edit.
   const cached = await readInsights(api, owner, projectId);
   assert.match(waitingInsightFor(cached, idleTask.id).narrative, /Idle Task/);
 
-  await backdateInsights(projectId, 15);
+  await backdateInsights(projectId, INSIGHT_CACHE_MINUTES);
 
   const recomputed = await readInsights(api, owner, projectId);
   const insight = waitingInsightFor(recomputed, idleTask.id);
@@ -148,7 +142,7 @@ test("reading stale Insights recomputes them, so Task edits show up", async (t) 
   assert.ok(Date.parse(insight.computed_at) > Date.parse(computed[0].computed_at));
 });
 
-test("computing Insights on demand still refreshes fresh ones", async (t) => {
+test("computing Insights on demand replaces ones that have not expired", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();

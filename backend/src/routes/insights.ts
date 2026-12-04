@@ -47,7 +47,8 @@ router.post(
 );
 
 /**
- * Get the latest insights, recomputed when missing or stale (§5.9).
+ * Get the latest Insights, recomputing and storing them when none are stored
+ * or the newest is 15 minutes old or more (§5.9).
  */
 router.get(
   "/projects/:projectId",
