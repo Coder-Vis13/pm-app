@@ -2,6 +2,12 @@
 
 **A project-management workspace for organising tasks, dependencies, and team workflow signals in one place.**
 
+<!-- TODO: replace with the deployed frontend URL. -->
+**[Try the demo](https://TODO-deployed-frontend-url/)**: one click, no sign-up.
+
+<!-- TODO: record the 60-second demo GIF (Try the demo -> Atlas overview and Insights -> edit a Task -> Reset demo) and save it as docs/assets/demo.gif. -->
+![Try the demo in 60 seconds](docs/assets/demo.gif)
+
 **---**
 
 ## Contents
@@ -11,27 +17,28 @@
 - [Try the demo](#try-the-demo)
 - [Using the app](#using-the-app)
 - [Built with](#built-with)
+- [Architecture](#architecture)
 - [Developing locally](#developing-locally)
 
 **---**
 
 ## What is PM App?
 
-PM App is a full-stack project-management application for organising work across workspaces, projects, sections, and tasks. It combines everyday project tracking with a lightweight workflow-intelligence layer that uses task history and team activity to identify unusual waiting, handoff, and workload patterns.
+PM App is a full-stack project-management application for organising work across workspaces, projects, sections, and tasks. It combines everyday project tracking with Insights: findings, drawn from Task History, about Tasks that sit idle or change hands unusually often and Members spread across unusually many Tasks.
 
 The application keeps the frontend separate from the database: React communicates with a Node.js and Express API, and the API is responsible for authorization, business logic, analytics, and Supabase access.
 
 ## What you can do
 
 - **Manage workspaces and projects:** Create workspaces and projects, organise projects into sections, and manage project members.
-- **Track tasks:** Create and update tasks with descriptions, priorities, statuses, start dates, due dates, and risk scores.
+- **Track tasks:** Create and update tasks with descriptions, priorities, statuses, start dates, and due dates.
 - **Organize subtasks:** Create subtasks within a task and expand them from the task table.
 - **Assign work:** Assign tasks to project members and inspect assignment activity.
 - **Manage dependencies:** Mark tasks as blocking or blocked by other tasks, view related task status and date information, and detect dependency conflicts.
 - **Review task history:** Inspect status changes, waiting or blocked time, and activity associated with a task.
 - **Understand project health:** View project progress, status distribution, stalled work, overdue work, and other health indicators.
-- **Review workflow signals:** Project intelligence identifies potential waiting, assignee-handoff, and focus/concurrency anomalies and explains them in readable narratives.
-- **Explore without signing in:** Choose **Try the demo** to get a private, preloaded Workspace with sample tasks, history, assignments, dependencies, and workflow signals.
+- **Review Insights:** Waiting, Handoff, and Focus Insights flag Tasks and Members that are unusual for their Project, each with a plain-language Narrative.
+- **Explore without signing in:** Choose **Try the demo** to get a private, preloaded Workspace with sample tasks, history, assignments, dependencies, and Insights.
 
 ## Try the demo
 
@@ -45,15 +52,34 @@ Your changes are private to you. **Reset demo** in the banner restores the sampl
 2. **Open a project:** Select a project from the sidebar to view its overview, health, progress, sections, and workflow signals.
 3. **Open a section:** Use the task table to sort tasks, inspect assignees, review priorities and due dates, and expand subtasks.
 4. **Open a task:** Use the task detail dialog to edit task information, update status, manage assignees, inspect history, and manage dependencies.
-5. **Review project intelligence:** Open a project overview to inspect the workflow patterns detected from task history, status transitions, waiting time, handoffs, and user concurrency.
+5. **Review Insights:** Open a project overview to see the Insights and Workflow Signals derived from Task History: Idle Time, Handoffs, and Focus.
 
 ## Built with
 
 PM App uses React 19 and TypeScript with Vite, Tailwind CSS, shadcn/ui components, TanStack React Query, TanStack React Table, and Axios on the frontend.
 
-The backend uses Node.js, Express, and TypeScript. Supabase PostgreSQL stores users, workspaces, projects, sections, tasks, assignments, history, dependencies, and persisted project insights. The backend uses the Supabase service-role client; the browser communicates with the API and does not access Supabase directly.
+The backend uses Node.js, Express, and TypeScript. Supabase PostgreSQL stores users, workspaces, projects, sections, tasks, assignments, history, dependencies, and persisted project insights. The backend uses the Supabase service-role client; the browser uses Supabase only to sign in and reads all data through the API.
 
-Workflow intelligence is implemented as a backend pipeline with separate data-loading, feature-extraction, anomaly-detection, and narrative-generation services. Waiting, handoff, and focus metrics are derived from historical workflow data. IQR-based upper-fence detection is used for smaller samples, while an in-memory Isolation Forest is used for larger samples. Dependency relationships are handled as a separate blocking-relationship feature and are not used as anomaly-detection inputs.
+Insights come from a backend pipeline with separate data-loading, feature-extraction, outlier-detection, and Narrative-generation services. Waiting, handoff, and focus metrics are derived from historical workflow data. IQR-based upper-fence detection is used for smaller samples, while an in-memory Isolation Forest is used for larger samples. Dependency relationships are handled as a separate blocking-relationship feature and are not used as outlier-detection inputs.
+
+## Architecture
+
+```
+Browser (React) ── Supabase Auth (sign-in only, anon key)
+   │  Authorization: Bearer <access token>
+   ▼
+Express API ── verifies the token, then checks every Workspace and Project Role itself
+   │  service-role key
+   ▼
+Postgres ── RLS on every table with no policies: the anon key reads and writes nothing
+```
+
+- **The backend is the only authorization layer.** The browser holds the public anon key, so the database grants it nothing; every check lives in the Express services.
+- **Try the demo** signs the visitor in as a Supabase anonymous user, a Demo Visitor. The backend seeds their own Demo Workspace with the *Atlas Mobile Launch* Project and five Personas as Members, with dates shifted to now. From then on the demo uses the same routes, triggers and Insight pipeline as every other Workspace.
+- **Reset demo** purges and re-seeds the Demo Workspace. A daily pg_cron job deletes Demo Visitors older than 7 days, with their Workspaces.
+- A Demo Visitor's Task changes are recorded in Task History but not sealed into the Audit Chain, so purging never breaks it.
+
+Why, and what was rejected: [ADR-0002](docs/architecture/adr/0002-demo-via-anonymous-auth-demo-workspaces.md). Tables, triggers and the purge functions: [`backend/src/db_schema.md`](backend/src/db_schema.md).
 
 ## Developing locally
 
