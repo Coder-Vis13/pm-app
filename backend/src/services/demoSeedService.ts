@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { createDemoData, DEMO_PROJECT_IDS, DEMO_USER_ID } from "../demo/demoData";
+import { createDemoData, DEMO_PROJECT_IDS, FIXTURE_VISITOR_ID } from "../demo/demoData";
 import type { RoleType } from "../types/database";
 
 /**
@@ -163,7 +163,7 @@ function buildAtlasSeed(userId: string, workspaceId: string, now: Date) {
   };
   const optionalId = (fixtureId: string | null) => (fixtureId ? id(fixtureId) : null);
   const user = (fixtureUserId: string | null) =>
-    fixtureUserId === DEMO_USER_ID ? userId : fixtureUserId;
+    fixtureUserId === FIXTURE_VISITOR_ID ? userId : fixtureUserId;
 
   const offsetMs = Math.floor((now.getTime() - FIXTURE_ANCHOR.getTime()) / WEEK_MS) * WEEK_MS;
   const shift = (timestamp: string) => new Date(Date.parse(timestamp) + offsetMs).toISOString();
