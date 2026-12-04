@@ -16,9 +16,14 @@ npm test
 No `.env` is needed. `test/support/localStack.ts` runs once in the test runner
 (via `test/support/globalSetup.mjs`) and again in every test file. The runner
 calls `supabase status -o env` once and sets `SUPABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` plus the marker
-`PM_TEST_STACK=1`; test files inherit them and skip the CLI, which fails when
-called concurrently. Every process refuses to run if the URL isn't local.
+`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` and `SUPABASE_DB_URL` plus the
+marker `PM_TEST_STACK=1`; test files inherit them and skip the CLI, which fails
+when called concurrently. Every process refuses to run unless both
+`SUPABASE_URL` and `SUPABASE_DB_URL` are local.
+
+`psql` must be on your `PATH`: `test/support/sql.ts` uses it with
+`SUPABASE_DB_URL` to reach what the API and the service-role client can't,
+such as `auth.users`, `cron.job` and the purge's `WARNING` messages.
 
 `npm run typecheck` type-checks `src/` and `test/`.
 
