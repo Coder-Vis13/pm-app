@@ -1,3 +1,6 @@
+/** The public landing page; where anyone without a session ends up. */
+export const LANDING_PATH = "/";
+
 /** Where the signed-in app lives; everything under it requires a session. */
 export const APP_PATH = "/app";
 

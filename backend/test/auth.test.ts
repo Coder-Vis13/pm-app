@@ -76,3 +76,25 @@ test("the public anon key is not accepted as an access token", async (t) => {
 
   assert.equal(res.status, 401);
 });
+
+test("a valid token isn't rejected with 401 when the signing keys can't be fetched", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const visitor = await createAnonymousUser();
+
+  // The auth server's signing-key endpoint is unreachable...
+  const realFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.includes("/.well-known/jwks.json")) {
+      return Promise.reject(new TypeError("fetch failed"));
+    }
+    return realFetch(input, init);
+  });
+  // ...and any cached keys are stale (10-minute JWKS cache; the token lives an hour).
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 20 * 60 * 1000 });
+
+  const res = await api.requestAs(visitor, "/api/workspaces");
+
+  assert.equal(res.status, 500);
+});

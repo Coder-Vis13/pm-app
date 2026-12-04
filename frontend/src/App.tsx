@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { RequireSession } from "./auth/RequireSession";
 import { SidebarLayout } from "./components/sidebar";
-import type { AppRouteState } from "./lib/app-route";
+import { APP_PATH, LANDING_PATH, type AppRouteState } from "./lib/app-route";
 import { LandingPage } from "./pages/LandingPage";
 
 /** The signed-in app. Navigation inside it is state-based, not routed. */
@@ -13,16 +13,16 @@ function AppShell() {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path={LANDING_PATH} element={<LandingPage />} />
       <Route
-        path="/app/*"
+        path={`${APP_PATH}/*`}
         element={
           <RequireSession>
             <AppShell />
           </RequireSession>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to={LANDING_PATH} replace />} />
     </Routes>
   );
 }

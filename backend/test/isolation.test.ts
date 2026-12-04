@@ -89,3 +89,17 @@ test("a demo visitor sees only their own Workspace", async (t) => {
   assert.notEqual(workspaces[0].id, a.workspaceId);
   assert.equal(workspaces[0].owner_user_id, visitorB.id);
 });
+
+test("the old x-demo-mode header doesn't switch a caller out of their own Workspace", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const visitor = await createAnonymousUser();
+
+  const workspaces = await json(
+    await api.requestAs(visitor, "/api/workspaces", { headers: { "x-demo-mode": "true" } }),
+    200
+  );
+
+  assert.equal(workspaces.length, 1);
+  assert.equal(workspaces[0].owner_user_id, visitor.id);
+});

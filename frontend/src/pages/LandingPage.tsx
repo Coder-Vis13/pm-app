@@ -28,7 +28,8 @@ const FEATURES = [
   },
 ];
 
-type DemoStatus = "idle" | "working" | "done" | "error";
+/** `awaitingSession`: signed in; waiting for the session to reach the AuthProvider. */
+type DemoStatus = "idle" | "signingIn" | "awaitingSession" | "error";
 
 /** Public landing page at `/` (DM-1, DM-2, DM-3). */
 export function LandingPage() {
@@ -36,29 +37,29 @@ export function LandingPage() {
   const { isAnonymous } = useSession();
   const [status, setStatus] = useState<DemoStatus>("idle");
 
-  // Wake a sleeping backend so the app loads faster; the result doesn't matter.
+  // Wake a sleeping backend so the app loads faster.
   useEffect(() => {
-    pingHealth().catch(() => {});
+    void pingHealth();
   }, []);
 
   // Navigate once the new session has reached the AuthProvider, so the
   // `/app` session guard doesn't bounce the visitor back here.
   useEffect(() => {
-    if (status === "done" && isAnonymous) navigate(APP_PATH);
+    if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH);
   }, [status, isAnonymous, navigate]);
 
+  const isWorking = status === "signingIn" || status === "awaitingSession";
+
   const handleTryDemo = async () => {
-    if (status === "working") return;
-    setStatus("working");
+    if (isWorking) return;
+    setStatus("signingIn");
     try {
       await startDemo();
-      setStatus("done");
+      setStatus("awaitingSession");
     } catch {
       setStatus("error");
     }
   };
-
-  const isWorking = status === "working" || status === "done";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6 py-10">
@@ -100,7 +101,7 @@ export function LandingPage() {
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  A private sandbox with sample data. Deleted after 7 days.
+                  Your own private Demo Workspace with sample data. Deleted after 7 days.
                 </p>
               )}
             </>
