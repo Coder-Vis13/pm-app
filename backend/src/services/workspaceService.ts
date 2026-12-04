@@ -49,6 +49,18 @@ export async function listWorkspaces(userId: string) {
   );
 }
 
+/** The ID of the Workspace `userId` owns; each account owns at most one. */
+export async function getOwnedWorkspaceId(userId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from("workspace")
+    .select("id")
+    .eq("owner_user_id", userId)
+    .maybeSingle();
+
+  if (error) throw new AppError(error.message, 500);
+  return assertFound(data, "Workspace").id;
+}
+
 export async function getWorkspaceById(workspaceId: string, userId: string) {
   await requireWorkspaceAccess(userId, workspaceId);
 

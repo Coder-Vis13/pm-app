@@ -10,6 +10,7 @@ import dependencyRoutes from "./routes/dependencies";
 import historyRoutes from "./routes/history";
 import metricsRoutes from "./routes/metrics";
 import insightsRoutes from "./routes/insights";
+import demoRoutes from "./routes/demo";
 
 
 export function createApp() {
@@ -32,6 +33,7 @@ export function createApp() {
   app.use("/api/history", historyRoutes);
   app.use("/api/metrics", metricsRoutes);
   app.use("/api/insights", insightsRoutes);
+  app.use("/api/demo", demoRoutes);
 
   app.use(errorHandler);
 

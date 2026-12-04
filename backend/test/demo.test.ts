@@ -1,0 +1,331 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createDemoData } from "../src/demo/demoData";
+import { seedDemoWorkspace } from "../src/services/demoSeedService";
+import type { Task } from "../src/types/database";
+import { startApi, type TestApi } from "./support/api";
+import { json, sendJson } from "./support/http";
+import { createProject } from "./support/projects";
+import {
+  adminClient,
+  createAnonymousUser,
+  createRegisteredUser,
+  type TestUser,
+} from "./support/users";
+
+// §5.3, §5.4 (DM-5–7, DM-9–13): Try the demo sets up the Demo Visitor's
+// Workspace with the fixture's Atlas Mobile Launch Project.
+
+/** Atlas's Tasks in the fixture, Subtasks included. */
+const ATLAS_TASK_COUNT = 16;
+/** Atlas's Dependencies in the fixture; the other two belong to Website Redesign. */
+const ATLAS_DEPENDENCY_COUNT = 6;
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Persona IDs (spec §5.4).
+const PRIYA = "22222222-2222-2222-2222-222222222222";
+const MATEO = "33333333-3333-3333-3333-333333333333";
+const JORDAN = "44444444-4444-4444-4444-444444444444";
+const LINA = "55555555-5555-5555-5555-555555555555";
+const NOAH = "66666666-6666-6666-6666-666666666666";
+
+interface DemoSetup {
+  workspaceId: string;
+  projectId: string | null;
+}
+
+async function setUpDemo(api: TestApi, demoVisitor: TestUser): Promise<DemoSetup> {
+  return json(await api.requestAs(demoVisitor, "/api/demo/workspace", { method: "POST" }), 200);
+}
+
+async function listProjects(api: TestApi, user: TestUser, workspaceId: string) {
+  return json(await api.requestAs(user, `/api/projects/workspace/${workspaceId}`), 200);
+}
+
+function rolesByUser(members: { user_id: string; role: string }[]): Record<string, string> {
+  return Object.fromEntries(members.map((member) => [member.user_id, member.role]));
+}
+
+function sortedTimes(rows: { created_at: string }[]): string[] {
+  return rows.map((row) => row.created_at).sort((a, b) => Date.parse(a) - Date.parse(b));
+}
+
+async function listTasks(api: TestApi, user: TestUser, projectId: string): Promise<Task[]> {
+  return json(await api.requestAs(user, `/api/tasks/project/${projectId}`), 200);
+}
+
+test("setup seeds Atlas Mobile Launch into the Demo Visitor's Workspace and returns its IDs", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const [workspace] = await json(await api.requestAs(demoVisitor, "/api/workspaces"), 200);
+
+  const setup = await setUpDemo(api, demoVisitor);
+
+  assert.equal(setup.workspaceId, workspace.id);
+  const projects = await listProjects(api, demoVisitor, workspace.id);
+  assert.deepEqual(
+    projects.map((project: { id: string; name: string }) => [project.id, project.name]),
+    [[setup.projectId, "Atlas Mobile Launch"]]
+  );
+});
+
+test("a second setup is a no-op that returns the same IDs", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const first = await setUpDemo(api, demoVisitor);
+
+  const second = await setUpDemo(api, demoVisitor);
+
+  assert.deepEqual(second, first);
+  assert.equal((await listProjects(api, demoVisitor, first.workspaceId)).length, 1);
+  assert.equal((await listTasks(api, demoVisitor, first.projectId!)).length, ATLAS_TASK_COUNT);
+});
+
+test("concurrent setup calls seed the Workspace exactly once", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const [first, second] = await Promise.all([
+    setUpDemo(api, demoVisitor),
+    setUpDemo(api, demoVisitor),
+  ]);
+
+  assert.deepEqual(second, first);
+  assert.equal((await listProjects(api, demoVisitor, first.workspaceId)).length, 1);
+  assert.equal((await listTasks(api, demoVisitor, first.projectId!)).length, ATLAS_TASK_COUNT);
+});
+
+test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visitor's My Tasks", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const sections = await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/sections`), 200);
+  assert.deepEqual(
+    sections.map((section: { name: string }) => section.name),
+    ["Discovery", "Design", "Engineering", "Launch"]
+  );
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  assert.equal(tasks.length, ATLAS_TASK_COUNT);
+  assert.ok(tasks.some((task) => task.title === "Resolve payment-service integration"));
+  assert.equal(tasks.filter((task) => task.parent_task_id !== null).length, 4);
+
+  const dependencyIds = new Set<string>();
+  for (const task of tasks) {
+    const details = await json(
+      await api.requestAs(demoVisitor, `/api/dependencies/task/${task.id}/details`),
+      200
+    );
+    for (const dependency of details) dependencyIds.add(dependency.id);
+  }
+  assert.equal(dependencyIds.size, ATLAS_DEPENDENCY_COUNT);
+
+  const myTasks = await json(await api.requestAs(demoVisitor, "/api/tasks/my"), 200);
+  assert.ok(myTasks.length > 0);
+  assert.ok(myTasks.every((task: Task) => task.project_id === projectId));
+  assert.ok(myTasks.some((task: Task) => task.title === "Prepare App Store submission"));
+});
+
+test("setup renames the Workspace to the fixture's Workspace name", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { workspaceId } = await setUpDemo(api, demoVisitor);
+
+  const workspace = await json(await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}`), 200);
+  assert.equal(workspace.name, "Northstar Product Studio");
+});
+
+test("seeded dates are shifted by whole weeks so history is in the past and Health looks current", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+  const now = Date.now();
+
+  const fixture = createDemoData();
+  const fixtureTaskByTitle = new Map(fixture.tasks.map((task) => [task.title, task]));
+  const offsets = new Set<number>();
+  /** Records `seeded - authored` after checking `seeded` is in the past. */
+  const recordShift = (seeded: string, authored: string) => {
+    assert.ok(Date.parse(seeded) <= now, `${seeded} is in the future`);
+    offsets.add(Date.parse(seeded) - Date.parse(authored));
+  };
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  for (const task of tasks) {
+    const authored = fixtureTaskByTitle.get(task.title)!;
+    recordShift(task.created_at, authored.created_at);
+
+    const history = await json(await api.requestAs(demoVisitor, `/api/history/tasks/${task.id}`), 200);
+    const authoredHistory = fixture.taskHistory.filter((row) => row.task_id === authored.id);
+    assert.equal(history.length, authoredHistory.length, `history of ${task.title}`);
+    sortedTimes(history).forEach((seeded, i) => recordShift(seeded, sortedTimes(authoredHistory)[i]));
+
+    const events = await json(
+      await api.requestAs(demoVisitor, `/api/history/tasks/${task.id}/assignee-events`),
+      200
+    );
+    const authoredEvents = fixture.assigneeEvents.filter((row) => row.task_id === authored.id);
+    assert.equal(events.length, authoredEvents.length, `assignee events of ${task.title}`);
+    sortedTimes(events).forEach((seeded, i) => recordShift(seeded, sortedTimes(authoredEvents)[i]));
+  }
+
+  // One shift for everything, by whole weeks, so weekdays and times of day are as authored.
+  assert.equal(offsets.size, 1);
+  const [offset] = offsets;
+  assert.equal(offset % WEEK_MS, 0);
+  // The latest fixture event lands within the week before setup.
+  const latestEvent = Date.parse("2026-09-25T09:00:00Z") + offset;
+  assert.ok(now - latestEvent < WEEK_MS);
+
+  const openTasks = tasks.filter((task) => task.status !== "done" && task.due_date);
+  assert.ok(openTasks.some((task) => Date.parse(task.due_date!) < now), "no Overdue Task");
+  assert.ok(openTasks.some((task) => Date.parse(task.due_date!) > now), "no Task due in the future");
+
+  const overview = await json(
+    await api.requestAs(demoVisitor, `/api/metrics/projects/${projectId}/overview`),
+    200
+  );
+  assert.ok(["healthy", "at_risk", "critical"].includes(overview.health.status), overview.health.status);
+  assert.ok(overview.health.supportingMetrics.overdueCount > 0);
+  assert.ok(overview.health.supportingMetrics.depCount > 0);
+});
+
+test("seeding moves the fixture by the whole weeks between its anchor and now, rounded down", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const [workspace] = await json(await api.requestAs(demoVisitor, "/api/workspaces"), 200);
+  // Sunday, 10 weeks, 2 days and 3 hours after the fixture's anchor (Fri 2026-09-25 09:00).
+  const now = new Date("2026-12-06T12:00:00Z");
+
+  const { projectId } = await seedDemoWorkspace(demoVisitor.id, workspace.id, now);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const apiContract = tasks.find((task) => task.title === "Finalize API contract")!;
+  assert.equal(Date.parse(apiContract.created_at), Date.parse("2026-10-10T09:00:00Z"));
+  assert.equal(Date.parse(apiContract.due_date!), Date.parse("2026-11-19T17:00:00Z"));
+  const history = await json(
+    await api.requestAs(demoVisitor, `/api/history/tasks/${apiContract.id}`),
+    200
+  );
+  assert.deepEqual(
+    sortedTimes(history).map((time) => new Date(time).toISOString()),
+    ["2026-10-10T09:00:00.000Z", "2026-10-11T09:00:00.000Z", "2026-12-01T09:00:00.000Z"]
+  );
+});
+
+test("setup stores no Insights; the first read computes them from the seeded history", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const { count, error } = await adminClient()
+    .from("project_insights")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId);
+  assert.ifError(error);
+  assert.equal(count, 0);
+
+  const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
+  assert.ok(insights.length > 0);
+});
+
+test("the five Personas are Workspace Members; the fifth can be added to Atlas and removed", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { workspaceId, projectId } = await setUpDemo(api, demoVisitor);
+
+  const { data: workspaceMembers, error } = await adminClient()
+    .from("workspace_members")
+    .select("user_id, role")
+    .eq("workspace_id", workspaceId);
+  assert.ifError(error);
+  assert.deepEqual(rolesByUser(workspaceMembers!), {
+    [demoVisitor.id]: "admin",
+    [PRIYA]: "admin",
+    [MATEO]: "editor",
+    [JORDAN]: "editor",
+    [LINA]: "editor",
+    [NOAH]: "viewer",
+  });
+
+  const listMembers = async () =>
+    rolesByUser(await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/members`), 200));
+  const atlasMembers = {
+    [demoVisitor.id]: "admin",
+    [PRIYA]: "editor",
+    [MATEO]: "editor",
+    [JORDAN]: "editor",
+    [LINA]: "editor",
+  };
+  assert.deepEqual(await listMembers(), atlasMembers);
+
+  await json(
+    await api.requestAs(
+      demoVisitor,
+      `/api/projects/${projectId}/members`,
+      sendJson("POST", { memberUserId: NOAH, role: "editor" })
+    ),
+    201
+  );
+  assert.deepEqual(await listMembers(), { ...atlasMembers, [NOAH]: "editor" });
+
+  await json(
+    await api.requestAs(demoVisitor, `/api/projects/${projectId}/members/${NOAH}`, { method: "DELETE" }),
+    204
+  );
+  assert.deepEqual(await listMembers(), atlasMembers);
+});
+
+test("after Atlas is deleted, setup does not re-create it", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId, projectId } = await setUpDemo(api, demoVisitor);
+  await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}`, { method: "DELETE" }), 204);
+
+  const setup = await setUpDemo(api, demoVisitor);
+
+  assert.deepEqual(setup, { workspaceId, projectId: null });
+  assert.deepEqual(await listProjects(api, demoVisitor, workspaceId), []);
+});
+
+test("after Atlas is deleted, setup returns the visitor's oldest remaining Project", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId, projectId } = await setUpDemo(api, demoVisitor);
+  const first = await createProject(api, demoVisitor, "First own Project");
+  await createProject(api, demoVisitor, "Second own Project");
+  await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}`, { method: "DELETE" }), 204);
+
+  const setup = await setUpDemo(api, demoVisitor);
+
+  assert.deepEqual(setup, { workspaceId, projectId: first.projectId });
+});
+
+test("a signed-up user cannot set up a Demo Workspace", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const registered = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(registered, "/api/workspaces"), 200);
+
+  await json(await api.requestAs(registered, "/api/demo/workspace", { method: "POST" }), 403);
+
+  assert.deepEqual(await listProjects(api, registered, workspace.id), []);
+});
