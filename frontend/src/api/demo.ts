@@ -1,0 +1,13 @@
+import { post } from "../lib/api-client";
+
+export interface DemoWorkspaceSetup {
+  workspaceId: string;
+  /** Project to open first; null when the Workspace has no Projects left. */
+  projectId: string | null;
+}
+
+/** Seeds the Demo Visitor's Workspace on first use; later calls change nothing. */
+const setUpDemoWorkspace = (): Promise<DemoWorkspaceSetup> =>
+  post("/api/demo/workspace");
+
+export { setUpDemoWorkspace };

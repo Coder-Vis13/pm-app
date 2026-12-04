@@ -5,7 +5,7 @@ import { Activity, GitBranch, Lightbulb, Loader2 } from "lucide-react";
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
 import { Button } from "@/components/ui/button";
-import { APP_PATH } from "@/lib/app-route";
+import { APP_PATH, type AppRouteState } from "@/lib/app-route";
 import { startDemo } from "@/lib/demo";
 
 const SOURCE_REPO_URL = "https://github.com/Coder-Vis13/pm-app";
@@ -28,14 +28,18 @@ const FEATURES = [
   },
 ];
 
-/** `awaitingSession`: signed in; waiting for the session to reach the AuthProvider. */
-type DemoStatus = "idle" | "signingIn" | "awaitingSession" | "error";
+/**
+ * `settingUp`: signing in and setting up the Demo Workspace.
+ * `awaitingSession`: set up; waiting for the session to reach the AuthProvider.
+ */
+type DemoStatus = "idle" | "settingUp" | "awaitingSession" | "error";
 
 /** Public landing page at `/` (DM-1, DM-2, DM-3). */
 export function LandingPage() {
   const navigate = useNavigate();
   const { isAnonymous } = useSession();
   const [status, setStatus] = useState<DemoStatus>("idle");
+  const [appState, setAppState] = useState<AppRouteState>({});
 
   // Wake a sleeping backend so the app loads faster.
   useEffect(() => {
@@ -45,16 +49,17 @@ export function LandingPage() {
   // Navigate once the new session has reached the AuthProvider, so the
   // `/app` session guard doesn't bounce the visitor back here.
   useEffect(() => {
-    if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH);
-  }, [status, isAnonymous, navigate]);
+    if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH, { state: appState });
+  }, [status, isAnonymous, navigate, appState]);
 
-  const isWorking = status === "signingIn" || status === "awaitingSession";
+  const isWorking = status === "settingUp" || status === "awaitingSession";
 
   const handleTryDemo = async () => {
     if (isWorking) return;
-    setStatus("signingIn");
+    setStatus("settingUp");
     try {
-      await startDemo();
+      const { projectId } = await startDemo();
+      setAppState({ projectId });
       setStatus("awaitingSession");
     } catch {
       setStatus("error");
@@ -93,7 +98,11 @@ export function LandingPage() {
             <>
               <Button size="lg" onClick={handleTryDemo} disabled={isWorking}>
                 {isWorking && <Loader2 className="animate-spin" aria-hidden />}
-                {status === "error" ? "Retry" : "Try the demo — no sign-up"}
+                {isWorking
+                  ? "Setting up your demo workspace…"
+                  : status === "error"
+                    ? "Retry"
+                    : "Try the demo — no sign-up"}
               </Button>
               {status === "error" ? (
                 <p role="alert" className="text-sm text-destructive">
