@@ -2,7 +2,6 @@ import axios, { AxiosError } from "axios";
 import { signOut, supabase } from "./supabase";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -12,10 +11,6 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  if (DEMO_MODE) {
-    config.headers["x-demo-mode"] = "true";
-  }
-
   // getSession() refreshes the access token first if it has expired.
   const { data } = await supabase.auth.getSession();
   if (data.session) {
