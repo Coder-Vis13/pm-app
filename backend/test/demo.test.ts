@@ -6,6 +6,7 @@ import { AppError } from "../src/lib/errors";
 import type { Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
+import { JORDAN, LINA, MATEO, NOAH, PRIYA, setUpDemo, type DemoSetup } from "./support/demo";
 import { createProject } from "./support/projects";
 import {
   adminClient,
@@ -25,22 +26,6 @@ const ATLAS_DEPENDENCY_COUNT = 6;
 const ATLAS_SECTION_COUNT = 4;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-// Persona IDs (spec §5.4).
-const PRIYA = "22222222-2222-2222-2222-222222222222";
-const MATEO = "33333333-3333-3333-3333-333333333333";
-const JORDAN = "44444444-4444-4444-4444-444444444444";
-const LINA = "55555555-5555-5555-5555-555555555555";
-const NOAH = "66666666-6666-6666-6666-666666666666";
-
-interface DemoSetup {
-  workspaceId: string;
-  projectId: string | null;
-}
-
-async function setUpDemo(api: TestApi, demoVisitor: TestUser): Promise<DemoSetup> {
-  return json(await api.requestAs(demoVisitor, "/api/demo/workspace", { method: "POST" }), 200);
-}
 
 async function listProjects(api: TestApi, user: TestUser, workspaceId: string) {
   return json(await api.requestAs(user, `/api/projects/workspace/${workspaceId}`), 200);
