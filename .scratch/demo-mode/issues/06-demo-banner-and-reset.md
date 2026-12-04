@@ -9,10 +9,15 @@
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** in-progress (awaiting manual check)
 
-- [ ] Reset restores fixture counts, including after Atlas was deleted, and returns new IDs
-- [ ] Reset reverts persona Workspace Role changes and restores the fixture Workspace name after a `PATCH /api/workspaces/:id` rename
-- [ ] Non-anonymous caller → 403
-- [ ] After an anonymous visitor's Task edits and then a reset, `GET /api/history/audit` is still valid
+- [x] Reset restores fixture counts, including after Atlas was deleted, and returns new IDs
+- [x] Reset reverts persona Workspace Role changes and restores the fixture Workspace name after a `PATCH /api/workspaces/:id` rename
+- [x] Non-anonymous caller → 403
+- [x] After an anonymous visitor's Task edits and then a reset, `GET /api/history/audit` is still valid
 - [ ] Manual: the banner shows only for anonymous sessions; Cancel, Escape and click-outside change nothing; Reset resets and shows the new Atlas; a failed reset keeps the dialog open with the error
+
+## Comments
+
+- 2026-12-04: Implemented in 98d9e99, 9257036; review fixes in f846aee, 39e6f1e (on `feature/sandbox-demo`). Automated criteria covered by `backend/test/demo.test.ts`. The audit criterion's test compares the `/api/history/audit` verdict before and after reset, because the local stack's global chain already had broken links (`audit.test.ts` "a signed-up Member's Task edit is sealed once…" fails independently of this ticket). Manual UI criterion not yet verified; watch that the sidebar refetches after `queryClient.clear()`. The reused dialog's confirm button reads "Deleting..." while resetting.
+- 2026-12-04: The broken local chain was a sealing race (simultaneous seals forked the chain), fixed in ca7f38d. The reset audit test now asserts `valid: true` again, and the full backend suite passes (73/73).

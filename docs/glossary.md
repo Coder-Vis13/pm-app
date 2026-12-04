@@ -7,7 +7,7 @@ A project-management workspace where teams organise Tasks into Projects and Sect
 ### Structure
 
 **Workspace**:
-The top-level space a team works in; it contains **Projects** and has **Members**. Each account owns at most one Workspace, created when it signs up, and can also be a Member of other Workspaces
+The top-level space a team works in; it contains **Projects** and has **Members**. Each account owns at most one Workspace, created when it signs up or starts the demo, and can also be a Member of other Workspaces
 _Avoid_: Organization, team, account
 
 **Workspace Owner**:
@@ -129,6 +129,10 @@ _Avoid_: Business hours, operational hours
 The record of every change to a **Task**: its creation, edits, **Status** changes, deletion, and **Assignees** added or removed; **Insights** are derived from it.
 _Avoid_: Audit log, activity feed, changelog
 
+**Audit Chain**:
+A tamper-evident record that seals each registered user's **Task History** changes in order, so any later alteration shows; a **Demo Visitor**'s changes are never sealed.
+_Avoid_: Audit log, hash chain, ledger
+
 **Status Interval**:
 The **Working Hours** between one edit and the next one on a task.
 _Avoid_: Status transition delay, cycle time, dwell time, time in status
@@ -187,6 +191,20 @@ _Avoid_: Project status, on track / off track, risk
 A 0 to 100 number summarising a **Project**'s condition, lowered by how many unfinished **Tasks** are **Idle**, **Overdue**, or have an **Open Dependency**, and by low **Progress**.
 _Avoid_: Risk score, health index
 
+### Demo
+
+**Demo Workspace**:
+A temporary **Workspace** owned by a **Demo Visitor**, pre-filled with **Personas** and a demo **Project**; it is deleted, with everything in it, about a week after it was created.
+_Avoid_: Sandbox, demo account, demo project
+
+**Demo Visitor**:
+A person trying the app through Try the demo without signing up; they are the **Workspace Owner** of exactly one **Demo Workspace**.
+_Avoid_: Guest, demo user, anonymous user, visitor (on its own, in docs)
+
+**Persona**:
+A fictional **Member** shared by every **Demo Workspace**; it can be given a **Role** and assigned **Tasks**, but can never sign in.
+_Avoid_: Fake user, teammate, demo user, bot
+
 ## Relationships
 
 - A **Workspace** contains **Projects**; a **Project** contains **Sections** and **Tasks**; a **Task** may contain **Subtasks**.
@@ -195,6 +213,7 @@ _Avoid_: Risk score, health index
 - A **Dependency** joins exactly one **Blocking Task** to one **Dependent Task**, both in the same **Project**.
 - A **Waiting Insight** and a **Handoff Insight** are about one **Task**; a **Focus Insight** is about one **Member** within one **Project**.
 - **Project Health** is derived from the **Project**'s current **Tasks** and **Dependencies**; **Insights** are derived from its workflow history.
+- A **Demo Visitor** owns exactly one **Demo Workspace**; every **Demo Workspace** has the same five **Personas** as **Members**.
 
 ## Flagged ambiguities
 
@@ -211,4 +230,6 @@ These are the places where terms look alike or were previously used interchangea
 - **Critical (Priority) vs Critical (Project Health).** These are unrelated. Critical **Priority** is how important a Task is; Critical **Project Health** is the lowest health rating of a Project.
 - **Workspace Owner vs Admin.** The **Workspace Owner** always has access to the Workspace and always counts as its Admin. Like every Workspace Admin, they can manage any Project's Members and delete any Project, but for the work itself they get only what their Project **Role** allows, which is Viewer if they aren't a Project Member.
 - **Workspace Member vs Project Member.** Joining a Workspace grants no Project **Role**. A Workspace Member can view every Project in it, but only Project Members can change work or be **Assignees**, and each Project's Members are added explicitly.
+- **Demo Visitor vs "Guest".** "Guest" is only the display name a **Demo Visitor** starts with; it isn't a separate kind of user. A Demo Visitor's Workspace, Tasks and Insights are as real as anyone else's, so never contrast them with "real users".
+- **Task History vs Audit Chain.** **Task History** is what changed and is what **Insights** read; the **Audit Chain** only proves that history hasn't been altered since. Every Task change is in Task History, but only registered users' changes are sealed into the Audit Chain.
 - **Dependency vs enforcement.** A **Dependency** records intent. The app does not stop a **Dependent Task** being marked **Done** while its Dependency is still open.
