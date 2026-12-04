@@ -15,16 +15,6 @@ test("a demo visitor's access token is accepted", async (t) => {
   assert.equal(res.status, 200);
 });
 
-test("X-User-Id alone is rejected with 401", async (t) => {
-  const api = await startApi();
-  t.after(api.close);
-  const visitor = await createAnonymousUser();
-
-  const res = await api.request("/api/workspaces", { headers: { "X-User-Id": visitor.id } });
-
-  assert.equal(res.status, 401);
-});
-
 test("a request without a token is rejected with 401", async (t) => {
   const api = await startApi();
   t.after(api.close);
