@@ -10,7 +10,7 @@
 
 **Status:** ready-for-agent
 
-- [x] No `isDemoMode`, `x-demo-mode`, `X-User-Id`, `VITE_DEMO_MODE`, `VITE_USER_ID` or `demoDataService` remains in the codebase
+- [x] No `isDemoMode`, `x-demo-mode`, `X-User-Id`, `VITE_DEMO_MODE`, `VITE_USER_ID` or `demoDataService` remains in production source (`backend/src`, `frontend/src`); the DM-20 test that sends `X-User-Id` alone and expects 401 stays
 - [x] The fixture file is still present and used only by the seed service
 - [x] Backend and frontend build with no type errors; the full test suite passes
 - [ ] Manual: Try the demo still lands on a populated Atlas
