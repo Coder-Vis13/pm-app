@@ -85,6 +85,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
         return (
           <ProjectPage
             projectId={selected.projectId}
+            workspaceId={project?.workspace_id}
             projectName={project?.name}
             projectDescription={project?.description}
             onSectionSelect={(sectionId) =>

@@ -26,6 +26,7 @@ import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDial
 
 interface ProjectOverviewPageProps {
   projectId: string;
+  workspaceId?: string | null;
   projectName?: string;
   projectDescription?: string | null;
   onSectionSelect?: (sectionId: string) => void;
@@ -70,6 +71,7 @@ function buildRawData(
 
 export function ProjectOverviewPage({
   projectId,
+  workspaceId,
   projectName,
   projectDescription,
   onSectionSelect,
@@ -137,9 +139,12 @@ export function ProjectOverviewPage({
     return null;
   }
 
+  const workspaceName = workspacesQuery.data?.find(
+    (workspace) => workspace.id === workspaceId
+  )?.name;
   const headerData = {
     ...data,
-    workspaceName: workspacesQuery.data?.[0]?.name ?? data.workspaceName,
+    workspaceName: workspaceName ?? data.workspaceName,
     projectName: projectName ?? data.projectName,
     description: projectDescription ?? data.description,
   };

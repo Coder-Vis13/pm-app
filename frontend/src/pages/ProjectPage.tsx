@@ -2,6 +2,7 @@ import { ProjectOverviewPage } from "@/components/project-overview/ProjectOvervi
 
 interface ProjectPageProps {
   projectId: string;
+  workspaceId?: string | null;
   projectName?: string;
   projectDescription?: string | null;
   onSectionSelect?: (sectionId: string) => void;
@@ -9,6 +10,7 @@ interface ProjectPageProps {
 
 export function ProjectPage({
   projectId,
+  workspaceId,
   projectName,
   projectDescription,
   onSectionSelect,
@@ -16,6 +18,7 @@ export function ProjectPage({
   return (
     <ProjectOverviewPage
       projectId={projectId}
+      workspaceId={workspaceId}
       projectName={projectName}
       projectDescription={projectDescription}
       onSectionSelect={onSectionSelect}
