@@ -2,12 +2,9 @@ import { Router } from "express";
 import { getUserId } from "../utils/auth";
 import { requireProjectAccess } from "../services/accessService";
 import {
-  computeDemoProjectInsights,
   computeProjectInsights,
-  getDemoProjectInsights,
   getProjectInsights,
 } from "../services/insightsService";
-import { requireDemoProjectAccess } from "../services/demoDataService";
 
 const router = Router();
 
@@ -19,14 +16,6 @@ router.post(
   async (req, res, next) => {
     try {
       const userId = getUserId(req);
-
-      if (req.isDemoMode) {
-        requireDemoProjectAccess(userId, req.params.projectId, "viewer");
-        return res.json(computeDemoProjectInsights(
-          req.params.projectId,
-          userId
-        ));
-      }
 
       await requireProjectAccess(
         userId,
@@ -55,14 +44,6 @@ router.get(
   async (req, res, next) => {
     try {
       const userId = getUserId(req);
-
-      if (req.isDemoMode) {
-        requireDemoProjectAccess(userId, req.params.projectId, "viewer");
-        return res.json(getDemoProjectInsights(
-          req.params.projectId,
-          userId
-        ));
-      }
 
       await requireProjectAccess(
         userId,

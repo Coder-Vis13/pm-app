@@ -10,15 +10,6 @@ import {
 } from "../types/database";
 import { requireProjectAccess } from "./accessService";
 import { getDependenciesForTaskIds } from "./dependencyService";
-import {
-  getDemoStore,
-  listDemoProjectAssigneeEvents,
-  listDemoProjectDependencies,
-  listDemoProjectHistory,
-  listDemoSections,
-  listDemoTasks,
-  requireDemoProjectAccess,
-} from "./demoDataService";
 
 export interface ProjectAnalyticsTask {
   id: string;
@@ -107,7 +98,7 @@ function groupTaskAssignees(
 }
 
 // Builds the shared analytics snapshot shape from already-loaded records.
-export function createProjectAnalyticsSnapshot(
+function createProjectAnalyticsSnapshot(
   projectId: string,
   tasks: ProjectAnalyticsTask[],
   sections: ProjectAnalyticsSection[],
@@ -129,48 +120,6 @@ export function createProjectAnalyticsSnapshot(
     assigneeEventsByTaskId: groupByTaskId(assigneeEvents),
     taskAssigneeIdsByTaskId: groupTaskAssignees(taskAssignees),
   };
-}
-
-// Loads analytics input from the mutable demo store.
-export function loadDemoProjectAnalyticsSnapshot(
-  projectId: string,
-  userId: string
-): ProjectAnalyticsSnapshot {
-  requireDemoProjectAccess(userId, projectId, "viewer");
-
-  const demoTasks = listDemoTasks(projectId);
-  const taskIds = new Set(demoTasks.map((task) => task.id));
-  const tasks = demoTasks.map((task) => ({
-    id: task.id,
-    status: task.status,
-    section_id: task.section_id,
-    start_date: task.start_date,
-    due_date: task.due_date,
-    created_at: task.created_at,
-    is_deleted: task.is_deleted,
-    deleted_at: task.deleted_at,
-  }));
-  const taskAssignees = getDemoStore().taskAssignees
-    .filter((assignee) => assignee.task_id && taskIds.has(assignee.task_id))
-    .map((assignee) => ({
-      task_id: assignee.task_id as string,
-      user_id: assignee.user_id as string,
-    }));
-
-  return createProjectAnalyticsSnapshot(
-    projectId,
-    tasks,
-    listDemoSections(projectId).map((section) => ({
-      id: section.id,
-      name: section.name,
-      description: section.description,
-      position: section.position,
-    })),
-    listDemoProjectHistory(projectId),
-    listDemoProjectAssigneeEvents(projectId),
-    taskAssignees,
-    listDemoProjectDependencies(projectId)
-  );
 }
 
 // TEMP PERF: Time one analytics query while keeping parallel execution.

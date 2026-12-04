@@ -23,15 +23,6 @@ import {
   generateProjectNarratives,
 } from "./insightNarrativeService";
 import { extractProjectMetrics } from "./metricsExtractorService";
-import { extractProjectMetricsFromSnapshot } from "./metricsExtractorService";
-import { loadDemoProjectAnalyticsSnapshot } from "./projectAnalyticsDataService";
-import {
-  listDemoProjectMembers,
-  listDemoTasks,
-  requireDemoProjectAccess,
-  getDemoStore,
-} from "./demoDataService";
-import { randomUUID } from "crypto";
 
 type InsightInsertRow = {
   project_id: string;
@@ -208,69 +199,6 @@ export async function computeProjectInsights(
   const result = await replaceProjectInsights(projectId, rows);
 
   return addProjectInsightLabels(projectId, result);
-}
-
-// Computes and stores insights using the in-memory demo snapshot.
-export function computeDemoProjectInsights(
-  projectId: string,
-  userId: string,
-  detectionConfig?: AnomalyDetectionConfig
-): ProjectInsight[] {
-  requireDemoProjectAccess(userId, projectId, "viewer");
-  const snapshot = loadDemoProjectAnalyticsSnapshot(projectId, userId);
-  const metrics = extractProjectMetricsFromSnapshot(snapshot);
-  const anomalies = detectProjectAnomalies(metrics, detectionConfig);
-  const narratives = generateProjectNarratives(anomalies, loadDemoNarrativeContext(projectId));
-  const rows = toInsertRows(projectId, flattenNarratives(narratives), new Date().toISOString());
-  const data = getDemoStore();
-  const storedRows = rows.map((row) => ({
-    id: randomUUID(),
-    ...row,
-  }));
-
-  data.projectInsights = [
-    ...data.projectInsights.filter((insight) => insight.project_id !== projectId),
-    ...storedRows,
-  ];
-
-  return getDemoProjectInsights(projectId, userId);
-}
-
-// Builds narrative labels from the in-memory project records.
-function loadDemoNarrativeContext(projectId: string): NarrativeContext {
-  const taskTitles: Record<string, string> = {};
-  for (const task of listDemoTasks(projectId)) {
-    taskTitles[task.id] = task.title;
-  }
-
-  const userNames: Record<string, string> = {};
-  for (const member of listDemoProjectMembers(projectId)) {
-    if (member.user_id && member.app_user?.name) {
-      userNames[member.user_id] = member.app_user.name;
-    }
-  }
-
-  return { taskTitles, userNames };
-}
-
-// Returns the latest in-memory insights for a project.
-export function getDemoProjectInsights(
-  projectId: string,
-  userId: string
-): ProjectInsight[] {
-  requireDemoProjectAccess(userId, projectId, "viewer");
-  const data = getDemoStore();
-
-  return data.projectInsights
-    .filter((insight) => insight.project_id === projectId)
-    .map((insight) => ({
-      ...insight,
-      entity_label:
-        insight.entity_type === "user"
-          ? data.appUsers.find((user) => user.id === insight.entity_id)?.name ?? null
-          : data.tasks.find((task) => task.id === insight.entity_id)?.title ?? null,
-    }))
-    .sort((a, b) => b.computed_at.localeCompare(a.computed_at));
 }
 
 // Adds task and member labels to persisted insight rows for display.

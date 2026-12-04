@@ -11,7 +11,6 @@ import {
   getUserProgressMetrics,
   sumIdleHours,
 } from "./historyService";
-import { extractFocusMetrics } from "./metricsExtractorService";
 import { getDependenciesForTaskIds } from "./dependencyService";
 import {
   loadProjectAnalyticsSnapshot,
@@ -407,31 +406,6 @@ export async function getProjectTaskCounts(
   return buildTaskCounts(projectId, tasks);
 }
 
-// Builds task counts from an already-loaded analytics snapshot.
-export function getProjectTaskCountsFromSnapshot(
-  projectId: string,
-  snapshot: ProjectAnalyticsSnapshot
-): ProjectTaskCounts {
-  return buildTaskCounts(projectId, snapshot.tasks);
-}
-
-// Builds the lighter home overview from an analytics snapshot.
-export function getProjectOverviewSummaryFromSnapshot(
-  projectId: string,
-  snapshot: ProjectAnalyticsSnapshot
-): ProjectOverview {
-  return {
-    projectId,
-    tasks: buildTaskCounts(projectId, snapshot.tasks),
-    health: computeProjectHealth(
-      snapshot.tasks,
-      snapshot.dependencies,
-      0,
-      snapshot.sections.length
-    ),
-  };
-}
-
 // Lighter overview for Home cards (no task history / workflow timeline).
 export async function getProjectOverviewSummary(
   projectId: string,
@@ -554,21 +528,6 @@ function buildSectionProgressFromSnapshot(
   };
 }
 
-// Builds the complete overview from an already-loaded snapshot.
-export function getProjectOverviewFromSnapshot(
-  projectId: string,
-  snapshot: ProjectAnalyticsSnapshot
-): ProjectOverview {
-  return buildOverviewFromSnapshot(projectId, snapshot);
-}
-
-// Builds section progress from an already-loaded snapshot.
-export function getProjectSectionProgressFromSnapshot(
-  snapshot: ProjectAnalyticsSnapshot
-): ProjectSectionProgress {
-  return buildSectionProgressFromSnapshot(snapshot);
-}
-
 export async function getProjectOverviewCore(
   projectId: string,
   userId: string
@@ -677,7 +636,7 @@ export async function getProjectWorkflowMetrics(projectId: string, userId: strin
 }
 
 // Builds workflow metrics from an already-loaded snapshot.
-export function getProjectWorkflowMetricsFromSnapshot(
+function getProjectWorkflowMetricsFromSnapshot(
   snapshot: ProjectAnalyticsSnapshot
 ) {
 
@@ -716,14 +675,6 @@ export function getProjectWorkflowMetricsFromSnapshot(
     assigneeHandoffs,
     longestWaits,
   };
-}
-
-// Builds focus signals from an already-loaded snapshot.
-export function getUserFocusSignalsFromSnapshot(
-  userId: string,
-  snapshot: ProjectAnalyticsSnapshot
-) {
-  return extractFocusMetrics(userId, snapshot);
 }
 
 export { getUserProgressMetrics as getUserFocusSignals };

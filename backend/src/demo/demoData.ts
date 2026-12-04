@@ -1009,10 +1009,3 @@ export function createDemoData(): DemoData {
     projectInsights,
   };
 }
-
-let demoData = createDemoData();
-
-// Returns the live demo state shared by all requests in this process.
-export function getDemoData(): DemoData {
-  return demoData;
-}

@@ -187,7 +187,7 @@ export function extractHandoffMetrics(
 
 
 /** Derive context-switching features for one user in a project. */
-export function extractFocusMetrics(
+function extractFocusMetrics(
   userId: string,
   snapshot: ProjectAnalyticsSnapshot
 ): FocusMetrics {
@@ -223,7 +223,7 @@ export function extractFocusMetrics(
  Direct input to anomalyDetectionService.
  */
 // Extracts workflow features from an already-loaded analytics snapshot.
-export function extractProjectMetricsFromSnapshot(
+function extractProjectMetricsFromSnapshot(
   snapshot: ProjectAnalyticsSnapshot
 ): ProjectMetrics {
   const timelines: StatusTimeline[] = [];
