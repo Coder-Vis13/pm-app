@@ -37,7 +37,8 @@ const PERSONA_WORKSPACE_ROLES: ReadonlyArray<{ userId: string; role: RoleType }>
  * Seeds the Workspace unless it has ever had a Project (soft-deleted ones
  * count, DM-7), so a deleted Atlas stays deleted. At most one seed per
  * Workspace runs at a time. If seeding fails, the Workspace's data is purged
- * and a 500 is thrown, so the caller can safely retry.
+ * and a 500 is thrown, so the caller can safely retry. If that purge fails
+ * too, the next call finishes it before seeding.
  */
 export async function seedDemoWorkspace(
   userId: string,
@@ -45,6 +46,7 @@ export async function seedDemoWorkspace(
   now: Date
 ): Promise<DemoWorkspaceSetup> {
   return withWorkspaceLock(workspaceId, async () => {
+    await finishPendingPurge(workspaceId);
     if (!(await hasAnyProject(workspaceId))) {
       await seedOrPurge(userId, workspaceId, now);
     }
@@ -107,13 +109,36 @@ async function findMainProjectId(workspaceId: string): Promise<string | null> {
 async function seedOrPurge(userId: string, workspaceId: string, now: Date) {
   const seed = buildAtlasSeed(userId, workspaceId, now);
   try {
-    await writeSeed(workspaceId, seed);
+    await seedSteps.writeSeed(workspaceId, seed);
   } catch (err) {
     console.error("Demo seed failed; purging the Workspace's data", err);
-    const { error } = await supabase.rpc("purge_workspace_data", { p_workspace_id: workspaceId });
-    if (error) console.error("Purging after a failed demo seed failed", error);
+    try {
+      await seedSteps.purgeWorkspaceData(workspaceId);
+    } catch (purgeErr) {
+      console.error("Purging after a failed demo seed failed; the next setup retries it", purgeErr);
+      pendingPurges.add(workspaceId);
+    }
     throw new AppError("Setting up the demo failed. Please try again.", 500);
   }
+}
+
+/**
+ * Workspaces left half-seeded because the purge after a failed seed failed
+ * too. Their leftover Project would make every later setup a no-op, so the
+ * next setup purges them first. Held in this process, like the lock.
+ */
+const pendingPurges = new Set<string>();
+
+async function finishPendingPurge(workspaceId: string) {
+  if (!pendingPurges.has(workspaceId)) return;
+  await seedSteps.purgeWorkspaceData(workspaceId);
+  pendingPurges.delete(workspaceId);
+}
+
+/** Deletes every Project in the Workspace and everything under it (spec §5.5). */
+async function purgeWorkspaceData(workspaceId: string) {
+  const { error } = await supabase.rpc("purge_workspace_data", { p_workspace_id: workspaceId });
+  if (error) throw new AppError(error.message, 500);
 }
 
 type AtlasSeed = ReturnType<typeof buildAtlasSeed>;
@@ -264,6 +289,12 @@ async function replaceGeneratedHistory(seed: AtlasSeed) {
   await check(supabase.from("task_history").insert(seed.taskHistory));
   await check(supabase.from("assignee_event").insert(seed.assigneeEvents));
 }
+
+/**
+ * The steps that write to the database, behind an object so tests can inject
+ * failures. Not part of the module's interface; production code never swaps them.
+ */
+export const seedSteps = { writeSeed, purgeWorkspaceData };
 
 async function check(query: PromiseLike<{ error: { message: string } | null }>) {
   const { error } = await query;

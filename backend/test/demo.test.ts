@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDemoData } from "../src/demo/demoData";
-import { seedDemoWorkspace } from "../src/services/demoSeedService";
+import { seedDemoWorkspace, seedSteps } from "../src/services/demoSeedService";
+import { AppError } from "../src/lib/errors";
 import type { Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
@@ -223,6 +224,32 @@ test("seeding moves the fixture by the whole weeks between its anchor and now, r
     sortedTimes(history).map((time) => new Date(time).toISOString()),
     ["2026-10-10T09:00:00.000Z", "2026-10-11T09:00:00.000Z", "2026-12-01T09:00:00.000Z"]
   );
+});
+
+test("when seeding and the purge after it both fail, setup returns 500 and Retry seeds Atlas cleanly", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const [workspace] = await json(await api.requestAs(demoVisitor, "/api/workspaces"), 200);
+  // Seeding fails after writing only the Project; the purge then fails too.
+  const failingWrite = t.mock.method(seedSteps, "writeSeed", async (...[, seed]: Parameters<typeof seedSteps.writeSeed>) => {
+    const { error } = await adminClient().from("project").insert(seed.project);
+    assert.ifError(error);
+    throw new Error("injected seed failure");
+  });
+  const failingPurge = t.mock.method(seedSteps, "purgeWorkspaceData", async () => {
+    throw new AppError("injected purge failure", 500);
+  });
+
+  await assert.rejects(seedDemoWorkspace(demoVisitor.id, workspace.id, new Date()), {
+    statusCode: 500,
+  });
+  failingWrite.mock.restore();
+  failingPurge.mock.restore();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+  assert.equal((await listProjects(api, demoVisitor, workspace.id)).length, 1);
+  assert.equal((await listTasks(api, demoVisitor, projectId!)).length, ATLAS_TASK_COUNT);
 });
 
 test("setup stores no Insights; the first read computes them from the seeded history", async (t) => {
