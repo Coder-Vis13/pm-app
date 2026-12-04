@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "tsx watch -r ./src/bootstrap.ts src/index.ts",
     "build": "tsc",
+    "typecheck": "tsc -p tsconfig.test.json",
     "start": "node dist/index.js",
     "test:project": "tsx src/tests/testProjectCreate.ts",
     "test:task": "tsx src/tests/newTest.ts",
     "test:integration": "tsx src/tests/newTest2.ts",
-    "test": "node --import tsx --import ./test/support/localStack.ts --test 'test/**/*.test.ts'"
+    "test": "node --test-global-setup=./test/support/globalSetup.mjs --import tsx --import ./test/support/localStack.ts --test 'test/**/*.test.ts'"
   },
   "keywords": [],
   "author": "",

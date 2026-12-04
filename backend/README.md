@@ -13,9 +13,17 @@ supabase start        # first time, or `supabase db reset` for a clean database
 npm test
 ```
 
-No `.env` is needed. `test/support/localStack.ts` runs before every test file,
-reads `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` from
-`supabase status -o env`, and refuses to run if the URL isn't local.
+No `.env` is needed. `test/support/localStack.ts` runs once in the test runner
+(via `test/support/globalSetup.mjs`) and again in every test file. The runner
+calls `supabase status -o env` once and sets `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` plus the marker
+`PM_TEST_STACK=1`; test files inherit them and skip the CLI, which fails when
+called concurrently. Every process refuses to run if the URL isn't local.
+
+`npm run typecheck` type-checks `src/` and `test/`.
+
+Test users get `@test.invalid` emails, so they never collide with the
+personas' `@example.invalid` accounts.
 
 Each test creates its own users with `test/support/users.ts`:
 `createAnonymousUser()` (a demo visitor) and `createRegisteredUser()`

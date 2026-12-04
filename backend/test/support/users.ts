@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type AuthResponse, type SupabaseClient } from "@supabase/supabase-js";
 
 export interface TestUser {
   id: string;
@@ -18,18 +18,24 @@ function publicClient(): SupabaseClient {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, noSession);
 }
 
-/** Signs in a new anonymous user, the way a demo visitor does. */
-export async function createAnonymousUser(): Promise<TestUser> {
-  const { data, error } = await publicClient().auth.signInAnonymously();
+function toTestUser({ data, error }: AuthResponse, action: string): TestUser {
   if (error || !data.session) {
-    throw new Error(`Anonymous sign-in failed: ${error?.message ?? "no session"}`);
+    throw new Error(`${action} failed: ${error?.message ?? "no session"}`);
   }
   return { id: data.session.user.id, accessToken: data.session.access_token };
 }
 
-/** Creates a confirmed, non-anonymous user via the Admin API and signs them in. */
+/** Signs in a new anonymous user, the way a demo visitor does. */
+export async function createAnonymousUser(): Promise<TestUser> {
+  return toTestUser(await publicClient().auth.signInAnonymously(), "Anonymous sign-in");
+}
+
+/**
+ * Creates a confirmed, non-anonymous user via the Admin API and signs them in.
+ * Uses `@test.invalid`, so test users never count as personas (`@example.invalid`).
+ */
 export async function createRegisteredUser(): Promise<TestUser> {
-  const email = `test-${randomUUID()}@example.invalid`;
+  const email = `test-${randomUUID()}@test.invalid`;
   const password = randomUUID();
 
   const created = await adminClient().auth.admin.createUser({
@@ -39,9 +45,8 @@ export async function createRegisteredUser(): Promise<TestUser> {
   });
   if (created.error) throw new Error(`Admin createUser failed: ${created.error.message}`);
 
-  const { data, error } = await publicClient().auth.signInWithPassword({ email, password });
-  if (error || !data.session) {
-    throw new Error(`Password sign-in failed: ${error?.message ?? "no session"}`);
-  }
-  return { id: data.session.user.id, accessToken: data.session.access_token };
+  return toTestUser(
+    await publicClient().auth.signInWithPassword({ email, password }),
+    "Password sign-in"
+  );
 }

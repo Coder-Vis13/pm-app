@@ -706,11 +706,7 @@ grant truncate on table "public"."assignee_event" to "service_role";
 
 grant update on table "public"."assignee_event" to "service_role";
 
-
-
-
-
-
-
-
-
+-- `db pull` also emitted 7 triggers on storage.buckets (versioning and
+-- lifecycle protection). They were removed: the local storage image lacks the
+-- storage.* functions they call, so this migration failed on a fresh stack.
+-- The triggers are Supabase-managed, and the remote project is unaffected.
