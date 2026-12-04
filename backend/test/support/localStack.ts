@@ -44,6 +44,7 @@ function exportLocalStackEnv(): void {
   process.env.SUPABASE_URL = stack.API_URL;
   process.env.SUPABASE_SERVICE_ROLE_KEY = stack.SERVICE_ROLE_KEY;
   process.env.SUPABASE_ANON_KEY = stack.ANON_KEY;
+  process.env.SUPABASE_DB_URL = stack.DB_URL;
   process.env[STACK_MARKER] = "1";
 }
 
@@ -56,3 +57,4 @@ function assertLocal(url: string | undefined): void {
 
 if (process.env[STACK_MARKER] !== "1") exportLocalStackEnv();
 assertLocal(process.env.SUPABASE_URL);
+assertLocal(process.env.SUPABASE_DB_URL);
