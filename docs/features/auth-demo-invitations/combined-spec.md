@@ -2,8 +2,8 @@
 
 Status: open
 Labels: ready-for-agent
-Source: `docs/features/auth-demo-invitations/2026-12-04-design.md` (design doc)
-Related: `docs/features/demo-mode/2026-12-04-spec.md` specifies Demo Workspaces in implementation detail and records later owner decisions for that feature (Demo Mode ships first; Atlas-only seeding; a fifth persona).
+Source: `docs/features/auth-demo-invitations/design.md` (design doc)
+Related: `docs/features/demo-mode/spec.md` specifies Demo Workspaces in implementation detail and records later owner decisions for that feature (Demo Mode ships first; Atlas-only seeding; a fifth persona).
 
 > **Phases are provisional.** Problem, Solution, User Stories and Implementation Decisions follow the design doc's settled design (§1–§7). The phases follow its §8, which is pending owner revision; update them when it lands.
 
@@ -122,7 +122,7 @@ Outside the demo:
 73. As the developer, I want the demo to use the same routes and services as real users, so that I maintain one implementation and the demo proves the real system.
 74. As the developer, I want the old in-memory demo code removed, so that the codebase is smaller.
 75. As the developer, I want expired Demo Workspaces deleted automatically, so that the database doesn't grow unbounded.
-76. As the developer, I want limits on demo creation and Demo Workspace size, so that anonymous visitors can't abuse the free-tier database. *(Very low priority, optional: may or may not be implemented in the future; not part of Demo Mode. See `docs/features/demo-mode/2026-12-04-spec.md` Q8.)*
+76. As the developer, I want limits on demo creation and Demo Workspace size, so that anonymous visitors can't abuse the free-tier database. *(Very low priority, optional: may or may not be implemented in the future; not part of Demo Mode. See `docs/features/demo-mode/spec.md` Q8.)*
 77. As the developer, I want direct database access via the public key denied, so that shipping the key to the browser exposes nothing.
 78. As the developer, I want forged or missing tokens rejected, so that nobody can act as another user.
 79. As the developer, I want demo dates generated relative to now, so that the demo never goes stale.
@@ -167,7 +167,7 @@ Outside the demo:
 - **Flow:** frontend signs in anonymously → calls setup → opens the returned Project's overview.
 - **Demo seed service** (new deep module), roughly `seedDemoWorkspace(userId, workspaceId, now)` and `resetDemoWorkspace(userId, workspaceId, now)`. Reuses the existing fixtures unchanged:
   - Every fixture ID → fresh UUID; the fixture's demo user → the caller.
-  - Every timestamp and date shifted forward by whole weeks: `floor((now − anchor) / 7 days)` weeks, where the anchor is the latest fixture *event* (creation or history), not the latest date. This preserves weekdays and Working-Hours durations, keeps events ≤ now, and leaves later Due Dates in the future. No snapping (decided 2026-12-04; details in `docs/features/demo-mode/2026-12-04-spec.md` §5.4).
+  - Every timestamp and date shifted forward by whole weeks: `floor((now − anchor) / 7 days)` weeks, where the anchor is the latest fixture *event* (creation or history), not the latest date. This preserves weekdays and Working-Hours durations, keeps events ≤ now, and leaves later Due Dates in the future. No snapping (decided 2026-12-04; details in `docs/features/demo-mode/spec.md` §5.4).
   - Insert order: Projects → Sections → Tasks → Assignees → Dependencies.
   - Trigger-generated Task History and assignee events for seeded Tasks are deleted and replaced by the fixture's curated, time-shifted history. Triggers are not disabled.
   - Fixture Insights are not inserted; the real Insight computation runs after seeding.
@@ -175,7 +175,7 @@ Outside the demo:
 - **Fictional teammates:** global persona `app_user` rows (the fixtures' fixed user IDs), created once by migration with realistic names and `@example.invalid` emails. Each Demo Workspace adds them as Workspace Members with mixed Roles; at least one has no Project Role, so the visitor has someone to add to a Project.
 - **`purge_workspace_data(workspace_id)`** deletes the Workspace's Projects and everything under them in FK-safe order (Dependencies, Insights, workflow events, Task History / assignee events / audit-log rows, Tasks, Sections, Projects); keeps the Workspace row.
 - **`purge_expired_demo_users()`** removes anonymous users older than 7 days with their Workspace data, Workspace, memberships, `app_user` and `auth.users` rows. Runs daily via pg_cron (enabled by migration).
-- **Abuse limits:** Supabase's per-IP anonymous sign-in limit (default). *Optional, very low priority, may or may not be implemented:* a per-IP rate limit on demo endpoints (~10/hour); per-Workspace caps for anonymous owners (~500 Tasks, a small number of Projects) in the Task and Project create paths. Not part of Demo Mode (`docs/features/demo-mode/2026-12-04-spec.md` Q8).
+- **Abuse limits:** Supabase's per-IP anonymous sign-in limit (default). *Optional, very low priority, may or may not be implemented:* a per-IP rate limit on demo endpoints (~10/hour); per-Workspace caps for anonymous owners (~500 Tasks, a small number of Projects) in the Task and Project create paths. Not part of Demo Mode (`docs/features/demo-mode/spec.md` Q8).
 - **Frontend:** the Try the demo entry points (see Landing page) and a banner — "Demo workspace · private · deleted after 7 days" — with **Reset demo** (asks for confirmation first) and **Create account** (MVP: signs out and opens sign-up).
 - **Removed:** the in-memory demo service, demo-mode middleware and its request flag, all `isDemoMode` route branches, demo-only analytics/insights helpers, the demo config constant, and the frontend demo build flag. The fixture file stays as seed input.
 
@@ -307,7 +307,7 @@ Outside the demo:
 
 ## Implementation Phases (provisional)
 
-Each phase ends in a working, mergeable state. Issue files under `issues/` will be cut from these. The owner has since decided Demo Mode ships first; `docs/features/demo-mode/2026-12-04-spec.md` §3 describes the resulting reordering.
+Each phase ends in a working, mergeable state. Issue files under `issues/` will be cut from these. The owner has since decided Demo Mode ships first; `docs/features/demo-mode/spec.md` §3 describes the resulting reordering.
 
 1. **Baseline & test harness.** Baseline migration from the live schema. API test harness: test runner + HTTP client against `createApp()` and a local Supabase stack, with helpers to create users and get tokens.
 2. **Backend authentication.** Bearer-JWT middleware with `isAnonymous`; `X-User-Id` removed; demo branches temporarily hard-wired off so the code compiles. Tests: missing/forged/valid tokens.
@@ -315,7 +315,7 @@ Each phase ends in a working, mergeable state. Issue files under `issues/` will 
 4. **Demo Workspaces backend.** Persona migration, purge function, demo seed service, demo endpoints. Tests: seed idempotent and isolated per visitor, history/created timestamps ≤ now, Insights present, reset restores data, non-anonymous callers refused.
 5. **Remove the old demo.** In-memory demo service, middleware, every route branch, demo-only helpers, frontend flag.
 6. **Demo UX & lifecycle.** `startDemo` on Try the demo and the Continue your demo state; setup and error states; demo banner with Reset; pg_cron expiry job.
-7. **Membership & Roles.** *Done 2026-12-02 (real + in-memory demo paths):* creator becomes Project Admin; Project Admin or Workspace Admin can manage Project Members and delete Projects; backfill migration written (applied 2026-12-04 per `docs/features/demo-mode/2026-12-04-spec.md` §5.7). *Remaining:* Workspace Role enforcement, workspace member endpoints, Members page, Project Members dialog. Tests: Workspace Role capabilities, Project access rules, Owner protection, removal cascades.
+7. **Membership & Roles.** *Done 2026-12-02 (real + in-memory demo paths):* creator becomes Project Admin; Project Admin or Workspace Admin can manage Project Members and delete Projects; backfill migration written (applied 2026-12-04 per `docs/features/demo-mode/spec.md` §5.7). *Remaining:* Workspace Role enforcement, workspace member endpoints, Members page, Project Members dialog. Tests: Workspace Role capabilities, Project access rules, Owner protection, removal cascades.
 8. **Invitations.** Table, mailer, service, endpoints (invite, list, resend, link, cancel, preview, signup, accept), Invite members dialog, pending list, `/invite/:token` page; anonymous callers blocked. Tests: see Testing Decisions.
 9. **Docs.** Glossary, ADR-0002, ADR-0003, schema doc, README.
 

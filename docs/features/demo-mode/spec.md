@@ -2,7 +2,7 @@
 
 Status: draft. Database setup applied 2026-12-04 (§5.7); no app code yet. All owner decisions resolved 2026-12-04 (§9).
 Labels: ready-for-implementation
-Sources (authoritative): `docs/features/auth-demo-invitations/2026-12-04-design.md` ("DD"), `docs/features/auth-demo-invitations/2026-12-04-combined-spec.md` ("CS"), `docs/glossary.md`
+Sources (authoritative): `docs/features/auth-demo-invitations/design.md` ("DD"), `docs/features/auth-demo-invitations/combined-spec.md` ("CS"), `docs/glossary.md`
 Sibling features (specified in the sources, implemented after Demo Mode): **Authentication**; **Invitations** (incl. Membership & Roles)
 
 > Covers Demo Mode only, plus the minimum of Authentication it depends on, pulled forward as the **Identity Foundation** (§3, §5.1–§5.2). Everything else about Authentication and Invitations stays in the sources.
@@ -245,7 +245,9 @@ New deep module `backend/src/services/demoSeedService.ts` replaces `demoDataServ
 | 7 | Project-Admin backfill (`20261202120000_project_creator_admin_backfill.sql`) | every active Project has an Admin |
 
 **Still to do:**
-- **Baseline pull:** run `supabase db pull` before writing any new migration, because the hand-applied changes above aren't in `supabase/migrations/`. The backfill file already exists locally; make sure the pull doesn't duplicate it.
+- **Baseline pull:** run `supabase db pull` before writing any new migration, because the hand-applied changes above aren't in `supabase/migrations/`. The §10 harness's local Supabase stack is built only from that folder, so without the pull it lacks #1, #2, #4 and #5 (anonymous sign-in would fail, C4). From now on, schema changes go through migrations; direct SQL access to the live database is for read-only verification only.
+  - **Repair history first:** the remote migration history lists only the two `20260625…_remote_schema` migrations; `20261202120000_project_creator_admin_backfill.sql` exists locally but isn't recorded as applied. Run `supabase migration repair --status applied 20261202120000` before pulling, so the pull neither conflicts with nor duplicates it.
+  - **Data the pull doesn't capture:** `db pull` copies schema only. The five persona `app_user` rows (#3) and the `purge-expired-demo-users` row in `cron.job` (#6) must go into a data migration or `supabase/seed.sql` (doesn't exist yet) so the local stack has them. The `pg_cron` extension itself is captured. The backfill (#7) is also data but needs no local equivalent.
 - **Dashboard settings** (not verifiable via SQL; confirm before frontend work): anonymous sign-ins enabled; asymmetric JWT signing keys active.
 
 New dependency: `@supabase/supabase-js` (frontend).

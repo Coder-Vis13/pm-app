@@ -109,19 +109,19 @@ Postgres (RLS on, NO client policies → anon/authenticated roles get nothing)
 **Flow:**
 1. A visitor on the **landing page** (`/`) clicks **"Try the demo — no sign-up"**. A secondary "or try the demo" link on `/login` and `/signup` does the same.
 2. The frontend calls `supabase.auth.signInAnonymously()`. The trigger creates `app_user` + workspace + Admin membership.
-3. The frontend calls `POST /api/demo/workspace`. The backend requires `req.isAnonymous` and seeds the caller's workspace **if it has no Projects** (idempotent), renaming it from "My Workspace" to the fixture's "Northstar Product Studio" (see `docs/features/demo-mode/2026-12-04-spec.md` Q11), then returns `{ workspaceId, projectId }`.
+3. The frontend calls `POST /api/demo/workspace`. The backend requires `req.isAnonymous` and seeds the caller's workspace **if it has no Projects** (idempotent), renaming it from "My Workspace" to the fixture's "Northstar Product Studio" (see `docs/features/demo-mode/spec.md` Q11), then returns `{ workspaceId, projectId }`.
 4. The frontend redirects to the main Project's overview, where Insights are already visible.
 5. The session lives in localStorage, so returning the same day restores the same workspace.
 
 **Seeding** (`backend/src/services/demoSeedService.ts`, replacing `demoDataService.ts`):
 - **Reuse `demoData.ts` fixtures as-is.** Map every fixture ID to a fresh `randomUUID()` so many sandboxes can coexist. Map the fixture's demo-user ID to the caller's ID.
 - **Fictional teammates:** the fixture's other people (the 4 fixed IDs already in `app_user`) become **global persona rows**. They're seeded once by migration with names like "Priya Shah" and `@example.invalid` emails (the reserved TLD, so nothing can be delivered), and are reused as Members of every Demo Workspace. `workspace_members_unique (workspace_id,user_id)` allows this. Seed them with mixed Roles, and **leave at least one persona as a Workspace Member with no Project Role**, so the recruiter has someone to "add to project → set Role".
-- **Shift time:** move every timestamp and date forward by whole weeks, `floor((now − fixtureAnchor) / 7 days)` weeks, where the anchor is the latest fixture *event* (creation or history), not the latest date. Weekdays and Working-Hours durations stay exactly as authored, events stay ≤ now, later Due Dates stay in the future, and no snapping is needed. That way Overdue, Health and Insights always look current. *(Revised 2026-12-04; was "latest fixture date, then snap to Working Hours". See `docs/features/demo-mode/2026-12-04-spec.md` Q2.)*
+- **Shift time:** move every timestamp and date forward by whole weeks, `floor((now − fixtureAnchor) / 7 days)` weeks, where the anchor is the latest fixture *event* (creation or history), not the latest date. Weekdays and Working-Hours durations stay exactly as authored, events stay ≤ now, later Due Dates stay in the future, and no snapping is needed. That way Overdue, Health and Insights always look current. *(Revised 2026-12-04; was "latest fixture date, then snap to Working Hours". See `docs/features/demo-mode/spec.md` Q2.)*
 - **History:** insert projects → sections → tasks → assignees → dependencies. Then **delete the trigger-generated `task_history`/`assignee_event` rows for the seeded tasks** and insert the fixture's curated history (with shifted timestamps). This avoids disabling triggers, which would take table locks.
 - **Insights:** don't insert the fixture's `projectInsights`. Call the real `computeProjectInsights` after seeding, so the Demo Workspace shows real pipeline output. (If that's too slow for first paint, compute in the background and let the page's existing 15-min cache path pick it up.)
 - **Atomicity:** if any step fails, call `purge_workspace_data(ws)` (below) and return 500. The client retries once. A single SQL `seed_demo(payload jsonb)` RPC is a later improvement.
 
-**Reset:** a "Reset demo" button in the demo banner asks for confirmation (see `docs/features/demo-mode/2026-12-04-spec.md` Q10), then calls `POST /api/demo/workspace/reset` (anonymous only) → `purge_workspace_data(ws)` → seed again.
+**Reset:** a "Reset demo" button in the demo banner asks for confirmation (see `docs/features/demo-mode/spec.md` Q10), then calls `POST /api/demo/workspace/reset` (anonymous only) → `purge_workspace_data(ws)` → seed again.
 
 **Cleanup:** a migration adds a SQL function `purge_workspace_data(ws uuid)`. It deletes in FK-safe order: `task_dependencies` (no cascade), `project_insights`, `workflow_event`, `task_history`/`assignee_event`/`cryptographic_audit_log` for the workspace's tasks, then `task` (cascades assignees and comments), `section`, `project` (cascades members), and keeps `workspace`. A second function, `purge_expired_demo_users()`, purges and deletes the workspace, `workspace_members`, the `app_user` row and the `auth.users` row for `is_anonymous` users older than **7 days**. Schedule it daily with **pg_cron** (enable the extension; it's available on the free tier).
 
@@ -129,7 +129,7 @@ Postgres (RLS on, NO client policies → anon/authenticated roles get nothing)
 
 **Abuse limits:**
 - Supabase's built-in anonymous sign-in rate limit per IP (keep the default).
-- *Very low priority, optional: may or may not be implemented in the future; not part of Demo Mode. See `docs/features/demo-mode/2026-12-04-spec.md` Q8.*
+- *Very low priority, optional: may or may not be implemented in the future; not part of Demo Mode. See `docs/features/demo-mode/spec.md` Q8.*
   - `express-rate-limit` on `/api/demo/*` (e.g. 10/hour/IP).
   - A per-workspace cap on Task/Project counts for anonymous users (e.g. 500 tasks), enforced in `taskService`/`projectService` create paths when `req.isAnonymous`. Pass the flag down or check the workspace owner.
 
