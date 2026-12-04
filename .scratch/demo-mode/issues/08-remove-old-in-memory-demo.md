@@ -10,7 +10,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] No `isDemoMode`, `x-demo-mode`, `X-User-Id`, `VITE_DEMO_MODE`, `VITE_USER_ID` or `demoDataService` remains in the codebase
-- [ ] The fixture file is still present and used only by the seed service
-- [ ] Backend and frontend build with no type errors; the full test suite passes
+- [x] No `isDemoMode`, `x-demo-mode`, `X-User-Id`, `VITE_DEMO_MODE`, `VITE_USER_ID` or `demoDataService` remains in the codebase
+- [x] The fixture file is still present and used only by the seed service
+- [x] Backend and frontend build with no type errors; the full test suite passes
 - [ ] Manual: Try the demo still lands on a populated Atlas
