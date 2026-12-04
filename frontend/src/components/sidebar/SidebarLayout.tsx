@@ -48,21 +48,13 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     closeDialog,
     toggleSidebar,
     expandProject,
+    openProject,
     selectNav,
   } = uiState;
 
   const openDialog = (next: NonNullable<typeof dialog>) => {
     clearMutationError();
     setDialog(next);
-  };
-
-  const openResetProject = (projectId: string | null) => {
-    if (!projectId) {
-      selectNav({ type: "home" });
-      return;
-    }
-    expandProject(projectId);
-    selectNav({ type: "project", projectId });
   };
 
   const handleCancelDialog = () => {
@@ -239,7 +231,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white">
-      <DemoBanner onReset={openResetProject} />
+      <DemoBanner onReset={openProject} />
 
       <div className="flex min-h-0 flex-1">
         <Sidebar

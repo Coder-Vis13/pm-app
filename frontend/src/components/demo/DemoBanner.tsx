@@ -1,13 +1,13 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { resetDemoWorkspace } from "@/api/demo";
 import { useSession } from "@/auth/useSession";
-import { SidebarConfirmDialog } from "../sidebar/SidebarDialog";
-import { getErrorMessage } from "../sidebar/sidebar-errors";
+import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
+import { getErrorMessage } from "@/components/sidebar/sidebar-errors";
 
 interface DemoBannerProps {
-  /** Opens the Project the reset returned, or Home when there is none. */
-  onReset: (projectId: string | null) => void;
+  /** Opens the reseeded Project the reset returned. */
+  onReset: (projectId: string) => void;
 }
 
 /**
@@ -23,11 +23,11 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
   const [resetError, setResetError] = useState<string | null>(null);
 
   // The dialog's Escape handler calls this even while resetting.
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
     if (isResetting) return;
     setConfirmOpen(false);
     setResetError(null);
-  }, [isResetting]);
+  };
 
   const handleConfirm = async () => {
     setIsResetting(true);

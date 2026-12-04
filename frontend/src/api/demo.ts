@@ -11,7 +11,7 @@ const setUpDemoWorkspace = (): Promise<DemoWorkspaceSetup> =>
   post("/api/demo/workspace");
 
 /** Reset demo: restores the original sample data under new IDs. */
-const resetDemoWorkspace = (): Promise<DemoWorkspaceSetup> =>
+const resetDemoWorkspace = (): Promise<DemoWorkspaceSetup & { projectId: string }> =>
   post("/api/demo/workspace/reset");
 
 export { resetDemoWorkspace, setUpDemoWorkspace };

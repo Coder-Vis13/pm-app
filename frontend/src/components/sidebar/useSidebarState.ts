@@ -61,13 +61,21 @@ export function useSidebarState(initialProjectId?: string) {
     []
   );
 
-  const handleProjectCreated = useCallback(
+  /** Expands the Project in the sidebar and shows it. */
+  const openProject = useCallback(
     (projectId: string) => {
       expandProject(projectId);
       selectNav({ type: "project", projectId });
+    },
+    [expandProject, selectNav]
+  );
+
+  const handleProjectCreated = useCallback(
+    (projectId: string) => {
+      openProject(projectId);
       closeDialog();
     },
-    [expandProject, selectNav, closeDialog]
+    [openProject, closeDialog]
   );
 
   const handleProjectDeleted = useCallback((projectId: string) => {
@@ -119,6 +127,7 @@ export function useSidebarState(initialProjectId?: string) {
     toggleSidebar,
     selectNav,
     expandProject,
+    openProject,
     toggleProjectExpanded,
     openProjectMenu,
     openSectionMenu,
