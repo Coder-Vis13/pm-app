@@ -315,9 +315,13 @@ async function addProjectInsightLabels(
 }
 
 
-/** Read the latest persisted insights for a project. */
+/**
+ * Read a project's insights, recomputing them when none are stored or the
+ * newest is at least INSIGHT_CACHE_MINUTES old (§5.9).
+ */
 export async function getProjectInsights(
-  projectId: string
+  projectId: string,
+  userId: string
 ): Promise<ProjectInsight[]> {
   const { data, error } = await supabase
     .from("project_insights")
@@ -329,5 +333,10 @@ export async function getProjectInsights(
     throw new AppError(error.message, 500);
   }
 
-  return addProjectInsightLabels(projectId, (data ?? []) as ProjectInsight[]);
+  const rows = (data ?? []) as ProjectInsight[];
+  if (rows.length === 0 || !isFresh(rows[0].computed_at)) {
+    return computeProjectInsights(projectId, userId);
+  }
+
+  return addProjectInsightLabels(projectId, rows);
 }

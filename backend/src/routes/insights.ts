@@ -47,7 +47,7 @@ router.post(
 );
 
 /**
- * Get latest persisted insights.
+ * Get the latest insights, recomputed when missing or stale (§5.9).
  */
 router.get(
   "/projects/:projectId",
@@ -69,7 +69,7 @@ router.get(
         "viewer"
       );
 
-      const insights = await getProjectInsights(req.params.projectId);
+      const insights = await getProjectInsights(req.params.projectId, userId);
 
       res.json(insights);
     } catch (err) {
