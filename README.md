@@ -35,9 +35,9 @@ The application keeps the frontend separate from the database: React communicate
 
 ## Try the demo
 
-Open `/` and choose **Try the demo**. The app signs you in as a Supabase anonymous user, and the backend seeds a private Workspace in the real database with the *Atlas Mobile Launch* project: task statuses, assignees, dependencies, history records, and data designed to produce waiting, handoff, and focus signals. The demo runs on the same routes and services as a real user.
+Open `/` and choose **Try the demo**. You become a Demo Visitor without signing up, and the backend seeds your own Demo Workspace in the database with the *Atlas Mobile Launch* project: task statuses, assignees, dependencies, history records, and data designed to produce waiting, handoff, and focus signals. The demo runs on the same routes and services as the rest of the app.
 
-Your changes are private to your session. **Reset demo** in the banner restores the sample data, and demo Workspaces are deleted after 7 days.
+Your changes are private to you. **Reset demo** in the banner restores the sample data, and a Demo Workspace is deleted, with everything in it, about a week after it was created.
 
 ## Using the app
 
