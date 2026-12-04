@@ -632,14 +632,6 @@ export async function getProjectWorkflowMetrics(projectId: string, userId: strin
     userId
   );
 
-  return getProjectWorkflowMetricsFromSnapshot(snapshot);
-}
-
-// Builds workflow metrics from an already-loaded snapshot.
-function getProjectWorkflowMetricsFromSnapshot(
-  snapshot: ProjectAnalyticsSnapshot
-) {
-
   const segments = buildProjectStatusSegments(snapshot);
   const transitions = extractStatusChange(snapshot.history);
   const assigneeHandoffs = extractAssigneeHandoffs(
