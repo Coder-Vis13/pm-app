@@ -7,7 +7,18 @@ import {
   FIXTURE_ANCHOR,
   FIXTURE_VISITOR_ID,
   PERSONA_WORKSPACE_ROLES,
+  type DemoData,
 } from "../demo/demoData";
+import type {
+  AssigneeEvent,
+  Project,
+  ProjectMember,
+  Section,
+  Task,
+  TaskAssignee,
+  TaskDep,
+  TaskHistory,
+} from "../types/database";
 
 /**
  * Seeds a Demo Workspace with the fixture's Atlas Mobile Launch Project
@@ -50,7 +61,10 @@ const workspaceLocks = new Map<string, Promise<unknown>>();
 
 /**
  * Runs `task` once every earlier task for the same Workspace has settled.
- * The lock lives in this process: the backend runs as a single instance.
+ * Setup and reset (ticket 06, in this module) both run under it.
+ *
+ * Assumes a single backend instance: the lock lives in this process's memory,
+ * so a second instance would not see it.
  */
 function withWorkspaceLock<T>(workspaceId: string, task: () => Promise<T>): Promise<T> {
   const previous = workspaceLocks.get(workspaceId) ?? Promise.resolve();
@@ -76,8 +90,10 @@ async function hasAnyProject(workspaceId: string): Promise<boolean> {
 }
 
 /**
- * The oldest non-deleted Project. Atlas's creation date is weeks before any
- * Project the visitor creates, so this is Atlas while it exists.
+ * The oldest non-deleted Project, which is Atlas while it exists: seeding
+ * shifts Atlas's creation date to weeks before setup, and every Project the
+ * visitor creates afterwards is stamped with its real creation time. Atlas's
+ * ID is a fresh UUID stored nowhere, so there is no simpler explicit lookup.
  */
 async function findMainProjectId(workspaceId: string): Promise<string | null> {
   const { data, error } = await supabase
@@ -134,13 +150,60 @@ type AtlasSeed = ReturnType<typeof buildAtlasSeed>;
 
 /**
  * Selects Atlas and everything under it from a fresh fixture copy, with fresh
- * IDs, the fixture's user mapped onto `userId` (Personas keep their IDs), and
- * every timestamp and date shifted to look current at `now`.
+ * IDs, the fixture's visitor mapped onto `userId` (Personas keep their IDs),
+ * and every timestamp and date shifted to look current at `now`.
  */
 function buildAtlasSeed(userId: string, workspaceId: string, now: Date) {
   const fixture = createDemoData();
-  const atlasId = DEMO_PROJECT_IDS.atlas;
+  const atlas = selectAtlas(fixture);
+  const remap = createRemap(userId, now);
+  const tasks = atlas.tasks.map((row) => remapTask(remap, row));
 
+  return {
+    workspaceName: fixture.workspaces[0].name,
+    project: remapProject(remap, atlas.project, workspaceId),
+    projectMembers: atlas.projectMembers.map((row) => remapProjectMember(remap, row)),
+    sections: atlas.sections.map((row) => remapSection(remap, row)),
+    parentTasks: tasks.filter((row) => row.parent_task_id === null),
+    subtasks: tasks.filter((row) => row.parent_task_id !== null),
+    taskAssignees: atlas.taskAssignees.map((row) => remapTaskAssignee(remap, row)),
+    taskDependencies: atlas.taskDependencies.map((row) => remapDependency(remap, row)),
+    taskHistory: atlas.taskHistory.map((row) => remapTaskHistory(remap, row)),
+    assigneeEvents: atlas.assigneeEvents.map((row) => remapAssigneeEvent(remap, row)),
+  };
+}
+
+/** The fixture's Atlas Project and the rows under it, unchanged. */
+function selectAtlas(fixture: DemoData) {
+  const atlasId = DEMO_PROJECT_IDS.atlas;
+  const tasks = fixture.tasks.filter((row) => row.project_id === atlasId);
+  const atlasTaskIds = new Set(tasks.map((row) => row.id));
+  const inAtlas = (taskId: string | null) => taskId !== null && atlasTaskIds.has(taskId);
+
+  return {
+    project: fixture.projects.find((row) => row.id === atlasId)!,
+    projectMembers: fixture.projectMembers.filter((row) => row.project_id === atlasId),
+    sections: fixture.sections.filter((row) => row.project_id === atlasId),
+    tasks,
+    taskAssignees: fixture.taskAssignees.filter((row) => inAtlas(row.task_id)),
+    taskDependencies: fixture.taskDependencies.filter(
+      (row) => inAtlas(row.blocking_task_id) && inAtlas(row.blocked_task_id)
+    ),
+    taskHistory: fixture.taskHistory.filter((row) => inAtlas(row.task_id)),
+    assigneeEvents: fixture.assigneeEvents.filter((row) => inAtlas(row.task_id)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Remapping fixture rows
+
+type Remap = ReturnType<typeof createRemap>;
+
+/**
+ * Maps fixture values onto seeded ones: each fixture ID to one fresh ID, the
+ * fixture's visitor to `userId`, and each time forward by whole weeks.
+ */
+function createRemap(userId: string, now: Date) {
   const freshIds = new Map<string, string>();
   const id = (fixtureId: string) => {
     let fresh = freshIds.get(fixtureId);
@@ -150,92 +213,110 @@ function buildAtlasSeed(userId: string, workspaceId: string, now: Date) {
     }
     return fresh;
   };
-  const optionalId = (fixtureId: string | null) => (fixtureId ? id(fixtureId) : null);
-  const user = (fixtureUserId: string | null) =>
-    fixtureUserId === FIXTURE_VISITOR_ID ? userId : fixtureUserId;
 
   const offsetMs = Math.floor((now.getTime() - FIXTURE_ANCHOR.getTime()) / WEEK_MS) * WEEK_MS;
   const shift = (timestamp: string) => new Date(Date.parse(timestamp) + offsetMs).toISOString();
-  const optionalShift = (timestamp: string | null) => (timestamp ? shift(timestamp) : null);
-
-  const project = fixture.projects.find((row) => row.id === atlasId)!;
-  const tasks = fixture.tasks.filter((row) => row.project_id === atlasId);
-  const atlasTaskIds = new Set(tasks.map((row) => row.id));
-  const inAtlas = (taskId: string | null) => taskId !== null && atlasTaskIds.has(taskId);
-
-  const taskRows = tasks.map((task) => ({
-    ...task,
-    id: id(task.id),
-    project_id: id(atlasId),
-    section_id: optionalId(task.section_id),
-    parent_task_id: optionalId(task.parent_task_id),
-    created_by: user(task.created_by),
-    updated_by: user(task.updated_by)!,
-    created_at: shift(task.created_at),
-    updated_at: shift(task.updated_at),
-    start_date: optionalShift(task.start_date),
-    due_date: optionalShift(task.due_date),
-  }));
 
   return {
-    workspaceName: fixture.workspaces[0].name,
-    project: {
-      ...project,
-      id: id(atlasId),
-      workspace_id: workspaceId,
-      created_by: user(project.created_by),
-      created_at: shift(project.created_at),
-    },
-    projectMembers: fixture.projectMembers
-      .filter((row) => row.project_id === atlasId)
-      .map((row) => ({ ...row, id: id(row.id), project_id: id(atlasId), user_id: user(row.user_id) })),
-    sections: fixture.sections
-      .filter((row) => row.project_id === atlasId)
-      .map((row) => ({
-        ...row,
-        id: id(row.id),
-        project_id: id(atlasId),
-        created_at: optionalShift(row.created_at),
-      })),
-    parentTasks: taskRows.filter((row) => row.parent_task_id === null),
-    subtasks: taskRows.filter((row) => row.parent_task_id !== null),
-    taskAssignees: fixture.taskAssignees
-      .filter((row) => inAtlas(row.task_id))
-      .map((row) => ({ ...row, id: id(row.id), task_id: optionalId(row.task_id), user_id: user(row.user_id) })),
-    taskDependencies: fixture.taskDependencies
-      .filter((row) => inAtlas(row.blocking_task_id) && inAtlas(row.blocked_task_id))
-      .map((row) => ({
-        ...row,
-        id: id(row.id),
-        blocking_task_id: optionalId(row.blocking_task_id),
-        blocked_task_id: optionalId(row.blocked_task_id),
-        created_at: optionalShift(row.created_at),
-      })),
-    taskHistory: fixture.taskHistory
-      .filter((row) => inAtlas(row.task_id))
-      .map((row) => ({
-        ...row,
-        id: id(row.id),
-        task_id: id(row.task_id),
-        user_id: user(row.user_id),
-        actor_id: user(row.actor_id),
-        created_at: shift(row.created_at),
-      })),
-    assigneeEvents: fixture.assigneeEvents
-      .filter((row) => inAtlas(row.task_id))
-      .map((row) => ({
-        ...row,
-        id: id(row.id),
-        task_id: optionalId(row.task_id),
-        project_id: optionalId(row.project_id),
-        user_id: user(row.user_id),
-        actor_id: user(row.actor_id),
-        from_value: user(row.from_value),
-        to_value: user(row.to_value),
-        created_at: shift(row.created_at),
-      })),
+    id,
+    optionalId: (fixtureId: string | null) => (fixtureId ? id(fixtureId) : null),
+    user: (fixtureUserId: string | null) =>
+      fixtureUserId === FIXTURE_VISITOR_ID ? userId : fixtureUserId,
+    shift,
+    optionalShift: (timestamp: string | null) => (timestamp ? shift(timestamp) : null),
   };
 }
+
+function remapProject(remap: Remap, row: Project, workspaceId: string) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    workspace_id: workspaceId,
+    created_by: remap.user(row.created_by),
+    created_at: remap.shift(row.created_at),
+  };
+}
+
+function remapProjectMember(remap: Remap, row: ProjectMember) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    project_id: remap.optionalId(row.project_id),
+    user_id: remap.user(row.user_id),
+  };
+}
+
+function remapSection(remap: Remap, row: Section) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    project_id: remap.optionalId(row.project_id),
+    created_at: remap.optionalShift(row.created_at),
+  };
+}
+
+function remapTask(remap: Remap, row: Task) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    project_id: remap.optionalId(row.project_id),
+    section_id: remap.optionalId(row.section_id),
+    parent_task_id: remap.optionalId(row.parent_task_id),
+    created_by: remap.user(row.created_by),
+    updated_by: remap.user(row.updated_by)!,
+    created_at: remap.shift(row.created_at),
+    updated_at: remap.shift(row.updated_at),
+    start_date: remap.optionalShift(row.start_date),
+    due_date: remap.optionalShift(row.due_date),
+  };
+}
+
+function remapTaskAssignee(remap: Remap, row: TaskAssignee) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    task_id: remap.optionalId(row.task_id),
+    user_id: remap.user(row.user_id),
+  };
+}
+
+function remapDependency(remap: Remap, row: TaskDep) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    blocking_task_id: remap.optionalId(row.blocking_task_id),
+    blocked_task_id: remap.optionalId(row.blocked_task_id),
+    created_at: remap.optionalShift(row.created_at),
+  };
+}
+
+function remapTaskHistory(remap: Remap, row: TaskHistory) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    task_id: remap.id(row.task_id),
+    user_id: remap.user(row.user_id),
+    actor_id: remap.user(row.actor_id),
+    created_at: remap.shift(row.created_at),
+  };
+}
+
+function remapAssigneeEvent(remap: Remap, row: AssigneeEvent) {
+  return {
+    ...row,
+    id: remap.id(row.id),
+    task_id: remap.optionalId(row.task_id),
+    project_id: remap.optionalId(row.project_id),
+    user_id: remap.user(row.user_id),
+    actor_id: remap.user(row.actor_id),
+    from_value: remap.user(row.from_value),
+    to_value: remap.user(row.to_value),
+    created_at: remap.shift(row.created_at),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Writing the seed
 
 async function writeSeed(workspaceId: string, seed: AtlasSeed) {
   await upsertPersonaMemberships(workspaceId);
@@ -287,5 +368,5 @@ export const seedSteps = { writeSeed, purgeWorkspaceData };
 
 async function check(query: PromiseLike<{ error: { message: string } | null }>) {
   const { error } = await query;
-  if (error) throw new Error(error.message);
+  if (error) throw new AppError(error.message, 500);
 }
