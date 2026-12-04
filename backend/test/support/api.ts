@@ -5,7 +5,7 @@ import type { TestUser } from "./users";
 export interface TestApi {
   /** Sends a request to the running app; `path` starts with `/`. */
   request(path: string, init?: RequestInit): Promise<Response>;
-  /** Sends a request authenticated as `user`. */
+  /** Sends a request with `user`'s access token as `Authorization: Bearer`. */
   requestAs(user: TestUser, path: string, init?: RequestInit): Promise<Response>;
   close(): Promise<void>;
 }
@@ -23,9 +23,7 @@ export async function startApi(): Promise<TestApi> {
     request,
     requestAs: (user, path, init) => {
       const headers = new Headers(init?.headers);
-      // Temporary: the API identifies callers by X-User-Id until Identity
-      // Foundation (ticket 02) switches it to `Authorization: Bearer`.
-      headers.set("X-User-Id", user.id);
+      headers.set("Authorization", `Bearer ${user.accessToken}`);
       return request(path, { ...init, headers });
     },
     close: () =>

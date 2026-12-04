@@ -28,5 +28,15 @@ personas' `@example.invalid` accounts.
 Each test creates its own users with `test/support/users.ts`:
 `createAnonymousUser()` (a demo visitor) and `createRegisteredUser()`
 (admin-created, non-anonymous). Both return `{ id, accessToken }`.
+`startApi().requestAs(user, …)` sends that token as `Authorization: Bearer`.
+
+## Authentication
+
+Every `/api/*` route requires a Supabase access token in
+`Authorization: Bearer <jwt>`; `/health` is public. `requireUser` verifies it
+with `supabase.auth.getClaims()`, locally against the project's JWKS when the
+project uses asymmetric signing keys (otherwise it falls back to a network call
+per request). Routes read the caller with `getUserId(req)` and
+`isAnonymous(req)` from `src/utils/auth.ts`.
 
 The scripts in `src/test/` are older ad-hoc scripts and are not part of the suite.
