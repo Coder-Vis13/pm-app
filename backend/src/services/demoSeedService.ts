@@ -1,8 +1,13 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { createDemoData, DEMO_PROJECT_IDS, FIXTURE_VISITOR_ID } from "../demo/demoData";
-import type { RoleType } from "../types/database";
+import {
+  createDemoData,
+  DEMO_PROJECT_IDS,
+  FIXTURE_ANCHOR,
+  FIXTURE_VISITOR_ID,
+  PERSONA_WORKSPACE_ROLES,
+} from "../demo/demoData";
 
 /**
  * Seeds a Demo Workspace with the fixture's Atlas Mobile Launch Project
@@ -15,23 +20,7 @@ export interface DemoWorkspaceSetup {
   projectId: string | null;
 }
 
-/**
- * The latest Atlas event (creation or history) in the fixture. Seeding shifts
- * every timestamp and date by whole weeks so this lands 0–7 days before `now`.
- * Adding a later fixture event means moving this anchor.
- */
-const FIXTURE_ANCHOR = new Date("2026-09-25T09:00:00Z");
-
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Every Demo Workspace's Personas and their Workspace Roles. Noah has no Atlas Role. */
-const PERSONA_WORKSPACE_ROLES: ReadonlyArray<{ userId: string; role: RoleType }> = [
-  { userId: "22222222-2222-2222-2222-222222222222", role: "admin" }, // Priya Nair
-  { userId: "33333333-3333-3333-3333-333333333333", role: "editor" }, // Mateo Silva
-  { userId: "44444444-4444-4444-4444-444444444444", role: "editor" }, // Jordan Lee
-  { userId: "55555555-5555-5555-5555-555555555555", role: "editor" }, // Lina Patel
-  { userId: "66666666-6666-6666-6666-666666666666", role: "viewer" }, // Noah Kim
-];
 
 /**
  * Seeds the Workspace unless it has ever had a Project (soft-deleted ones

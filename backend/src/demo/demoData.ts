@@ -5,6 +5,7 @@ import {
   Project,
   ProjectInsight,
   ProjectMember,
+  RoleType,
   Section,
   StatusType,
   Task,
@@ -25,13 +26,31 @@ export const DEMO_PROJECT_IDS = {
   operations: "cccccccc-cccc-cccc-cccc-cccccccccccc",
 } as const;
 
+/**
+ * The latest Atlas event (creation or history) in the fixture. Seeding shifts
+ * every timestamp and date by whole weeks so this lands 0–7 days before setup.
+ * Adding a later fixture event means moving this anchor.
+ */
+export const FIXTURE_ANCHOR = new Date("2026-09-25T09:00:00Z");
+
 const userIds = {
   visitor: FIXTURE_VISITOR_ID,
   priya: "22222222-2222-2222-2222-222222222222",
   mateo: "33333333-3333-3333-3333-333333333333",
   jordan: "44444444-4444-4444-4444-444444444444",
   lina: "55555555-5555-5555-5555-555555555555",
+  /** In no fixture Task, assignment or history; only a Workspace Member. */
+  noah: "66666666-6666-6666-6666-666666666666",
 } as const;
+
+/** Every Demo Workspace's Personas and their Workspace Roles (spec §5.4). */
+export const PERSONA_WORKSPACE_ROLES: ReadonlyArray<{ userId: string; role: RoleType }> = [
+  { userId: userIds.priya, role: "admin" },
+  { userId: userIds.mateo, role: "editor" },
+  { userId: userIds.jordan, role: "editor" },
+  { userId: userIds.lina, role: "editor" },
+  { userId: userIds.noah, role: "viewer" },
+];
 
 const sectionIds = {
   atlasDiscovery: "a1000000-0000-4000-8000-000000000001",
