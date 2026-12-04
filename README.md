@@ -31,15 +31,13 @@ The application keeps the frontend separate from the database: React communicate
 - **Review task history:** Inspect status changes, waiting or blocked time, and activity associated with a task.
 - **Understand project health:** View project progress, status distribution, stalled work, overdue work, and other health indicators.
 - **Review workflow signals:** Project intelligence identifies potential waiting, assignee-handoff, and focus/concurrency anomalies and explains them in readable narratives.
-- **Explore without signing in:** Enable the local demo mode to use a preloaded project with sample tasks, history, assignments, dependencies, and workflow signals.
+- **Explore without signing in:** Choose **Try the demo** to get a private, preloaded Workspace with sample tasks, history, assignments, dependencies, and workflow signals.
 
 ## Try the demo
 
-The repository includes a backend demo mode with preloaded in-memory data. It uses the normal frontend-to-backend request flow, so the demo can be explored without creating a real user or writing demo changes to Supabase.
+Open `/` and choose **Try the demo**. The app signs you in as a Supabase anonymous user, and the backend seeds a private Workspace in the real database with the *Atlas Mobile Launch* project: task statuses, assignees, dependencies, history records, and data designed to produce waiting, handoff, and focus signals. The demo runs on the same routes and services as a real user.
 
-To run it locally, set `VITE_DEMO_MODE=true` in `Frontend/.env`, start both applications, and open the Vite URL. The demo includes multiple projects, task statuses, assignees, dependencies, history records, and data designed to produce waiting, handoff, and focus signals.
-
-Demo changes remain in memory while the backend process is running and are reset when the backend restarts. The current demo store is intended for a lightweight, single-session walkthrough rather than shared multi-user persistence.
+Your changes are private to your session. **Reset demo** in the banner restores the sample data, and demo Workspaces are deleted after 7 days.
 
 ## Using the app
 
@@ -63,10 +61,7 @@ Workflow intelligence is implemented as a backend pipeline with separate data-lo
 
 - Node.js and npm
 - A Supabase project, either hosted or local
-- A user record in the `app_user` table for normal mode
 - Supabase CLI if you want to apply the repository migrations from the command line
-
-The backend currently uses a temporary header-based user identity for normal mode. This is not a login or registration flow. A valid `app_user` UUID is supplied through the frontend configuration.
 
 ### Installation
 
@@ -85,25 +80,15 @@ SUPABASE_SERVICE_ROLE_KEY=<supabase-service-role-key>
 PORT=3001
 ```
 
-Create `frontend/.env` for normal mode:
+Create `frontend/.env`:
 
 ```ini
 VITE_API_URL=http://localhost:3001
 VITE_SUPABASE_URL=<your-supabase-project-url>
 VITE_SUPABASE_ANON_KEY=<your-supabase-anon-or-publishable-key>
-VITE_DEMO_MODE=false
 ```
 
 The API accepts only a Supabase access token (`Authorization: Bearer`). Open `/` and choose **Try the demo** to sign in anonymously; this needs anonymous sign-ins enabled in the Supabase project.
-
-For demo mode, use:
-
-```ini
-VITE_API_URL=http://localhost:3001
-VITE_DEMO_MODE=true
-```
-
-The backend still needs its Supabase environment variables to start because the Supabase client is initialized when the server loads. Demo-mode route operations use the in-memory demo data instead of writing those operations to Supabase.
 
 ### Prepare the database
 
@@ -132,7 +117,7 @@ cd frontend
 npm run dev
 ```
 
-Open the local URL printed by Vite, normally `http://localhost:5173`. The frontend requires the backend to be running, and normal mode requires the configured `app_user` record and accessible Supabase project.
+Open the local URL printed by Vite, normally `http://localhost:5173`. The frontend requires the backend to be running and an accessible Supabase project with anonymous sign-ins enabled.
 
 ### Build and lint
 
