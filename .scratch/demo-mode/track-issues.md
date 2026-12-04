@@ -14,7 +14,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
-| 01 | [Baseline migrations & API test harness](issues/01-baseline-migrations-and-api-test-harness.md) | none | Not Started |
+| 01 | [Baseline migrations & API test harness](issues/01-baseline-migrations-and-api-test-harness.md) | none | In Progress |
 | 02 | [One-click guest entry into a private Workspace (Identity Foundation)](issues/02-one-click-guest-entry-identity-foundation.md) | 01 | Not Started |
 | 03 | [Skip audit sealing for guests](issues/03-skip-audit-sealing-for-guests.md) | 02 | Not Started |
 | 04 | [Insights recompute on read](issues/04-insights-recompute-on-read.md) | 02 | Not Started |
