@@ -49,7 +49,7 @@ export async function seedDemoWorkspace(
     await finishPendingPurge(workspaceId);
     const projectId = (await hasAnyProject(workspaceId))
       ? await findMainProjectId(workspaceId)
-      : await seedOrPurge(userId, workspaceId, now);
+      : await seedOrPurge(userId, workspaceId, now, "Setting up the demo failed. Please try again.");
     return { workspaceId, projectId };
   });
 }
@@ -63,11 +63,10 @@ export async function resetDemoWorkspace(
   userId: string,
   workspaceId: string,
   now: Date
-): Promise<DemoWorkspaceSetup> {
+): Promise<DemoWorkspaceSetup & { projectId: string }> {
   return withWorkspaceLock(workspaceId, async () => {
-    await seedSteps.purgeWorkspaceData(workspaceId);
-    pendingPurges.delete(workspaceId);
-    const projectId = await seedOrPurge(userId, workspaceId, now);
+    await purge(workspaceId);
+    const projectId = await seedOrPurge(userId, workspaceId, now, "Resetting the demo failed. Please try again.");
     return { workspaceId, projectId };
   });
 }
@@ -129,8 +128,13 @@ async function findMainProjectId(workspaceId: string): Promise<string | null> {
 // ---------------------------------------------------------------------------
 // Seeding
 
-/** Seeds Atlas and returns its ID, or purges and throws a 500. */
-async function seedOrPurge(userId: string, workspaceId: string, now: Date): Promise<string> {
+/** Seeds Atlas and returns its ID, or purges and throws a 500 with `failureMessage`. */
+async function seedOrPurge(
+  userId: string,
+  workspaceId: string,
+  now: Date,
+  failureMessage: string
+): Promise<string> {
   const seed = buildAtlasSeed(userId, workspaceId, now);
   try {
     await seedSteps.writeSeed(workspaceId, seed);
@@ -142,7 +146,7 @@ async function seedOrPurge(userId: string, workspaceId: string, now: Date): Prom
       console.error("Purging after a failed demo seed failed; the next setup retries it", purgeErr);
       pendingPurges.add(workspaceId);
     }
-    throw new AppError("Setting up the demo failed. Please try again.", 500);
+    throw new AppError(failureMessage, 500);
   }
   return seed.project.id;
 }
@@ -155,7 +159,11 @@ async function seedOrPurge(userId: string, workspaceId: string, now: Date): Prom
 const pendingPurges = new Set<string>();
 
 async function finishPendingPurge(workspaceId: string) {
-  if (!pendingPurges.has(workspaceId)) return;
+  if (pendingPurges.has(workspaceId)) await purge(workspaceId);
+}
+
+/** Purges the Workspace's data, settling any purge left pending. */
+async function purge(workspaceId: string) {
   await seedSteps.purgeWorkspaceData(workspaceId);
   pendingPurges.delete(workspaceId);
 }

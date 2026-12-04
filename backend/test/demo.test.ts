@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDemoData } from "../src/demo/demoData";
-import { seedDemoWorkspace, seedSteps } from "../src/services/demoSeedService";
+import { resetDemoWorkspace, seedDemoWorkspace, seedSteps } from "../src/services/demoSeedService";
 import { AppError } from "../src/lib/errors";
 import type { Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
@@ -21,6 +21,8 @@ import {
 const ATLAS_TASK_COUNT = 16;
 /** Atlas's Dependencies in the fixture; the other two belong to Website Redesign. */
 const ATLAS_DEPENDENCY_COUNT = 6;
+/** Atlas's Sections in the fixture. */
+const ATLAS_SECTION_COUNT = 4;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -386,7 +388,7 @@ test("reset restores Atlas after it was deleted and returns its new IDs", async 
     await api.requestAs(demoVisitor, `/api/projects/${reset.projectId}/sections`),
     200
   );
-  assert.equal(sections.length, 4);
+  assert.equal(sections.length, ATLAS_SECTION_COUNT);
 });
 
 test("reset reverts the Personas' Workspace Roles and the Workspace name", async (t) => {
@@ -422,6 +424,21 @@ test("reset reverts the Personas' Workspace Roles and the Workspace name", async
     [JORDAN]: "editor",
     [LINA]: "editor",
     [NOAH]: "viewer",
+  });
+});
+
+test("when seeding fails during reset, the 500 says resetting failed", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId } = await setUpDemo(api, demoVisitor);
+  t.mock.method(seedSteps, "writeSeed", async () => {
+    throw new Error("injected seed failure");
+  });
+
+  await assert.rejects(resetDemoWorkspace(demoVisitor.id, workspaceId, new Date()), {
+    statusCode: 500,
+    message: "Resetting the demo failed. Please try again.",
   });
 });
 

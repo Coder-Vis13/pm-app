@@ -1,4 +1,4 @@
-import { Router, type Request } from "express";
+import { Router, type Request, type RequestHandler } from "express";
 import { AppError } from "../lib/errors";
 import { getUserId, isAnonymous } from "../utils/auth";
 import { resetDemoWorkspace, seedDemoWorkspace } from "../services/demoSeedService";
@@ -15,24 +15,22 @@ function requireDemoVisitor(req: Request): string {
   return getUserId(req);
 }
 
-router.post("/workspace", async (req, res, next) => {
-  try {
-    const userId = requireDemoVisitor(req);
-    const workspaceId = await getOwnedWorkspaceId(userId);
-    res.json(await seedDemoWorkspace(userId, workspaceId, new Date()));
-  } catch (err) {
-    next(err);
-  }
-});
+type DemoWorkspaceAction = typeof seedDemoWorkspace | typeof resetDemoWorkspace;
 
-router.post("/workspace/reset", async (req, res, next) => {
-  try {
-    const userId = requireDemoVisitor(req);
-    const workspaceId = await getOwnedWorkspaceId(userId);
-    res.json(await resetDemoWorkspace(userId, workspaceId, new Date()));
-  } catch (err) {
-    next(err);
-  }
-});
+/** Runs `action` on the requesting Demo Visitor's own Workspace and sends its result. */
+function demoWorkspaceHandler(action: DemoWorkspaceAction): RequestHandler {
+  return async (req, res, next) => {
+    try {
+      const userId = requireDemoVisitor(req);
+      const workspaceId = await getOwnedWorkspaceId(userId);
+      res.json(await action(userId, workspaceId, new Date()));
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+router.post("/workspace", demoWorkspaceHandler(seedDemoWorkspace));
+router.post("/workspace/reset", demoWorkspaceHandler(resetDemoWorkspace));
 
 export default router;
