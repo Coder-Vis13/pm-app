@@ -54,6 +54,24 @@ export async function seedDemoWorkspace(
   });
 }
 
+/**
+ * Reset demo (DM-16): purges the Workspace's data, then seeds Atlas again
+ * with fresh IDs. Takes the same per-Workspace lock as setup. If seeding
+ * fails, the data is already purged and a 500 is thrown; retrying is safe.
+ */
+export async function resetDemoWorkspace(
+  userId: string,
+  workspaceId: string,
+  now: Date
+): Promise<DemoWorkspaceSetup> {
+  return withWorkspaceLock(workspaceId, async () => {
+    await seedSteps.purgeWorkspaceData(workspaceId);
+    pendingPurges.delete(workspaceId);
+    const projectId = await seedOrPurge(userId, workspaceId, now);
+    return { workspaceId, projectId };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Per-Workspace lock
 
@@ -61,7 +79,7 @@ const workspaceLocks = new Map<string, Promise<unknown>>();
 
 /**
  * Runs `task` once every earlier task for the same Workspace has settled.
- * Setup and reset (ticket 06, in this module) both run under it.
+ * Setup and reset both run under it.
  *
  * Assumes a single backend instance: the lock lives in this process's memory,
  * so a second instance would not see it.

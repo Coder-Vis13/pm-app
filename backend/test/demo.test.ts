@@ -356,3 +356,111 @@ test("a signed-up user cannot set up a Demo Workspace", async (t) => {
 
   assert.deepEqual(await listProjects(api, registered, workspace.id), []);
 });
+
+// §5.3, DM-16: Reset demo purges the Demo Workspace and seeds it again.
+
+async function resetDemo(api: TestApi, demoVisitor: TestUser): Promise<DemoSetup> {
+  return json(await api.requestAs(demoVisitor, "/api/demo/workspace/reset", { method: "POST" }), 200);
+}
+
+test("reset restores Atlas after it was deleted and returns its new IDs", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const setup = await setUpDemo(api, demoVisitor);
+  await createProject(api, demoVisitor, "Own Project");
+  await json(await api.requestAs(demoVisitor, `/api/projects/${setup.projectId}`, { method: "DELETE" }), 204);
+
+  const reset = await resetDemo(api, demoVisitor);
+
+  assert.equal(reset.workspaceId, setup.workspaceId);
+  assert.notEqual(reset.projectId, setup.projectId);
+  assert.deepEqual(
+    (await listProjects(api, demoVisitor, setup.workspaceId)).map(
+      (project: { id: string; name: string }) => [project.id, project.name]
+    ),
+    [[reset.projectId, "Atlas Mobile Launch"]]
+  );
+  assert.equal((await listTasks(api, demoVisitor, reset.projectId!)).length, ATLAS_TASK_COUNT);
+  const sections = await json(
+    await api.requestAs(demoVisitor, `/api/projects/${reset.projectId}/sections`),
+    200
+  );
+  assert.equal(sections.length, 4);
+});
+
+test("reset reverts the Personas' Workspace Roles and the Workspace name", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId } = await setUpDemo(api, demoVisitor);
+  // No endpoint changes Workspace Roles yet, so change them directly.
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .update({ role: "viewer" })
+    .eq("workspace_id", workspaceId)
+    .in("user_id", [PRIYA, MATEO]);
+  assert.ifError(error);
+  await json(
+    await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}`, sendJson("PATCH", { name: "Renamed" })),
+    200
+  );
+
+  await resetDemo(api, demoVisitor);
+
+  const workspace = await json(await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}`), 200);
+  assert.equal(workspace.name, "Northstar Product Studio");
+  const { data: workspaceMembers, error: readError } = await adminClient()
+    .from("workspace_members")
+    .select("user_id, role")
+    .eq("workspace_id", workspaceId);
+  assert.ifError(readError);
+  assert.deepEqual(rolesByUser(workspaceMembers!), {
+    [demoVisitor.id]: "admin",
+    [PRIYA]: "admin",
+    [MATEO]: "editor",
+    [JORDAN]: "editor",
+    [LINA]: "editor",
+    [NOAH]: "viewer",
+  });
+});
+
+test("a signed-up user cannot reset their Workspace", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const registered = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(registered, "/api/workspaces"), 200);
+  const own = await createProject(api, registered, "Registered user's Project");
+
+  await json(await api.requestAs(registered, "/api/demo/workspace/reset", { method: "POST" }), 403);
+
+  assert.deepEqual(
+    (await listProjects(api, registered, workspace.id)).map((project: { id: string }) => project.id),
+    [own.projectId]
+  );
+});
+
+test("resetting after the visitor's Task edits leaves the audit hash chain as it was", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { projectId } = await setUpDemo(api, demoVisitor);
+  const [task] = await listTasks(api, demoVisitor, projectId!);
+  await json(
+    await api.requestAs(
+      demoVisitor,
+      `/api/tasks/${task.id}`,
+      sendJson("PATCH", { title: "Edited by the visitor", expectedUpdatedAt: task.updated_at })
+    ),
+    200
+  );
+  // Other test files seal rows in parallel, so compare the verdicts rather
+  // than assume the shared chain starts out valid.
+  const before = await json(await api.requestAs(demoVisitor, "/api/history/audit"), 200);
+
+  await resetDemo(api, demoVisitor);
+
+  const after = await json(await api.requestAs(demoVisitor, "/api/history/audit"), 200);
+  assert.equal(after.valid, before.valid, JSON.stringify(after));
+  assert.equal(after.brokenAt, before.brokenAt);
+});
