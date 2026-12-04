@@ -11,10 +11,12 @@ import { SectionPage } from "../../pages/SectionPage";
 
 interface SidebarLayoutProps {
   appName?: string;
+  /** Project selected on first render instead of Home; later changes are ignored. */
+  initialProjectId?: string;
 }
 
-export function SidebarLayout({ appName }: SidebarLayoutProps) {
-  const uiState = useSidebarState();
+export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps) {
+  const uiState = useSidebarState(initialProjectId);
   const data = useSidebarData({
     onProjectCreated: uiState.handleProjectCreated,
     onProjectDeleted: uiState.handleProjectDeleted,

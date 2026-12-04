@@ -4,11 +4,14 @@ import { toggleExpandedProject } from "./sidebar-utils";
 
 const defaultNav: NavTarget = { type: "home" };
 
-export function useSidebarState() {
+/** `initialProjectId`, if given, is selected and expanded on first render only. */
+export function useSidebarState(initialProjectId?: string) {
   const [isOpen, setIsOpen] = useState(true);
-  const [selected, setSelected] = useState<NavTarget>(defaultNav);
+  const [selected, setSelected] = useState<NavTarget>(() =>
+    initialProjectId ? { type: "project", projectId: initialProjectId } : defaultNav
+  );
   const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(
-    () => new Set()
+    () => new Set(initialProjectId ? [initialProjectId] : [])
   );
   const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);

@@ -1,9 +1,8 @@
 import axios, { AxiosError } from "axios";
+import { signOut, supabase } from "./supabase";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-const USER_ID = import.meta.env.VITE_USER_ID;
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
-const DEMO_USER_ID = "11111111-1111-1111-1111-111111111111";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -12,15 +11,26 @@ const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
+api.interceptors.request.use(async (config) => {
   if (DEMO_MODE) {
     config.headers["x-demo-mode"] = "true";
-    config.headers["X-User-Id"] = DEMO_USER_ID;
-  } else if (USER_ID) {
-    config.headers["X-User-Id"] = USER_ID;
+  }
+
+  // getSession() refreshes the access token first if it has expired.
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    config.headers.Authorization = `Bearer ${data.session.access_token}`;
   }
 
   return config;
+});
+
+// The backend rejected the session (expired, or the user no longer exists).
+api.interceptors.response.use(undefined, async (error) => {
+  if (error instanceof AxiosError && error.response?.status === 401) {
+    await signOut();
+  }
+  return Promise.reject(error);
 });
 
 export class ApiError extends Error {
@@ -39,8 +49,11 @@ function handleApiError(error: unknown): never {
   if (error instanceof AxiosError) {
     const status = error.response?.status ?? 500;
 
+    // The backend's errorHandler sends `{ error }`; a few routes send `{ message }`.
+    const data = error.response?.data as { message?: string; error?: string } | undefined;
     const message =
-      (error.response?.data as { message?: string } | undefined)?.message ??
+      data?.message ??
+      data?.error ??
       error.message ??
       "An unexpected error occurred";
 

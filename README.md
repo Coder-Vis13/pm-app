@@ -89,9 +89,12 @@ Create `frontend/.env` for normal mode:
 
 ```ini
 VITE_API_URL=http://localhost:3001
-VITE_USER_ID=<existing-app-user-uuid>
+VITE_SUPABASE_URL=<your-supabase-project-url>
+VITE_SUPABASE_ANON_KEY=<your-supabase-anon-or-publishable-key>
 VITE_DEMO_MODE=false
 ```
+
+The API accepts only a Supabase access token (`Authorization: Bearer`). Open `/` and choose **Try the demo** to sign in anonymously; this needs anonymous sign-ins enabled in the Supabase project.
 
 For demo mode, use:
 
