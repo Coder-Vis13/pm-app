@@ -457,7 +457,7 @@ test("a signed-up user cannot reset their Workspace", async (t) => {
   );
 });
 
-test("resetting after the visitor's Task edits leaves the audit hash chain as it was", async (t) => {
+test("resetting after the visitor's Task edits leaves the audit chain valid", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const demoVisitor = await createAnonymousUser();
@@ -471,13 +471,9 @@ test("resetting after the visitor's Task edits leaves the audit hash chain as it
     ),
     200
   );
-  // Other test files seal rows in parallel, so compare the verdicts rather
-  // than assume the shared chain starts out valid.
-  const before = await json(await api.requestAs(demoVisitor, "/api/history/audit"), 200);
 
   await resetDemo(api, demoVisitor);
 
-  const after = await json(await api.requestAs(demoVisitor, "/api/history/audit"), 200);
-  assert.equal(after.valid, before.valid, JSON.stringify(after));
-  assert.equal(after.brokenAt, before.brokenAt);
+  const chain = await json(await api.requestAs(demoVisitor, "/api/history/audit"), 200);
+  assert.equal(chain.valid, true, JSON.stringify(chain));
 });

@@ -131,3 +131,30 @@ test("Task writes are sealed when the caller doesn't pass the audit flag", async
   const ids = await historyIds(api, member, task.id);
   assert.equal((await sealsFor(ids)).length, 1);
 });
+
+test("simultaneous Task edits by signed-up Members keep the chain a single line", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const member = await createRegisteredUser();
+  const tasks = await Promise.all(
+    Array.from({ length: 8 }, (_, i) => createTask(api, member, `Simultaneous task ${i}`))
+  );
+
+  // Each edit seals a link; without coordination two seals can read the same
+  // chain tip and fork the chain.
+  await Promise.all(
+    tasks.map(async (task) =>
+      json(
+        await api.requestAs(
+          member,
+          `/api/tasks/${task.id}`,
+          sendJson("PATCH", { title: `${task.title}, edited`, expectedUpdatedAt: task.updated_at })
+        ),
+        200
+      )
+    )
+  );
+
+  const chain = await json(await api.requestAs(member, "/api/history/audit"), 200);
+  assert.equal(chain.valid, true, JSON.stringify(chain));
+});
