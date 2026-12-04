@@ -12,6 +12,7 @@ import {
   type ProjectOverviewRawData,
   type ProjectOverviewSecondaryData,
 } from "@/data/project-overview/mockData";
+import { getWorkspaces } from "@/api/workspace";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
@@ -94,6 +95,12 @@ export function ProjectOverviewPage({
     enabled: !!coreData,
   });
 
+  // Same key as Home and the sidebar, so this is served from cache.
+  const workspacesQuery = useQuery({
+    queryKey: queryKeys.workspaces(),
+    queryFn: getWorkspaces,
+  });
+
   const loading = corePending;
   const error = coreError ? getLoadErrorMessage(coreError) : null;
   const secondaryLoading = secondaryPending;
@@ -132,6 +139,7 @@ export function ProjectOverviewPage({
 
   const headerData = {
     ...data,
+    workspaceName: workspacesQuery.data?.[0]?.name ?? data.workspaceName,
     projectName: projectName ?? data.projectName,
     description: projectDescription ?? data.description,
   };
