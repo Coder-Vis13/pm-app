@@ -21,6 +21,8 @@ interface CreateTaskInput {
   dueDate?: string;
   parentTaskId?: string;
   status?: StatusType;
+  /** Seal the change into the audit log. Off for anonymous callers (spec §5.8). */
+  audit?: boolean;
 }
 
 interface UpdateTaskInput {
@@ -112,6 +114,7 @@ export async function createTask(input: CreateTaskInput) {
     startDate,
     dueDate,
     parentTaskId,
+    audit = true,
   } = input;
 
   await requireProjectAccess(userId, projectId, "editor");
@@ -157,7 +160,7 @@ export async function createTask(input: CreateTaskInput) {
 
   if (error) throw new AppError(error.message, 500);
 
-  await taskHistoryEntry(data.id);
+  if (audit) await taskHistoryEntry(data.id);
   return data;
 }
 export async function createSubtask(
@@ -169,7 +172,8 @@ export async function createSubtask(
     priority?: PriorityLevel;
     startDate?: string;
     dueDate?: string;
-  }
+  },
+  audit = true
 ) {
   const parent = await validateTaskAccess(
     userId,
@@ -199,6 +203,7 @@ export async function createSubtask(
     sectionId: parent.section_id,
     userId,
     parentTaskId,
+    audit,
   });
 
   if (parentAssignees?.length) {
@@ -485,7 +490,8 @@ export async function getTaskDetailBundle(taskId: string, userId: string) {
 export async function updateTask(
   taskId: string,
   userId: string,
-  updates: UpdateTaskInput
+  updates: UpdateTaskInput,
+  audit = true
 ) {
   const task = await validateTaskAccess(userId, taskId);
   await requireProjectAccess(userId, task.project_id!, "editor");
@@ -548,7 +554,7 @@ export async function updateTask(
     );
   }
 
-  await taskHistoryEntry(taskId);
+  if (audit) await taskHistoryEntry(taskId);
 
   return data;
 }
@@ -560,7 +566,8 @@ export async function updateTaskStatus(
   taskId: string,
   userId: string,
   status: StatusType,
-  expectedUpdatedAt: string
+  expectedUpdatedAt: string,
+  audit = true
 ) {
   const task = await validateTaskAccess(userId, taskId);
   await requireProjectAccess(userId, task.project_id!, "editor");
@@ -588,12 +595,14 @@ export async function updateTaskStatus(
     );
   }
 
-  try {
-  await taskHistoryEntry(taskId);
-} catch (error) {
-  console.error("STATUS UPDATE - history entry failed:", error);
-  throw error;
-}
+  if (audit) {
+    try {
+      await taskHistoryEntry(taskId);
+    } catch (error) {
+      console.error("STATUS UPDATE - history entry failed:", error);
+      throw error;
+    }
+  }
   return data;
 }
 
@@ -601,7 +610,8 @@ export async function updateTaskStatus(
 export async function deleteTask(
   taskId: string,
   userId: string,
-  expectedUpdatedAt: string
+  expectedUpdatedAt: string,
+  audit = true
 ) {
   const task = await validateTaskAccess(userId, taskId);
 
@@ -641,6 +651,8 @@ export async function deleteTask(
       409
     );
   }
+
+  if (!audit) return;
 
   try {
     await taskHistoryEntry(taskId);

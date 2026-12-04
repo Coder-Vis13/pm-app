@@ -1,5 +1,5 @@
 import { raw, Router } from "express";
-import { getUserId } from "../utils/auth";
+import { getUserId, isAnonymous } from "../utils/auth";
 import {
   createTask,
   createSubtask,
@@ -124,6 +124,7 @@ router.post("/project/:projectId", async (req, res, next) => {
       startDate: req.body.startDate,
       dueDate: req.body.dueDate,
       parentTaskId: req.body.parentTaskId,
+      audit: !isAnonymous(req),
     });
 
     res.status(201).json(task);
@@ -238,7 +239,8 @@ router.post("/:taskId/subtasks", async (req, res, next) => {
         priority: req.body.priority,
         startDate: req.body.startDate,
         dueDate: req.body.dueDate,
-      }
+      },
+      !isAnonymous(req)
     );
 
     res.status(201).json(subtask);
@@ -325,7 +327,7 @@ router.patch("/:taskId", async (req, res, next) => {
       sectionId: req.body.sectionId,
       delayCauseId: req.body.delayCauseId,
       expectedUpdatedAt: req.body.expectedUpdatedAt,
-    });
+    }, !isAnonymous(req));
     res.json(task);
   } catch (err) {
     next(err);
@@ -339,7 +341,7 @@ router.delete("/:taskId", async (req, res, next) => {
       deleteDemoTask(req.params.taskId, userId, req.body.expectedUpdatedAt);
       return res.status(204).send();
     }
-    await deleteTask(req.params.taskId, userId, req.body.expectedUpdatedAt);
+    await deleteTask(req.params.taskId, userId, req.body.expectedUpdatedAt, !isAnonymous(req));
     res.status(204).send();
   } catch (err) {
     next(err);
@@ -358,7 +360,13 @@ router.patch("/:taskId/status", async (req, res, next) => {
         req.body.expectedUpdatedAt
       ));
     }
-    const task = await updateTaskStatus(req.params.taskId, userId, status, req.body.expectedUpdatedAt);
+    const task = await updateTaskStatus(
+      req.params.taskId,
+      userId,
+      status,
+      req.body.expectedUpdatedAt,
+      !isAnonymous(req)
+    );
     res.json(task);
   } catch (err) {
     next(err);

@@ -7,8 +7,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An anonymous visitor creates, edits, changes Status of, and deletes Tasks → audit row count unchanged; Task History rows are still written
-- [ ] A non-anonymous user's Task edit adds exactly one audit row, and `GET /api/history/audit` reports the chain as valid
-- [ ] Existing callers that don't pass the flag keep sealing (default on)
+- [x] An anonymous visitor creates, edits, changes Status of, and deletes Tasks → audit row count unchanged; Task History rows are still written
+- [x] A non-anonymous user's Task edit adds exactly one audit row, and `GET /api/history/audit` reports the chain as valid
+- [x] Existing callers that don't pass the flag keep sealing (default on)
