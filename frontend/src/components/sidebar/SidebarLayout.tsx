@@ -8,6 +8,7 @@ import { HomePage } from "../../pages/HomePage";
 import { MyTasksPage } from "../../pages/MyTasksPage";
 import { ProjectPage } from "../../pages/ProjectPage";
 import { SectionPage } from "../../pages/SectionPage";
+import { DemoBanner } from "../demo/DemoBanner";
 
 interface SidebarLayoutProps {
   appName?: string;
@@ -53,6 +54,15 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   const openDialog = (next: NonNullable<typeof dialog>) => {
     clearMutationError();
     setDialog(next);
+  };
+
+  const openResetProject = (projectId: string | null) => {
+    if (!projectId) {
+      selectNav({ type: "home" });
+      return;
+    }
+    expandProject(projectId);
+    selectNav({ type: "project", projectId });
   };
 
   const handleCancelDialog = () => {
@@ -228,37 +238,41 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
-      <Sidebar
-        state={{
-          ...uiState,
-          setDialog: openDialog,
-        }}
-        projects={projects}
-        isLoading={isLoading}
-        loadError={loadError}
-        onRetryLoad={() => void loadSidebarData()}
-        appName={appName}
-      />
+    <div className="flex h-screen flex-col overflow-hidden bg-white">
+      <DemoBanner onReset={openResetProject} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {!isOpen && (
-          <div className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-3">
-            <button
-              type="button"
-              aria-label="Open sidebar"
-              onClick={toggleSidebar}
-              className={cn(
-                "flex size-8 items-center justify-center rounded-md text-neutral-500",
-                "transition-colors hover:bg-neutral-100 hover:text-neutral-800"
-              )}
-            >
-              <PanelLeft className="size-4" strokeWidth={1.75} />
-            </button>
-          </div>
-        )}
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          state={{
+            ...uiState,
+            setDialog: openDialog,
+          }}
+          projects={projects}
+          isLoading={isLoading}
+          loadError={loadError}
+          onRetryLoad={() => void loadSidebarData()}
+          appName={appName}
+        />
 
-        <main className="min-h-0 flex-1 overflow-auto">{renderMainContent()}</main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {!isOpen && (
+            <div className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-3">
+              <button
+                type="button"
+                aria-label="Open sidebar"
+                onClick={toggleSidebar}
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-md text-neutral-500",
+                  "transition-colors hover:bg-neutral-100 hover:text-neutral-800"
+                )}
+              >
+                <PanelLeft className="size-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+
+          <main className="min-h-0 flex-1 overflow-auto">{renderMainContent()}</main>
+        </div>
       </div>
 
       {renderDialog()}

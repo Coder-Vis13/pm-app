@@ -10,4 +10,8 @@ export interface DemoWorkspaceSetup {
 const setUpDemoWorkspace = (): Promise<DemoWorkspaceSetup> =>
   post("/api/demo/workspace");
 
-export { setUpDemoWorkspace };
+/** Reset demo: restores the original sample data under new IDs. */
+const resetDemoWorkspace = (): Promise<DemoWorkspaceSetup> =>
+  post("/api/demo/workspace/reset");
+
+export { resetDemoWorkspace, setUpDemoWorkspace };
