@@ -129,7 +129,8 @@ test("every seeded Subtask sits in its parent Task's Section", async (t) => {
   const subtasks = tasks.filter((task) => task.parent_task_id !== null);
   assert.ok(subtasks.length > 0);
   for (const subtask of subtasks) {
-    const parent = taskById.get(subtask.parent_task_id!)!;
+    const parent = taskById.get(subtask.parent_task_id!);
+    assert.ok(parent, `parent Task ${subtask.parent_task_id} of ${subtask.title} is missing`);
     assert.equal(subtask.section_id, parent.section_id, `Section of ${subtask.title}`);
   }
 });
