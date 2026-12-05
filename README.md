@@ -5,9 +5,6 @@
 <!-- TODO: replace with the deployed frontend URL. -->
 **[Try the demo](https://TODO-deployed-frontend-url/)**: one click, no sign-up.
 
-<!-- TODO: record the 60-second demo GIF (Try the demo -> Atlas overview and Insights -> edit a Task -> Reset demo) and save it as docs/assets/demo.gif. -->
-![Try the demo in 60 seconds](docs/assets/demo.gif)
-
 **---**
 
 ## Contents
