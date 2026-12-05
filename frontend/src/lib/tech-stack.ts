@@ -1,4 +1,4 @@
-import { BRAND_GLYPHS, TANSTACK_VIEWBOX, type BrandGlyph } from "./brand-glyphs.ts";
+import { BRAND_GLYPHS, type BrandGlyph } from "./brand-glyphs.ts";
 
 /**
  * The "Built with" strip on the landing page (ticket 16), in display order.
@@ -18,8 +18,7 @@ const item = (id: BrandGlyph, name: string, color: string): TechStackItem => ({
   id,
   name,
   color,
-  path: BRAND_GLYPHS[id],
-  viewBox: id === "tanstack" ? TANSTACK_VIEWBOX : "0 0 24 24",
+  ...BRAND_GLYPHS[id],
 });
 
 export const TECH_STACK: readonly TechStackItem[] = [

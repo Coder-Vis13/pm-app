@@ -19,7 +19,8 @@ interface Panel {
   body: ReactNode;
 }
 
-const { task, waiting, handoff, focus } = ATLAS;
+const { task, waiting, handoff } = ATLAS;
+const { focus } = ATLAS_SHOWCASE;
 
 const PANELS: Panel[] = [
   {
@@ -34,8 +35,7 @@ const PANELS: Panel[] = [
     body: (
       <>
         &lsquo;{task.title}&rsquo; has been Blocked in{" "}
-        {waiting.idlePeriods === 1 ? "one idle period" : `${waiting.idlePeriods} idle periods`} that
-        hasn&rsquo;t ended
+        {ATLAS_SHOWCASE.waiting.idlePeriods} that hasn&rsquo;t ended
         {waiting.moreIdleThanRestOfProject
           ? ", with more Idle Time than every other Task in the Project combined."
           : "."}
@@ -53,7 +53,7 @@ const PANELS: Panel[] = [
     unit: "Working Hours with no Assignee",
     body: (
       <>
-        The same Task again: {handoff.from} came off it, and {handoff.to} picked it up{" "}
+        The same Task again: {handoff.from} came off it, and {handoff.to} was assigned{" "}
         {ATLAS_SHOWCASE.handoff.workingDays} working days later.{" "}
         {handoff.handoffs === 1 ? "One Handoff" : `${handoff.handoffs} Handoffs`}, with an
         Unassigned Gap in between.
@@ -67,12 +67,12 @@ const PANELS: Panel[] = [
     tile: "bg-sky-300/15 text-sky-200 ring-sky-200/25",
     figure: "text-sky-200",
     glow: "var(--color-sky-400)",
-    number: String(focus.inProgress),
-    unit: "In Progress Tasks at once",
+    number: focus.figure,
+    unit: focus.unit,
     body: (
       <>
-        Plus {focus.tasksStarted} Tasks Started: unusually many for one Member of this Project. In
-        the demo, that Member is you.
+        Unusually many for one Member of this Project, who also has {focus.aside}. In the demo,
+        that Member is you.
       </>
     ),
   },
@@ -87,7 +87,7 @@ export function InsightsBand() {
   return (
     <section
       aria-labelledby="insights-heading"
-      className="landing-band landing-grain relative isolate overflow-hidden bg-brand-900 py-20 text-white sm:py-24"
+      className="landing-band landing-grain relative isolate overflow-hidden bg-brand-900 py-14 text-white sm:py-16"
     >
       <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
 
@@ -96,7 +96,7 @@ export function InsightsBand() {
           <p className="text-sm font-semibold tracking-wide text-rose-200 uppercase">Insights</p>
           <h2
             id="insights-heading"
-            className="mt-4 text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-5xl md:text-6xl"
+            className="mt-4 text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-5xl"
           >
             Your Task History, read for you.
           </h2>
@@ -107,7 +107,7 @@ export function InsightsBand() {
           </p>
         </div>
 
-        <ul className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+        <ul className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
           {PANELS.map((panel, i) => (
             <li key={panel.id} data-reveal style={revealDelay(i * 110)}>
               <InsightPanel panel={panel} />
@@ -115,7 +115,7 @@ export function InsightsBand() {
           ))}
         </ul>
 
-        <p data-reveal className="mt-8 max-w-3xl text-sm leading-relaxed text-white/70">
+        <p data-reveal className="mt-6 max-w-3xl text-sm leading-relaxed text-white/80">
           Hours are Working Hours: Monday to Friday, 09:00 to 17:00 UTC. Idle Time keeps counting
           while the Task stays Blocked, so the demo may show more.
         </p>
@@ -137,10 +137,10 @@ function InsightPanel({ panel }: { panel: Panel }) {
         </span>
         <h3 className="text-base font-semibold">{panel.name}</h3>
       </div>
-      <p className="mt-8 flex flex-col gap-2">
+      <p className="mt-6 flex flex-col gap-2">
         <span
           className={cn(
-            "text-6xl leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-7xl",
+            "text-6xl leading-none font-semibold tracking-[-0.04em] tabular-nums",
             panel.figure,
           )}
         >
@@ -148,7 +148,7 @@ function InsightPanel({ panel }: { panel: Panel }) {
         </span>
         <span className="text-[15px] font-medium text-white/90">{panel.unit}</span>
       </p>
-      <p className="mt-5 text-[15px] leading-relaxed text-pretty text-white/80">{panel.body}</p>
+      <p className="mt-5 text-[15px] leading-relaxed text-pretty text-white/85">{panel.body}</p>
     </div>
   );
 }

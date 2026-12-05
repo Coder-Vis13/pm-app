@@ -20,6 +20,6 @@ test("the footer links to GitHub, LinkedIn and email, in that order", () => {
 
 test("every brand icon the landing page links with has an inline glyph", () => {
   for (const icon of ["github", "linkedin"] as const) {
-    assert.match(BRAND_GLYPHS[icon], /^M/, `${icon} path starts with a moveto`);
+    assert.match(BRAND_GLYPHS[icon].path, /^M/, `${icon} path starts with a moveto`);
   }
 });

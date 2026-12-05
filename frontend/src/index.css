@@ -130,11 +130,13 @@
   );
 }
 
+/* Every stop is dark enough that white/80 text keeps 4.5:1 where they all
+   overlap (the lightest the band gets), even under bright grain. */
 .landing-band-aurora {
   background:
-    radial-gradient(50% 60% at 0% 0%, oklch(0.45 0.15 11 / 0.9), transparent 70%),
-    radial-gradient(40% 55% at 100% 20%, oklch(0.5 0.17 0 / 0.55), transparent 70%),
-    radial-gradient(45% 50% at 60% 110%, oklch(0.55 0.13 40 / 0.4), transparent 70%);
+    radial-gradient(50% 60% at 0% 0%, oklch(0.38 0.13 11 / 0.9), transparent 70%),
+    radial-gradient(40% 55% at 100% 20%, oklch(0.42 0.15 0 / 0.55), transparent 70%),
+    radial-gradient(45% 50% at 60% 110%, oklch(0.46 0.12 40 / 0.4), transparent 70%);
 }
 
 /* Insight panels glow in their own accent on hover; the glow is a layer
@@ -152,7 +154,7 @@
   isolation: isolate;
 }
 .landing-glow-card:hover::before {
-  opacity: 0.28;
+  opacity: 0.18;
 }
 
 .landing-features {

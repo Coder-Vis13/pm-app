@@ -137,7 +137,7 @@ export function LandingPage() {
         <section
           className={cn(
             CONTAINER,
-            "grid items-center gap-12 pt-8 pb-20 sm:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-24",
+            "grid items-center gap-12 pt-8 pb-16 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-20",
           )}
         >
           <div className="flex flex-col items-start">
@@ -155,8 +155,9 @@ export function LandingPage() {
             >
               <strong className="font-semibold text-neutral-950">Flowsight</strong> plans
               Projects, Sections, Tasks and Dependencies like the tools you know. Then it reads
-              every Task&rsquo;s history to show where the time went: work sitting Idle, Tasks
-              left without an Assignee, and Members spread across unusually many Tasks.
+              Task History to show where the time went: work sitting Idle, Tasks left without an
+              Assignee, and Members whose Focus is spread across unusually many In Progress Tasks
+              or Tasks Started.
             </p>
 
             <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={delay(200)}>
@@ -175,7 +176,7 @@ export function LandingPage() {
                   >
                     {isWorking && <Loader2 className="animate-spin" aria-hidden />}
                     {isWorking
-                      ? "Setting up your demo workspace…"
+                      ? "Setting up your Demo Workspace…"
                       : status === "error"
                         ? "Retry"
                         : "Try the demo — no sign-up"}
@@ -216,33 +217,40 @@ export function LandingPage() {
 
         <InsightsBand />
 
-        {/* What it does, then real screens from the demo. */}
-        <section aria-labelledby="features-heading" className="landing-features relative isolate pt-20 sm:pt-24">
+        {/* What it does: the intro beside a real screen from the demo, then the four features. */}
+        <section aria-labelledby="features-heading" className="landing-features relative isolate pt-16 sm:pt-20">
           <div className={CONTAINER}>
-            <SectionIntro
-              id="features-heading"
-              eyebrow="What it does"
-              title="Plan the work. Then see how it actually flows."
-            >
-              Everything below runs on a Project with weeks of real Task History behind it.
-            </SectionIntro>
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-12">
+              <SectionIntro
+                id="features-heading"
+                eyebrow="What it does"
+                title="Plan the work. Then see how it actually flows."
+                className="lg:mx-0 lg:text-left"
+              >
+                Everything here runs on a Project with weeks of real Task History behind it.
+              </SectionIntro>
 
-            <ul className="mt-12 grid gap-4 sm:grid-cols-2">
+              <div role="group" aria-label="Product screenshots" data-reveal>
+                <ProductShowcase />
+              </div>
+            </div>
+
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(({ id, title, description }, i) => {
                 const Icon = FEATURE_ICONS[id];
                 return (
-                  <li key={title} data-reveal style={revealDelay((i % 2) * 90)}>
-                    <div className="landing-card relative h-full rounded-3xl border border-neutral-200/70 bg-white/80 p-6 backdrop-blur-md sm:p-7">
+                  <li key={title} data-reveal style={revealDelay(i * 80)}>
+                    <div className="landing-card relative h-full rounded-3xl border border-neutral-200/70 bg-white/80 p-5 backdrop-blur-md">
                       <span
                         className={cn(
-                          "grid size-11 place-items-center rounded-xl bg-linear-to-br text-white shadow-[0_8px_18px_-8px_rgb(var(--brand-shadow)/0.45)]",
+                          "grid size-10 place-items-center rounded-xl bg-linear-to-br text-white shadow-[0_8px_18px_-8px_rgb(var(--brand-shadow)/0.45)]",
                           FEATURE_TILES[id],
                         )}
                       >
                         <Icon className="size-5" strokeWidth={2} aria-hidden />
                       </span>
-                      <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>
-                      <p className="mt-2 text-[15px] leading-relaxed text-pretty text-neutral-700">
+                      <h3 className="mt-4 text-base font-semibold tracking-tight">{title}</h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-pretty text-neutral-700">
                         {description}
                       </p>
                     </div>
@@ -251,16 +259,10 @@ export function LandingPage() {
               })}
             </ul>
           </div>
-
-          <div role="group" aria-label="Product screenshots" className="px-4 pt-14 sm:px-8 sm:pt-16">
-            <div data-reveal>
-              <ProductShowcase />
-            </div>
-          </div>
         </section>
 
         {/* Built with */}
-        <section aria-labelledby="stack-heading" className={cn(CONTAINER, "pt-20 sm:pt-24")}>
+        <section aria-labelledby="stack-heading" className={cn(CONTAINER, "pt-14 sm:pt-16")}>
           <h2
             id="stack-heading"
             data-reveal
@@ -268,13 +270,13 @@ export function LandingPage() {
           >
             Built with
           </h2>
-          <div className="mt-8">
+          <div className="mt-6">
             <TechStackStrip />
           </div>
         </section>
       </main>
 
-      <footer className="landing-footer relative isolate mt-16 overflow-hidden pt-14 pb-14 sm:mt-20">
+      <footer className="landing-footer relative isolate mt-10 overflow-hidden py-10 sm:mt-12">
         <div data-reveal className={cn(CONTAINER, "flex flex-col items-center gap-6 text-center")}>
           <p className="max-w-2xl text-xl leading-relaxed font-medium text-balance text-neutral-900">
             Built by Vismaya Gowda — open to opportunities, and I&rsquo;d love to hear from you.
@@ -309,8 +311,8 @@ export function LandingPage() {
 
 function BrandIcon({ icon, className }: { icon: BrandGlyph; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={cn("shrink-0", className)}>
-      <path d={BRAND_GLYPHS[icon]} fill="currentColor" />
+    <svg viewBox={BRAND_GLYPHS[icon].viewBox} aria-hidden className={cn("shrink-0", className)}>
+      <path d={BRAND_GLYPHS[icon].path} fill="currentColor" />
     </svg>
   );
 }
