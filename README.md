@@ -2,10 +2,9 @@
 
 **A project-management workspace for organising tasks, dependencies, and team workflow signals in one place.**
 
-<!-- TODO: replace with the deployed frontend URL. -->
-**[Try the demo](https://TODO-deployed-frontend-url/)**: one click, no sign-up.
+**Live app: [pm-app-web-o852.onrender.com](https://pm-app-web-o852.onrender.com/)**. Choose **Try the demo** for your own private workspace with sample data. One click, no sign-up.
 
-**---**
+---
 
 ## Contents
 
@@ -17,7 +16,7 @@
 - [Architecture](#architecture)
 - [Developing locally](#developing-locally)
 
-**---**
+---
 
 ## What is PM App?
 
@@ -39,7 +38,14 @@ The application keeps the frontend separate from the database: React communicate
 
 ## Try the demo
 
-Open `/` and choose **Try the demo**. You become a Demo Visitor without signing up, and the backend seeds your own Demo Workspace in the database with the *Atlas Mobile Launch* project: task statuses, assignees, dependencies, history records, and data designed to produce Waiting, Handoff, and Focus Insights. The demo runs on the same routes and services as the rest of the app.
+Open the live app (linked at the top) and choose **Try the demo**. You become a Demo Visitor without signing up, and the backend seeds your own Demo Workspace in the database with the *Atlas Mobile Launch* project: task statuses, assignees, dependencies, history records, and data designed to produce Waiting, Handoff, and Focus Insights. The demo runs on the same routes and services as the rest of the app.
+
+A two-minute tour:
+
+1. **Project overview:** project health, progress by status and section, and the Insights panel.
+2. **Engineering section:** the task table, with priorities, due dates, assignees and dependency counts.
+3. **A task:** open *Implement mobile onboarding* to see its subtasks, dependencies and activity history.
+4. **Change something:** edit a task, then use **Reset demo** in the banner to restore the sample data.
 
 Your changes are private to you. **Reset demo** in the banner restores the sample data, and a Demo Workspace is deleted, with everything in it, about a week after it was created.
 
@@ -56,6 +62,8 @@ Your changes are private to you. **Reset demo** in the banner restores the sampl
 PM App uses React 19 and TypeScript with Vite, Tailwind CSS, shadcn/ui components, TanStack React Query, TanStack React Table, and Axios on the frontend.
 
 The backend uses Node.js, Express, and TypeScript. Supabase PostgreSQL stores users, workspaces, projects, sections, tasks, assignments, history, dependencies, and persisted project insights. The backend uses the Supabase service-role client; the browser uses Supabase only to sign in and reads all data through the API.
+
+The live app runs on Render (the frontend as a static site, the API as a Node web service) with Supabase for Postgres and auth.
 
 Insights come from a backend pipeline with separate data-loading, feature-extraction, outlier-detection, and Narrative-generation services. Waiting, Handoff, and Focus Insights are derived from Task History. IQR-based upper-fence detection is used for smaller samples, while an in-memory Isolation Forest is used for larger samples. Dependency relationships are handled as a separate blocking-relationship feature and are not used as outlier-detection inputs.
 
