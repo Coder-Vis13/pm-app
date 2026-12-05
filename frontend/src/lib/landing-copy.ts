@@ -49,10 +49,13 @@ export interface ExplainerInsight {
 export const HERO_EXPLAINER: {
   before: string;
   after: string;
+  /** The placeholder Task's slots, labelled by what goes in them. */
+  task: { title: string; assignee: string };
   insights: readonly ExplainerInsight[];
 } = {
   before: "A status board shows",
   after: "Flowsight shows why",
+  task: { title: "Task name", assignee: "Assignee" },
   insights: [
     { type: "waiting", line: "How long it's sat idle: in total, right now, and how many times." },
     { type: "handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },

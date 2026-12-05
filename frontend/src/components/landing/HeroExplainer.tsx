@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarClock, Hourglass, Shuffle, Sparkles, UserRoundX, type LucideIcon } from "lucide-react";
+import { CalendarClock, Hourglass, Shuffle, Sparkles, UserRound, UserRoundX, type LucideIcon } from "lucide-react";
 
 import { StatusBadge } from "@/components/task/ToneBadges";
 import { INSIGHT_TYPE_LABELS, type InsightType } from "@/data/project-overview/formatters";
@@ -79,22 +79,25 @@ function Panel({ caption, icon, children }: { caption: string; icon?: ReactNode;
   );
 }
 
-/** "A Task", not a specific one: grey bars for its title and Assignee. */
+/** "A Task", not a specific one: its slots say what goes in them. */
 function PlaceholderTask() {
+  const { title, assignee } = HERO_EXPLAINER.task;
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
       <span className="sr-only">A Task that is Blocked and Overdue.</span>
       <div aria-hidden>
-        <div className="h-3 w-3/4 rounded-full bg-neutral-200" />
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <p className="text-[15px] font-medium text-neutral-500">{title}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusBadge status="blocked" dot />
           <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700">
             <CalendarClock className="size-3.5" aria-hidden />
             Overdue
           </span>
           <span className="ml-auto flex items-center gap-1.5">
-            <span className="size-5 rounded-full bg-neutral-200" />
-            <span className="h-2.5 w-14 rounded-full bg-neutral-200" />
+            <span className="grid size-5 place-items-center rounded-full bg-neutral-100 text-neutral-500 ring-1 ring-neutral-200">
+              <UserRound className="size-3" strokeWidth={2} />
+            </span>
+            <span className="text-xs font-medium text-neutral-500">{assignee}</span>
           </span>
         </div>
       </div>

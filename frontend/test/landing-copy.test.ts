@@ -43,6 +43,10 @@ test("the hero explainer captions a placeholder Task, then Flowsight's view", ()
   assert.equal(HERO_EXPLAINER.after, "Flowsight shows why");
 });
 
+test("the placeholder Task labels its own slots instead of naming a real Task", () => {
+  assert.deepEqual(HERO_EXPLAINER.task, { title: "Task name", assignee: "Assignee" });
+});
+
 test("the hero explainer's three Insight lines, word for word", () => {
   assert.deepEqual(HERO_EXPLAINER.insights, [
     { type: "waiting", line: "How long it's sat idle: in total, right now, and how many times." },
@@ -55,6 +59,8 @@ test("the hero explainer has no figures, real names or jargon", () => {
   const text = [
     HERO_EXPLAINER.before,
     HERO_EXPLAINER.after,
+    HERO_EXPLAINER.task.title,
+    HERO_EXPLAINER.task.assignee,
     ...HERO_EXPLAINER.insights.map((insight) => insight.line),
   ].join(" ");
   assert.doesNotMatch(text, /\d/);
