@@ -5,68 +5,99 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Brand and greys (ticket 17). Burgundy is an accent, not a wash: surfaces
+ * stay white, and the greys carry only a barely perceptible warm tint at
+ * the brand hue (11deg), so they still read as grey.
+ */
+@theme {
+  --color-brand-50: oklch(0.97 0.015 11);
+  --color-brand-100: oklch(0.94 0.03 11);
+  --color-brand-200: oklch(0.88 0.055 11);
+  --color-brand-300: oklch(0.79 0.09 11);
+  --color-brand-400: oklch(0.67 0.13 11);
+  --color-brand-500: oklch(0.55 0.15 11);
+  --color-brand-600: oklch(0.41 0.12 11); /* #7E273A */
+  --color-brand-700: oklch(0.36 0.11 11); /* #6A1D2E */
+  --color-brand-800: oklch(0.29 0.085 11);
+  --color-brand-900: oklch(0.23 0.06 11);
+
+  --color-neutral-50: oklch(0.985 0.002 11);
+  --color-neutral-100: oklch(0.97 0.003 11);
+  --color-neutral-200: oklch(0.922 0.004 11);
+  --color-neutral-300: oklch(0.87 0.005 11);
+  --color-neutral-400: oklch(0.708 0.006 11);
+  --color-neutral-500: oklch(0.556 0.006 11);
+  --color-neutral-600: oklch(0.439 0.006 11);
+  --color-neutral-700: oklch(0.371 0.006 11);
+  --color-neutral-800: oklch(0.269 0.006 11);
+  --color-neutral-900: oklch(0.205 0.006 11);
+  --color-neutral-950: oklch(0.145 0.005 11);
+
+  /* Motion: short and small. All of it is switched off for reduced motion. */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-view-in: view-in 200ms var(--ease-soft) both;
+  --animate-bar-grow: bar-grow 250ms var(--ease-soft) both;
+
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 :root {
-
-
   --background: oklch(1 0 0);
-
-  --foreground: oklch(0.145 0 0);
-
+  --foreground: var(--color-neutral-950);
   --card: oklch(1 0 0);
-
-  --card-foreground: oklch(0.145 0 0);
-
+  --card-foreground: var(--color-neutral-950);
   --popover: oklch(1 0 0);
-
-  --popover-foreground: oklch(0.145 0 0);
-
-  --primary: oklch(0.205 0 0);
-
-  --primary-foreground: oklch(0.985 0 0);
-
-  --secondary: oklch(0.97 0 0);
-
-  --secondary-foreground: oklch(0.205 0 0);
-
-  --muted: oklch(0.97 0 0);
-
-  --muted-foreground: oklch(0.556 0 0);
-
-  --accent-foreground: oklch(0.205 0 0);
-
+  --popover-foreground: var(--color-neutral-950);
+  --primary: var(--color-brand-600);
+  --primary-hover: var(--color-brand-700);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: var(--color-neutral-100);
+  --secondary-foreground: var(--color-neutral-900);
+  --muted: var(--color-neutral-100);
+  --muted-foreground: var(--color-neutral-500);
+  --accent: var(--color-brand-50);
+  --accent-foreground: var(--color-brand-700);
   --destructive: oklch(0.577 0.245 27.325);
-
-  --input: oklch(0.922 0 0);
-
-  --ring: oklch(0.708 0 0);
-
-  --chart-1: oklch(0.87 0 0);
-
-  --chart-2: oklch(0.556 0 0);
-
-  --chart-3: oklch(0.439 0 0);
-
-  --chart-4: oklch(0.371 0 0);
-
-  --chart-5: oklch(0.269 0 0);
-
+  --border: var(--color-neutral-200);
+  --input: var(--color-neutral-200);
+  --ring: var(--color-brand-600);
+  --chart-1: var(--color-brand-300);
+  --chart-2: var(--color-brand-400);
+  --chart-3: var(--color-brand-500);
+  --chart-4: var(--color-brand-600);
+  --chart-5: var(--color-brand-700);
   --radius: 0.625rem;
-
-  --sidebar: oklch(0.985 0 0);
-
-  --sidebar-foreground: oklch(0.145 0 0);
-
-  --sidebar-primary: oklch(0.205 0 0);
-
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-
-  --sidebar-accent: oklch(0.97 0 0);
-
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-
-  --sidebar-border: oklch(0.922 0 0);
-
-  --sidebar-ring: oklch(0.708 0 0)
+  --sidebar: var(--color-neutral-50);
+  --sidebar-foreground: var(--color-neutral-950);
+  --sidebar-primary: var(--color-brand-600);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: var(--color-brand-50);
+  --sidebar-accent-foreground: var(--color-brand-600);
+  --sidebar-border: var(--color-neutral-200);
+  --sidebar-ring: var(--color-brand-600);
 }
 
 
@@ -107,6 +138,7 @@ body {
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
