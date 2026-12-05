@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   ArrowRight,
@@ -14,10 +14,10 @@ import {
 
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
+import { HeroExplainer } from "@/components/landing/HeroExplainer";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { SectionIntro } from "@/components/landing/SectionIntro";
 import { CONTAINER, FOCUS_RING_ON_DARK } from "@/components/landing/styles";
-import { TaskLens } from "@/components/landing/TaskLens";
 import { TechStackStrip } from "@/components/landing/TechStackStrip";
 import { useReveal } from "@/components/landing/useReveal";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import { BRAND_GLYPHS, type BrandGlyph } from "@/lib/brand-glyphs";
 import { CONTACT_LINKS } from "@/lib/contact-links";
 import { startDemo } from "@/lib/demo";
 import { FEATURES, type Feature } from "@/lib/landing-copy";
-import { revealDelay } from "@/lib/reveal";
+import { enterDelay, revealDelay } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const SOURCE_REPO_URL = "https://github.com/Coder-Vis13/pm-app";
@@ -37,9 +37,6 @@ const FEATURE_ICONS: Record<Feature["id"], LucideIcon> = {
   insights: Radar,
   history: History,
 };
-
-/** Stagger for the hero's entrance. */
-const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 /**
  * `settingUp`: signing in and setting up the Demo Workspace.
@@ -120,8 +117,6 @@ export function LandingPage() {
       <main>
         {/* The burgundy hero: the pitch, and what Flowsight shows that a status board doesn't. */}
         <div className="landing-burgundy landing-grain relative isolate overflow-hidden text-white">
-          <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
-
           <section
             aria-label="Flowsight"
             className={cn(
@@ -132,7 +127,7 @@ export function LandingPage() {
             <div className="flex flex-col items-start">
               <h1
                 className="landing-enter text-[2.9rem] leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:text-7xl lg:text-[5.25rem]"
-                style={delay(0)}
+                style={enterDelay(0)}
               >
                 Not just what&rsquo;s late.{" "}
                 <span className="landing-headline-accent block pb-1">Why it&rsquo;s late.</span>
@@ -140,14 +135,14 @@ export function LandingPage() {
 
               <p
                 className="landing-enter mt-7 max-w-[32rem] text-lg leading-relaxed text-pretty text-white/85 sm:text-xl"
-                style={delay(100)}
+                style={enterDelay(100)}
               >
                 <strong className="font-semibold text-white">Flowsight</strong> plans Projects
                 and Tasks like the tools you know, then reads Task History to show where the time
                 went.
               </p>
 
-              <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={delay(200)}>
+              <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={enterDelay(200)}>
                 <div className="flex flex-wrap items-center gap-3">
                   {showContinue ? (
                     <Button size="lg" className={primaryClass} onClick={() => navigate(APP_PATH)}>
@@ -197,13 +192,13 @@ export function LandingPage() {
               </div>
             </div>
 
-            <div className="landing-settle w-full" style={delay(320)}>
-              <TaskLens />
+            <div className="landing-settle w-full" style={enterDelay(320)}>
+              <HeroExplainer />
             </div>
           </section>
         </div>
 
-        {/* What it does: the intro beside a real screen from the demo, then the four features. */}
+        {/* What it does: a centred intro, real screens from the demo below it, then the four features. */}
         <section aria-labelledby="features-heading" className="landing-features relative isolate pt-20 sm:pt-24">
           <div className={CONTAINER}>
             <SectionIntro
@@ -255,9 +250,8 @@ export function LandingPage() {
       </main>
 
       <footer className="landing-burgundy landing-grain relative isolate overflow-hidden py-12 text-white">
-        <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
         <div data-reveal className={cn(CONTAINER, "flex flex-col items-center gap-6 text-center")}>
-          <p className="max-w-2xl text-xl leading-relaxed font-medium text-balance">
+          <p className="text-xl leading-relaxed font-medium">
             Built by Vismaya Gowda
           </p>
           <ul className="flex items-center gap-2.5">

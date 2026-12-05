@@ -1,6 +1,14 @@
 import type { CSSProperties } from "react";
 
 /**
+ * Staggers a `.landing-enter` or `.landing-settle` entrance: index.css delays
+ * its animation by `--delay`. Pass the result as the element's `style`.
+ */
+export function enterDelay(ms: number): CSSProperties {
+  return { "--delay": `${ms}ms` } as CSSProperties;
+}
+
+/**
  * Staggers a `[data-reveal]` block: index.css delays its reveal transition
  * by `--reveal-delay`. Pass the result as the element's `style`.
  */

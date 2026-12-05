@@ -45,9 +45,9 @@ test("the hero explainer captions a placeholder Task, then Flowsight's view", ()
 
 test("the hero explainer's three Insight lines, word for word", () => {
   assert.deepEqual(HERO_EXPLAINER.insights, [
-    { type: "Waiting", line: "How long it's sat idle: in total, right now, and how many times." },
-    { type: "Handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },
-    { type: "Focus", line: "How many Tasks its Assignee has been working on simultaneously." },
+    { type: "waiting", line: "How long it's sat idle: in total, right now, and how many times." },
+    { type: "handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },
+    { type: "focus", line: "How many Tasks its Assignee has been working on simultaneously." },
   ]);
 });
 

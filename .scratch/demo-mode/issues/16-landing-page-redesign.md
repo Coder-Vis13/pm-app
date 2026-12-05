@@ -286,3 +286,9 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 - **Screenshots:** recaptured from the running demo (local Supabase stack) with headless Chromium at 1440×900 CSS px, 2x DPR, saved as WebP (quality 80) at 2880×1800: `atlas-insights.webp` (the overview scrolled to Project intelligence) and `atlas-tasks.webp` (the Engineering Section's task table). The buttons are **Insights** (default) and **Task table**.
 - **Page height** at 1440 px wide: 2543 px (about 2.8 viewports of 900 px), down from about 2.9. Mobile (390 px): no horizontal overflow.
 - DM-1 updated.
+
+**2026-12-05: review fixes.**
+- **Feature blocks:** one plain sentence each (the test now requires exactly one sentence, at most 120 characters). Plan Projects names Dependencies instead of linking Tasks; Insights says "Members with unusually many In Progress Tasks" (glossary: Focus Insight).
+- **Code:** one `enterDelay` helper in `src/lib/reveal.ts` (beside `revealDelay`) replaces the two local `delay` helpers. `TaskLens.tsx` is renamed `HeroExplainer.tsx`. `ExplainerInsight.type` is the `InsightType` now exported from `src/data/project-overview/formatters.ts`, and the hero shows its label through the exported `INSIGHT_TYPE_LABELS`.
+- **CSS:** `.landing-band-aurora` is folded into `.landing-burgundy` as a `::before` layer (it still drifts under `no-preference`); the extra aurora divs are gone. Stale comments fixed; the unused `landing-frame` class and the footer's `max-w-2xl` / `text-balance` are removed.
+- Hero copy, captions, the Overdue label, icons, `.landing-settle` and the screenshot alt text are unchanged. Checked in headless Chromium at 1440×900: the page looks the same apart from the shorter feature copy (page height 2520 px).

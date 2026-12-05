@@ -1,21 +1,21 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CalendarClock, Hourglass, Shuffle, Sparkles, UserRoundX, type LucideIcon } from "lucide-react";
 
 import { StatusBadge } from "@/components/task/ToneBadges";
-import { HERO_EXPLAINER, type ExplainerInsight } from "@/lib/landing-copy";
+import { INSIGHT_TYPE_LABELS, type InsightType } from "@/data/project-overview/formatters";
+import { HERO_EXPLAINER } from "@/lib/landing-copy";
+import { enterDelay } from "@/lib/reveal";
 
-const INSIGHT_ICONS: Record<ExplainerInsight["type"], LucideIcon> = {
-  Waiting: Hourglass,
-  Handoff: UserRoundX,
-  Focus: Shuffle,
+const INSIGHT_ICONS: Record<InsightType, LucideIcon> = {
+  waiting: Hourglass,
+  handoff: UserRoundX,
+  focus: Shuffle,
 };
 
 /** When the card appears, and the gap before each Insight line after it. */
 const CARD_DELAY_MS = 450;
 const FIRST_LINE_DELAY_MS = 1100;
 const LINE_STEP_MS = 260;
-
-const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 /**
  * The hero visual (ticket 16, revision 4): an explainer, not example data.
@@ -25,7 +25,7 @@ const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
  * transform, opacity and filter only, and only when motion is allowed, so
  * with reduced motion everything is shown from the first paint).
  */
-export function TaskLens() {
+export function HeroExplainer() {
   return (
     <figure
       aria-label="What a status board shows about a Task, and what Flowsight shows"
@@ -33,7 +33,7 @@ export function TaskLens() {
     >
       <div className="space-y-2 sm:space-y-2.5">
         <Panel caption={HERO_EXPLAINER.before}>
-          <div className="landing-enter" style={delay(CARD_DELAY_MS)}>
+          <div className="landing-enter" style={enterDelay(CARD_DELAY_MS)}>
             <PlaceholderTask />
           </div>
         </Panel>
@@ -46,14 +46,14 @@ export function TaskLens() {
                 <li
                   key={type}
                   className="landing-enter flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-                  style={delay(FIRST_LINE_DELAY_MS + i * LINE_STEP_MS)}
+                  style={enterDelay(FIRST_LINE_DELAY_MS + i * LINE_STEP_MS)}
                 >
                   <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
                     <Icon className="size-4" strokeWidth={1.75} aria-hidden />
                   </span>
                   <p className="text-[15px] leading-snug text-neutral-800">
                     <span className="block text-xs font-semibold tracking-wide text-brand-700 uppercase">
-                      {type}
+                      {INSIGHT_TYPE_LABELS[type]}
                     </span>
                     {line}
                   </p>

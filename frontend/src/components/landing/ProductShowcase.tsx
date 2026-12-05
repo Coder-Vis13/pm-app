@@ -71,7 +71,7 @@ export function ProductShowcase() {
         className="pointer-events-none absolute inset-x-[8%] top-10 bottom-0 -z-10 rounded-[50%] bg-[radial-gradient(ellipse_at_center,var(--color-brand-200)_0%,transparent_68%)] opacity-60 blur-3xl"
       />
 
-      <div className="landing-frame rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-8px_rgb(var(--brand-shadow)/0.12),0_40px_80px_-24px_rgb(var(--brand-shadow)/0.18)]">
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-8px_rgb(var(--brand-shadow)/0.12),0_40px_80px_-24px_rgb(var(--brand-shadow)/0.18)]">
         <div aria-hidden className="flex gap-1.5 px-2.5 pt-1 pb-2.5">
           <span className="size-2.5 rounded-full bg-neutral-200" />
           <span className="size-2.5 rounded-full bg-neutral-200" />

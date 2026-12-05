@@ -1,3 +1,5 @@
+import type { InsightType } from "@/data/project-overview/formatters";
+
 /**
  * The landing page's "What it does" blocks (ticket 16). The copy uses the
  * glossary's vocabulary (docs/glossary.md); check any change against it.
@@ -33,9 +35,9 @@ export const FEATURES: readonly Feature[] = [
   },
 ];
 
-/** One Insight type in the hero explainer: its label and what it shows. */
+/** One Insight type in the hero explainer and what it shows. */
 export interface ExplainerInsight {
-  type: "Waiting" | "Handoff" | "Focus";
+  type: InsightType;
   line: string;
 }
 
@@ -52,8 +54,8 @@ export const HERO_EXPLAINER: {
   before: "A status board shows",
   after: "Flowsight shows why",
   insights: [
-    { type: "Waiting", line: "How long it's sat idle: in total, right now, and how many times." },
-    { type: "Handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },
-    { type: "Focus", line: "How many Tasks its Assignee has been working on simultaneously." },
+    { type: "waiting", line: "How long it's sat idle: in total, right now, and how many times." },
+    { type: "handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },
+    { type: "focus", line: "How many Tasks its Assignee has been working on simultaneously." },
   ],
 };

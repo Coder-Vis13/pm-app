@@ -72,16 +72,35 @@
 }
 
 /*
- * Burgundy bookends: the hero (with the Insights explainer) and the footer
- * are deep burgundy under a soft rose glow and a fine grain; everything
- * between is white with burgundy accents. The burgundy is a gradient from a
- * rose-lit top left to deep wine at the bottom right. Text on it is
- * white or a brand-100/200 tint and keeps AA contrast at the glow's lightest
- * point.
+ * Burgundy bookends: the hero and the footer are deep burgundy under a soft
+ * rose glow and a fine grain; everything between is white with burgundy
+ * accents. The burgundy is a gradient from a rose-lit top left to deep wine
+ * at the bottom right. Text on it is white or a brand-100/200 tint and keeps
+ * AA contrast at the glow's lightest point.
  */
 .landing-burgundy {
   /* Between brand-700 and brand-800: a richer burgundy. */
   background-color: oklch(0.32 0.1 11);
+}
+
+/* The gradient, on its own layer behind the content so it can drift: a rich
+   base lifted by a rose glow at the top left, sweeping down to deep wine at
+   the bottom right (only the far corner gets near brand-900). Where the
+   light glows overlap (the lightest point, about rgb(146 48 67) under bright
+   grain) white/80 text is 5.5:1 and brand-200 is 5.3:1; on the hero
+   visual's glass, white/85 is 5.2:1. */
+.landing-burgundy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 0% 0%, oklch(0.48 0.15 8 / 0.6), transparent 70%),
+    radial-gradient(40% 55% at 100% 10%, oklch(0.45 0.14 0 / 0.3), transparent 70%),
+    radial-gradient(45% 50% at 55% 110%, oklch(0.5 0.11 40 / 0.2), transparent 70%),
+    radial-gradient(70% 80% at 100% 100%, oklch(0.2 0.06 11 / 0.7), transparent 75%),
+    linear-gradient(155deg, transparent 35%, oklch(0.22 0.07 11 / 0.45) 100%);
 }
 
 /* Fine grain over the colour, so the gradients don't band. */
@@ -117,20 +136,6 @@
   box-shadow:
     0 30px 70px -24px rgb(0 0 0 / 0.55),
     inset 0 1px 0 rgb(255 255 255 / 0.12);
-}
-
-/* A burgundy gradient: a rich base lifted by a rose glow at the top left,
-   sweeping down to deep wine at the bottom right (only the far corner gets
-   near brand-900). Where the light glows overlap (the lightest point, about
-   rgb(146 48 67) under bright grain) white/80 text is 5.5:1 and brand-200 is
-   5.3:1; on the hero visual's glass, white/85 is 5.2:1. */
-.landing-band-aurora {
-  background:
-    radial-gradient(60% 70% at 0% 0%, oklch(0.48 0.15 8 / 0.6), transparent 70%),
-    radial-gradient(40% 55% at 100% 10%, oklch(0.45 0.14 0 / 0.3), transparent 70%),
-    radial-gradient(45% 50% at 55% 110%, oklch(0.5 0.11 40 / 0.2), transparent 70%),
-    radial-gradient(70% 80% at 100% 100%, oklch(0.2 0.06 11 / 0.7), transparent 75%),
-    linear-gradient(155deg, transparent 35%, oklch(0.22 0.07 11 / 0.45) 100%);
 }
 
 /* A faint brand blush behind the screenshots, so the white isn't flat. */
@@ -232,13 +237,13 @@
     transform: translateY(-3px);
   }
 
-  /* The aurora drifts, very slowly. */
+  /* The burgundy's gradient drifts, very slowly. */
   @keyframes landing-drift {
     50% {
       transform: translate3d(2%, 1.5%, 0) scale(1.06) rotate(1.5deg);
     }
   }
-  .landing-band-aurora {
+  .landing-burgundy::before {
     animation: landing-drift 22s ease-in-out infinite;
   }
 

@@ -8,6 +8,9 @@ import {
 
 export type IntelligenceFilter = "all" | "waiting" | "handoff" | "focus";
 
+/** One kind of Insight: Waiting, Handoff or Focus. */
+export type InsightType = Exclude<IntelligenceFilter, "all">;
+
 export interface HealthDisplay {
   status: HealthStatus;
   label: string;
@@ -144,7 +147,7 @@ export function formatSectionRows(
 
 function normalizeInsightType(
   insightType: string
-): Exclude<IntelligenceFilter, "all"> {
+): InsightType {
   if (insightType === "handoffs") return "handoff";
   if (insightType === "waiting" || insightType === "handoff" || insightType === "focus") {
     return insightType;
@@ -152,17 +155,14 @@ function normalizeInsightType(
   return "waiting";
 }
 
-const INSIGHT_TYPE_LABELS: Record<
-  Exclude<IntelligenceFilter, "all">,
-  string
-> = {
+export const INSIGHT_TYPE_LABELS: Record<InsightType, string> = {
   waiting: "Waiting",
   handoff: "Handoff",
   focus: "Focus",
 };
 
 function formatInsightMetric(
-  type: Exclude<IntelligenceFilter, "all">,
+  type: InsightType,
   metrics: Record<string, unknown>
 ): string {
   if (type === "waiting") {
@@ -280,7 +280,7 @@ function formatFocusExplanation(metrics: Record<string, unknown>): string {
 }
 
 function formatInsightExplanation(
-  type: Exclude<IntelligenceFilter, "all">,
+  type: InsightType,
   metrics: Record<string, unknown>,
   narrative?: string | null
 ): string {
