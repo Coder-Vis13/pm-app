@@ -4,6 +4,16 @@ import { healthTone, priorityTone, statusTone, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import type { HealthStatus, PriorityLevel, StatusType } from "@/types/database";
 
+/** A small solid marker in a tone's colour. */
+export function ToneDot({ tone, className }: { tone: Tone; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("size-1.5 shrink-0 rounded-full", tone.dot, className)}
+    />
+  );
+}
+
 interface ToneBadgeProps {
   tone: Tone;
   label: string;
@@ -14,12 +24,7 @@ interface ToneBadgeProps {
 function ToneBadge({ tone, label, dot = false, className }: ToneBadgeProps) {
   return (
     <Badge variant="tinted" className={cn(tone.badge, className)}>
-      {dot && (
-        <span
-          aria-hidden
-          className={cn("mr-0.5 size-1.5 shrink-0 rounded-full", tone.dot)}
-        />
-      )}
+      {dot && <ToneDot tone={tone} className="mr-0.5" />}
       {label}
     </Badge>
   );
