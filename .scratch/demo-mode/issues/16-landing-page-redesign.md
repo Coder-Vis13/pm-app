@@ -226,7 +226,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
   - The screenshot is full width under a centred intro, and switched by two clear pill buttons with icons above the frame.
   - The burgundy is a visible gradient: a rich base (oklch 0.32, between brand-700 and brand-800), a rose glow lifting the top left, and a deep wine sweep to the bottom right (only the far corner nears brand-900). AA was rechecked at the lightest point (white/80 is 5.5:1, brand-200 is 5.3:1, the lens label at white/85 is 5.2:1 on its glass).
 
-## Revision 4: hero visual as an explainer (agreed with the owner, 2026-12-05; not yet implemented)
+## Revision 4: hero visual as an explainer (agreed with the owner, 2026-12-05; built, awaiting owner sign-off)
 
 **Why:** The hero visual's "Atlas Mobile Launch · Engineering" header means nothing to a stranger and reads as misleading. Its status-board view was mostly empty space. The screenshots below already show the real app with real data, so the hero doesn't need example data too. The owner wants explainer content: very concise, few words, big impact, readable at a glance by someone who has never seen the app.
 
@@ -271,10 +271,18 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 
 ### Revision 4 acceptance criteria
 
-- [ ] The hero visual shows the placeholder Task under "A status board shows" and the three Insight lines (exact copy above) under "Flowsight shows why", with no Atlas or real data in it
-- [ ] The wipe, its toggle and the separate Insights section are gone; the burgundy block is the hero only
-- [ ] The card-then-lines reveal uses transform, opacity and filter only, and under reduced motion everything is shown from the first paint
-- [ ] Screenshots are **Insights** and **Task table**, recaptured at 2x as WebP with explicit dimensions
-- [ ] Unused lens and snapshot code and their tests are removed; `npm run lint` (0 errors, 0 warnings), `npm test` and `npm run build` pass, and backend tests pass
-- [ ] DM-1 is updated
-- [ ] Checked in the browser at mobile and desktop widths
+- [x] The hero visual shows the placeholder Task under "A status board shows" and the three Insight lines (exact copy above) under "Flowsight shows why", with no Atlas or real data in it
+- [x] The wipe, its toggle and the separate Insights section are gone; the burgundy block is the hero only
+- [x] The card-then-lines reveal uses transform, opacity and filter only, and under reduced motion everything is shown from the first paint
+- [x] Screenshots are **Insights** and **Task table**, recaptured at 2x as WebP with explicit dimensions
+- [x] Unused lens and snapshot code and their tests are removed; `npm run lint` (0 errors, 0 warnings), `npm test` and `npm run build` pass, and backend tests pass
+- [x] DM-1 is updated
+- [x] Checked in the browser at mobile and desktop widths
+
+**2026-12-05: revision 4 built.**
+- **Hero visual:** `TaskLens.tsx` is now a static, stacked explainer. Under "A status board shows", a placeholder Task: grey bars for its title and Assignee, with the app's real `StatusBadge` (Blocked) and the Overdue label. Under "Flowsight shows why", the three Insight lines in the agreed copy, each with a small type label and icon. The copy lives in `HERO_EXPLAINER` in `src/lib/landing-copy.ts`; `test/landing-copy.test.ts` checks it word for word and that it has no figures, no Atlas and none of "idle period", "stuck", "ownership" or "owner".
+- **Motion:** the card appears first, then the lines one by one, using `.landing-enter` (transform, opacity and filter, staggered by `--delay`). That class only animates under `prefers-reduced-motion: no-preference`, so with reduced motion everything is shown at first paint (checked in headless Chromium: no `.landing-enter` element is hidden or animating).
+- **Removed:** the wipe, its toggle and the separate Insights section (`InsightsBand.tsx`); the burgundy block is the hero only. Also `src/lib/task-lens.ts`, `test/task-lens.test.ts`, the `.landing-wipe` / `.landing-lens-fade` CSS, `src/data/landing/atlas-insights.json`, `atlas.ts`, `src/lib/insight-showcase.ts`, `test/insight-showcase.test.ts`, `backend/test/landing-insights.test.ts` and `src/assets/atlas-overview.webp`. `formatIntelligenceCard` had no other user, so it is folded back into `formatIntelligenceCards`.
+- **Screenshots:** recaptured from the running demo (local Supabase stack) with headless Chromium at 1440×900 CSS px, 2x DPR, saved as WebP (quality 80) at 2880×1800: `atlas-insights.webp` (the overview scrolled to Project intelligence) and `atlas-tasks.webp` (the Engineering Section's task table). The buttons are **Insights** (default) and **Task table**.
+- **Page height** at 1440 px wide: 2543 px (about 2.8 viewports of 900 px), down from about 2.9. Mobile (390 px): no horizontal overflow.
+- DM-1 updated.

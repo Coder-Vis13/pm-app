@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**18 — [Minimal responsive layout](issues/18-minimal-responsive-layout.md)** (no blockers). **16 is In Progress**: revision 4 (hero visual as an explainer) is agreed and not yet implemented; see its "Revision 4" section.
+**18 — [Minimal responsive layout](issues/18-minimal-responsive-layout.md)** (no blockers). **16 is In Progress**: revision 4 (hero visual as an explainer) is built and awaits the owner's sign-off; see its "Revision 4" section and the note at the end of the ticket.
 
 ## Sequence
 
@@ -44,4 +44,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 ## Progress
 
 - **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 17, 19
-- **Remaining:** 16 (revision 4 agreed, not implemented), 18
+- **Remaining:** 16 (revision 4 built, awaiting owner sign-off), 18
