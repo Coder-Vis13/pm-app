@@ -19,7 +19,7 @@ import {
 // Workspace with the fixture's Atlas Mobile Launch Project.
 
 /** Atlas's Tasks in the fixture, Subtasks included. */
-const ATLAS_TASK_COUNT = 16;
+const ATLAS_TASK_COUNT = 30;
 /** Atlas's Dependencies in the fixture. */
 const ATLAS_DEPENDENCY_COUNT = 6;
 /** Atlas's Sections in the fixture. */
@@ -115,6 +115,29 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   assert.ok(myTasks.length > 0);
   assert.ok(myTasks.every((task: Task) => task.project_id === projectId));
   assert.ok(myTasks.some((task: Task) => task.title === "Prepare App Store submission"));
+  assert.ok(myTasks.some((task: Task) => task.title === "Plan the staged rollout"));
+});
+
+test("each Atlas Section shows its own number of top-level Tasks", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const sections = await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/sections`), 200);
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const topLevelCount = (sectionId: string) =>
+    tasks.filter((task) => task.section_id === sectionId && task.parent_task_id === null).length;
+  assert.deepEqual(
+    sections.map((section: { id: string; name: string }) => [section.name, topLevelCount(section.id)]),
+    [
+      ["Discovery", 5],
+      ["Design", 7],
+      ["Engineering", 8],
+      ["Launch", 6],
+    ]
+  );
 });
 
 test("every seeded Subtask sits in its parent Task's Section", async (t) => {
