@@ -117,14 +117,6 @@ export function SectionPage({
     setCreateTaskOpen(true);
   }
 
-  function handleCreateTask() {
-    openCreateTaskDialog(null);
-  }
-
-  function handleCreateSubtask(parentTaskId: string) {
-    openCreateTaskDialog(parentTaskId);
-  }
-
   return (
     <div className={PAGE_CONTAINER}>
       <div className="space-y-7">
@@ -153,7 +145,7 @@ export function SectionPage({
               type="button"
               size="sm"
               className="shrink-0"
-              onClick={handleCreateTask}
+              onClick={() => openCreateTaskDialog(null)}
             >
               <Plus
                 className="size-3.5"
@@ -250,7 +242,7 @@ export function SectionPage({
             sorting={sorting}
             onSortingChange={setSorting}
             onTaskUpdated={() => refreshSectionAfterTaskChange()}
-            onAddSubtask={handleCreateSubtask}
+            onAddSubtask={openCreateTaskDialog}
             taskToOpen={taskToOpen}
             onTaskOpened={() => setTaskToOpen(null)}
             showProjectContext={false}
