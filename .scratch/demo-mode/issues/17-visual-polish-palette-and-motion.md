@@ -51,12 +51,12 @@ Findings from reading the code (2026-12-05):
 
 **Status:** ready-for-agent
 
-- [ ] Primary colour is `#7E273A` (brand-600), with the brand-50 … brand-900 scale above defined once in the theme; button hover uses `#6A1D2E`; small text meets WCAG AA contrast
-- [ ] The `neutral` scale has a subtle warm tint at the brand hue, applied app-wide from the theme rather than by editing each file
-- [ ] Light-mode `--border` and `--accent` are defined; `App.css` is deleted
-- [ ] Status, Priority and Project Health colours come from one shared mapping, and no file picks these colours ad hoc any more; In Progress is blue and Blocked/Critical red is clearly distinct from the brand burgundy
-- [ ] The selected sidebar item uses the pale brand style (brand-50 background, brand-600 text)
-- [ ] The five animations above are in place, subtle (≤ 250ms), and turned off when the system asks for reduced motion
-- [ ] No layout, spacing or behaviour changes besides the above
-- [ ] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
-- [ ] Checked in the browser on Home, the project overview, a Section's task table, My Tasks and the task detail dialog, with before and after screenshots compared
+- [x] Primary colour is `#7E273A` (brand-600), with the brand-50 … brand-900 scale above defined once in the theme; button hover uses `#6A1D2E`; small text meets WCAG AA contrast
+- [x] The `neutral` scale has a subtle warm tint at the brand hue, applied app-wide from the theme rather than by editing each file
+- [x] Light-mode `--border` and `--accent` are defined; `App.css` is deleted
+- [x] Status, Priority and Project Health colours come from one shared mapping, and no file picks these colours ad hoc any more; In Progress is blue and Blocked/Critical red is clearly distinct from the brand burgundy
+- [x] The selected sidebar item uses the pale brand style (brand-50 background, brand-600 text)
+- [x] The five animations above are in place, subtle (≤ 250ms), and turned off when the system asks for reduced motion
+- [x] No layout, spacing or behaviour changes besides the above
+- [x] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
+- [x] Checked in the browser on Home, the project overview, a Section's task table, My Tasks and the task detail dialog, with before and after screenshots compared
