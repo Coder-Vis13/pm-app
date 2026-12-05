@@ -92,7 +92,7 @@ export interface MyTask extends SectionTask {
   section: Pick<Section, "id" | "name"> | null;
 }
 
-export interface Subtask extends Task {}
+export type Subtask = Task;
 
 
 export interface TaskDep {
