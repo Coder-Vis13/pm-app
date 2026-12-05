@@ -70,8 +70,13 @@
      rgb(var(--brand-shadow) / <alpha>). */
   --brand-shadow: 51 14 22;
 
-  /* The faint brand blush's colour (.landing-features, .header-blush). */
-  --blush: oklch(0.97 0.02 11);
+  /* The faint brand blush (.landing-features, .header-blush): one gradient,
+     the same shape and strength wherever it's used. */
+  --blush-gradient: radial-gradient(
+    45% 50% at 85% 30%,
+    oklch(0.97 0.02 11),
+    transparent 70%
+  );
 }
 
 /*
@@ -143,14 +148,14 @@
 
 /* A faint brand blush behind the screenshots, so the white isn't flat. */
 .landing-features {
-  background: radial-gradient(45% 50% at 85% 30%, var(--blush), transparent 70%);
+  background: var(--blush-gradient);
 }
 
-/* The same blush behind each app view's header (ticket 21): decoration
-   only, faded to white by about 200px (70% of the 280px band). */
+/* The same blush behind each app view's header (ticket 21), drawn in a
+   300px band at the top: decoration only, and white again by about 200px
+   (the gradient fades out at 30% + 70% x 50% = 65% of the band). */
 .header-blush {
-  background: radial-gradient(45% 100% at 85% 0%, var(--blush), transparent 70%)
-    top / 100% 280px no-repeat;
+  background: var(--blush-gradient) top / 100% 300px no-repeat;
 }
 
 /* Feature cards lift on hover; the deeper shadow fades in on a layer
