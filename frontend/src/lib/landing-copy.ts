@@ -13,7 +13,7 @@ export const FEATURES: readonly Feature[] = [
     id: "plan",
     title: "Plan Projects",
     description:
-      "Split a Project into Sections and Tasks. Give each Task an Assignee, a Priority and a Due Date, and link the Tasks that depend on each other.",
+      "Split a Project into Sections and Tasks, with Assignees, Priorities, Due Dates and Dependencies.",
   },
   {
     id: "health",
@@ -24,7 +24,7 @@ export const FEATURES: readonly Feature[] = [
     id: "insights",
     title: "Insights",
     description:
-      "Spot Tasks that sit Idle, Tasks left with no Assignee, and Members with unusually many Tasks at once.",
+      "Spot Tasks that sit Idle, Tasks left with no Assignee, and Members with unusually many In Progress Tasks.",
   },
   {
     id: "history",

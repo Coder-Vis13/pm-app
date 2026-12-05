@@ -12,21 +12,27 @@ test("the four feature blocks, in order", () => {
   );
 });
 
-test("each block reads at a glance: one or two short sentences", () => {
+test("each block reads at a glance: one plain sentence", () => {
   for (const { title, description } of FEATURES) {
-    assert.ok(description.split(/(?<=\.)\s/).length <= 2, `${title}: at most two sentences`);
-    assert.ok(description.length <= 160, `${title}: at most 160 characters`);
+    assert.match(description, /^[^.]+\.$/, `${title}: exactly one sentence`);
+    assert.ok(description.length <= 120, `${title}: at most 120 characters`);
   }
 });
 
-test("Insights describe Focus as many Tasks at once, not as workload", () => {
+test("Insights describe Focus as many In Progress Tasks, not as workload", () => {
   const text = FEATURES.find((f) => f.id === "insights")!.description;
+  assert.match(text, /Members with unusually many In Progress Tasks/);
   assert.doesNotMatch(text, /juggl|workload|overload|capacity|thin/i);
+});
+
+test("Plan Projects names Dependencies, not links", () => {
+  const text = FEATURES.find((f) => f.id === "plan")!.description;
+  assert.match(text, /Dependencies/);
 });
 
 test("no feature uses words the glossary avoids", () => {
   for (const { title, description } of FEATURES) {
-    assert.doesNotMatch(description, /\bowners?\b|audit|activity feed|changelog/i, title);
+    assert.doesNotMatch(description, /\bowners?\b|audit|activity feed|changelog|\blink|relation|prerequisite/i, title);
   }
 });
 
