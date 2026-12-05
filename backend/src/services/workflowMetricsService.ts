@@ -528,22 +528,52 @@ function buildSectionProgressFromSnapshot(
   };
 }
 
+/**
+ * When anything in the Project last changed: the latest `updated_at` of its
+ * Tasks (soft-deleted ones included, so a delete counts), or the Project's
+ * creation time when it has no Tasks. Call only after an access check.
+ */
+async function fetchProjectLastUpdatedAt(projectId: string): Promise<string> {
+  const [latestTask, project] = await Promise.all([
+    supabase
+      .from("task")
+      .select("updated_at")
+      .eq("project_id", projectId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase.from("project").select("created_at").eq("id", projectId).single(),
+  ]);
+
+  if (latestTask.error) {
+    throw new AppError(latestTask.error.message, 500);
+  }
+  if (project.error) {
+    throw new AppError(project.error.message, 500);
+  }
+
+  return latestTask.data?.updated_at ?? project.data.created_at;
+}
+
 export async function getProjectOverviewCore(
   projectId: string,
   userId: string
 ): Promise<{
   overview: ProjectOverview;
   sectionProgress: ProjectSectionProgress;
+  lastUpdatedAt: string;
 }> {
   const snapshot = await loadProjectAnalyticsSnapshot(
     projectId,
     userId,
     "overview"
   );
+  const lastUpdatedAt = await fetchProjectLastUpdatedAt(projectId);
 
   return {
     overview: buildOverviewFromSnapshot(projectId, snapshot),
     sectionProgress: buildSectionProgressFromSnapshot(snapshot),
+    lastUpdatedAt,
   };
 }
 

@@ -7,6 +7,9 @@ export const queryKeys = {
 
   sections: (projectId: string) => ["sections", projectId] as const,
 
+  projectMembers: (projectId: string) =>
+    ["project-members", projectId] as const,
+
   sidebarTree: () => ["sidebar-tree"] as const,
 
   myTasks: () => ["my-tasks"] as const,

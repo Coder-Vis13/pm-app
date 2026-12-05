@@ -40,6 +40,8 @@ const getProjectOverview = (
 export interface ProjectOverviewCoreResponse {
   overview: ProjectOverview;
   sectionProgress: ProjectSectionProgress;
+  /** ISO time of the latest change to any of the Project's Tasks, or its creation. */
+  lastUpdatedAt: string;
 }
 
 const getProjectOverviewCore = (

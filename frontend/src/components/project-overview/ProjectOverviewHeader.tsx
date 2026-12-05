@@ -4,12 +4,11 @@ import type { ProjectOverviewViewModel } from "@/data/project-overview/formatter
 interface ProjectOverviewHeaderProps {
   data: Pick<
     ProjectOverviewViewModel,
-    | "workspaceName"
-    | "projectName"
-    | "description"
-    | "memberCount"
-    | "updatedLabel"
-  >;
+    "workspaceName" | "projectName" | "description" | "updatedLabel"
+  > & {
+    /** Null while the Project Members are loading; the count is then hidden. */
+    memberCount: number | null;
+  };
 }
 
 export function ProjectOverviewHeader({ data }: ProjectOverviewHeaderProps) {
@@ -39,10 +38,21 @@ export function ProjectOverviewHeader({ data }: ProjectOverviewHeaderProps) {
               <span className="size-1.5 rounded-full bg-emerald-500" />
               Active
             </span>
-            <span className="text-neutral-300">·</span>
-            <span>{data.memberCount} members</span>
-            <span className="text-neutral-300">·</span>
-            <span>{data.updatedLabel}</span>
+            {data.memberCount !== null && (
+              <>
+                <span className="text-neutral-300">·</span>
+                <span>
+                  {data.memberCount}{" "}
+                  {data.memberCount === 1 ? "member" : "members"}
+                </span>
+              </>
+            )}
+            {data.updatedLabel && (
+              <>
+                <span className="text-neutral-300">·</span>
+                <span>{data.updatedLabel}</span>
+              </>
+            )}
           </p>
         </div>
 

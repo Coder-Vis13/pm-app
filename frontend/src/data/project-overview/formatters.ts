@@ -64,12 +64,28 @@ export interface ProjectOverviewViewModel {
   workflowSignals: WorkflowSignalsViewModel;
 }
 
-function formatUpdatedLabel(minutesAgo: number): string {
+function formatUpdatedLabel(lastUpdatedAt: string, now = Date.now()): string {
+  const updatedAt = Date.parse(lastUpdatedAt);
+  // An API without the field (mid-deploy) yields no label rather than "Invalid Date".
+  if (Number.isNaN(updatedAt)) return "";
+  const minutesAgo = Math.max(0, Math.floor((now - updatedAt) / 60_000));
   if (minutesAgo < 1) return "Updated just now";
   if (minutesAgo === 1) return "Updated 1 min ago";
   if (minutesAgo < 60) return `Updated ${minutesAgo} min ago`;
   const hours = Math.floor(minutesAgo / 60);
-  return hours === 1 ? "Updated 1 hour ago" : `Updated ${hours} hours ago`;
+  if (hours < 24) {
+    return hours === 1 ? "Updated 1 hour ago" : `Updated ${hours} hours ago`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days < 7) {
+    return days === 1 ? "Updated yesterday" : `Updated ${days} days ago`;
+  }
+  const date = new Date(updatedAt).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return `Updated ${date}`;
 }
 
 function computeAttentionCount(raw: ProjectOverviewRawData): number {
@@ -325,7 +341,7 @@ export function buildProjectOverviewViewModel(
     projectName: raw.projectMeta.name,
     description: raw.projectMeta.description,
     memberCount: raw.projectMeta.memberCount,
-    updatedLabel: formatUpdatedLabel(raw.projectMeta.updatedMinutesAgo),
+    updatedLabel: formatUpdatedLabel(raw.lastUpdatedAt),
     health: formatHealthDisplay(raw),
     statusRows: formatStatusRows(raw),
     sections: formatSectionRows(raw),

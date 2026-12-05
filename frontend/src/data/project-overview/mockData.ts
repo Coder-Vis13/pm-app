@@ -14,6 +14,7 @@ import type {
 export interface ProjectOverviewCoreData {
   overview: ProjectOverview;
   sectionProgress: ProjectSectionProgress;
+  lastUpdatedAt: string;
 }
 
 export interface ProjectOverviewSecondaryData {
@@ -34,7 +35,6 @@ export interface ProjectOverviewRawData
     name: string;
     description: string;
     memberCount: number;
-    updatedMinutesAgo: number;
     taskLabels: Record<string, string>;
     userLabels: Record<string, string>;
   };
@@ -91,7 +91,6 @@ export async function fetchProjectOverviewRaw(
       name: "",
       description: "",
       memberCount: 0,
-      updatedMinutesAgo: 0,
       taskLabels: {},
       userLabels: {},
     },

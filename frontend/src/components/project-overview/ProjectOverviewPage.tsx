@@ -13,6 +13,7 @@ import {
   type ProjectOverviewSecondaryData,
 } from "@/data/project-overview/mockData";
 import { getWorkspaces } from "@/api/workspace";
+import { getProjectMembers } from "@/api/user";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
@@ -53,7 +54,6 @@ const EMPTY_PROJECT_META: ProjectOverviewRawData["projectMeta"] = {
   name: "",
   description: "",
   memberCount: 0,
-  updatedMinutesAgo: 0,
   taskLabels: {},
   userLabels: {},
 };
@@ -104,6 +104,11 @@ export function ProjectOverviewPage({
     queryFn: getWorkspaces,
   });
 
+  const membersQuery = useQuery({
+    queryKey: queryKeys.projectMembers(projectId),
+    queryFn: () => getProjectMembers(projectId),
+  });
+
   const loading = corePending;
   const error = coreError ? getLoadErrorMessage(coreError) : null;
   const secondaryLoading = secondaryPending;
@@ -148,6 +153,7 @@ export function ProjectOverviewPage({
     workspaceName: workspaceName ?? data.workspaceName,
     projectName: projectName ?? data.projectName,
     description: projectDescription ?? data.description,
+    memberCount: membersQuery.data?.length ?? null,
   };
 
   return (
