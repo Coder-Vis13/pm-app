@@ -36,6 +36,8 @@
 
   /* Motion: short and small. All of it is switched off for reduced motion. */
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The landing page's longer, more expressive settle (ticket 16). */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-bar-grow: bar-grow 250ms var(--ease-soft) both;
   /* The view entrance (opacity + 6px rise, 200ms, ease-soft) runs from
      useViewEntrance, so it can replay without remounting the view. */
@@ -55,6 +57,135 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Landing page (ticket 16). Only transform, opacity and filter animate.
+ * Everything that starts hidden is hidden inside `no-preference`, so with
+ * reduced motion the page is fully visible from the first paint.
+ */
+.landing-tool-color,
+.landing-tooltip {
+  opacity: 0;
+}
+.group\/tool:is(:hover, :focus-visible) .landing-tool-mono {
+  opacity: 0;
+}
+.group\/tool:is(:hover, :focus-visible) .landing-tool-color,
+.group\/tool:is(:hover, :focus-visible) .landing-tooltip {
+  opacity: 1;
+}
+.landing-tooltip {
+  translate: -50% 4px;
+}
+.group\/tool:is(:hover, :focus-visible) .landing-tooltip {
+  translate: -50% 0;
+}
+
+/* Feature cards lift on hover; the deeper shadow fades in on a layer
+   behind, so the shadow itself is never animated. */
+.landing-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow:
+    0 2px 4px rgb(51 14 22 / 0.03),
+    0 16px 32px -12px rgb(51 14 22 / 0.14);
+  opacity: 0;
+}
+.landing-card {
+  isolation: isolate;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+}
+.landing-card:hover::after {
+  opacity: 1;
+}
+
+/* Primary button: a soft shine sweeps across, and the arrow nudges. */
+.landing-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.18) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes landing-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(6px);
+    }
+  }
+  @keyframes landing-settle {
+    from {
+      opacity: 0;
+      transform: perspective(2000px) translateY(56px) rotateX(14deg) scale(0.94);
+    }
+  }
+
+  .landing-enter {
+    animation: landing-rise 1000ms var(--ease-out-expo) var(--delay, 0ms) both;
+  }
+  .landing-settle {
+    transform-origin: 50% 0;
+    animation: landing-settle 1600ms var(--ease-out-expo) var(--delay, 0ms) both;
+  }
+
+  [data-reveal] {
+    transition:
+      opacity 900ms var(--ease-out-expo),
+      transform 900ms var(--ease-out-expo),
+      filter 900ms var(--ease-out-expo);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal]:not([data-revealed="true"]) {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(4px);
+  }
+
+  .landing-card,
+  .landing-social {
+    transition: transform 500ms var(--ease-out-expo);
+  }
+  .landing-card::after {
+    transition: opacity 500ms var(--ease-out-expo);
+  }
+  .landing-card:hover,
+  .landing-social:hover {
+    transform: translateY(-3px);
+  }
+
+  .landing-tool-mono,
+  .landing-tool-color {
+    transition: opacity 300ms ease;
+  }
+  .landing-tooltip {
+    transition:
+      opacity 200ms ease,
+      translate 300ms var(--ease-out-expo);
+  }
+
+  .landing-cta:hover::before {
+    transform: translateX(120%);
+    transition: transform 900ms var(--ease-out-expo);
+  }
+  .landing-cta-arrow {
+    transition: transform 400ms var(--ease-out-expo);
+  }
+  .landing-cta:hover .landing-cta-arrow {
+    transform: translateX(3px);
   }
 }
 
