@@ -33,7 +33,7 @@ export function IntelligenceCard({
   );
 
   const className =
-    "group flex h-full flex-col rounded-lg border border-neutral-200 bg-white p-4 text-left transition-colors sm:p-5";
+    "group flex h-full flex-col rounded-lg border border-neutral-200 bg-white p-4 text-left transition-[translate,box-shadow,border-color,background-color] duration-200 ease-soft sm:p-5";
 
   if (!card.taskId) {
     return <div className={className}>{content}</div>;
@@ -43,7 +43,7 @@ export function IntelligenceCard({
     <button
       type="button"
       onClick={() => onTaskSelect?.(card.taskId!)}
-      className={`${className} hover:border-neutral-300 hover:bg-neutral-50/50`}
+      className={`${className} hover:border-neutral-300 hover:shadow-sm motion-safe:hover:-translate-y-0.5`}
     >
       {content}
     </button>

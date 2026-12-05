@@ -263,7 +263,13 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
             </div>
           )}
 
-          <main className="min-h-0 flex-1 overflow-auto">{renderMainContent()}</main>
+          <main className="min-h-0 flex-1 overflow-auto">
+            {/* Keyed by view type only, so moving between two Sections keeps
+                the page mounted (and its tab and sort state) as before. */}
+            <div key={selected.type} className="motion-safe:animate-view-in">
+              {renderMainContent()}
+            </div>
+          </main>
         </div>
       </div>
 
