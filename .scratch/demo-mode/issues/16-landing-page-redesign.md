@@ -2,7 +2,115 @@
 
 **What to build:** A recruiter lands on `/` and, within about ten seconds, knows what Flowsight is, what it can do, how it was built and who built it, and can open the demo in one click. The page should feel like a polished, modern SaaS product page with real personality, built as a student portfolio project by someone who clearly knows the PM-tool space.
 
-## Look and feel (from the owner, 2026-12-05)
+## Revision 2: owner feedback on the first version (2026-12-05)
+
+The first version shipped (see the ticked criteria at the bottom and the Comments). The owner reviewed it and asked for the changes below. **Where this section conflicts with anything further down, this section wins.** In particular, it replaces the "minimalist, colour with restraint" direction.
+
+> ⚠️ **Discuss with the owner before implementing.** Do not start coding revision 2 until you have talked through the open questions below (headline choice, product-visual concept, new visual direction) with the owner and they have chosen. Present options with quick sketches or descriptions, not finished code.
+
+### Removals and copy edits (no discussion needed)
+
+- Remove the "A portfolio project by Vismaya Gowda" pill above the headline.
+- Remove the figcaption under the screenshots: "Real screens from the demo: the same Atlas Mobile Launch Project you get when you click Try the demo."
+- "What it does" lead line. The current line is "Four pieces, all live in the demo, on a Project with weeks of Task History behind it."
+  - Drop "all live in the demo".
+  - Rewrite it without the word "pieces".
+  - A possible direction: "Everything below runs on a Project with weeks of real Task History behind it."
+- Remove the "Built with" heading "Typed from the database to the button." and its architecture paragraph ("React signs in through Supabase Auth…"). The icon strip stays, perhaps with just a small "Built with" label.
+- Remove the footer's second line: "Flowsight is a portfolio project. Schema, API, UI and demo by one person, with care."
+
+### Tell the owner what the tech icons are
+
+The owner can't tell what the three icons after TypeScript are. Tell them, and fix the strip so it's self-explanatory to a recruiter. Options are visible names under the icons or larger, clearer marks; discuss which. For reference, the current order is:
+
+1. React
+2. TypeScript
+3. **Vite** (purple lightning bolt)
+4. **Tailwind CSS** (wave)
+5. **shadcn/ui** (two slashes)
+6. TanStack Query
+7. Node.js
+8. Express
+9. Supabase
+10. PostgreSQL
+
+Also, at small sizes the TanStack Query mark reads like a second React atom. That's confusing, so fix it too.
+
+### Headline: owner to choose
+
+The owner doesn't like "Know what's waiting before stand-up does." Present these to the owner (and add better ones if you have them); the owner picks one. Each one points at what makes Flowsight different: Insights read from Task History.
+
+1. Status tells you where work is. Flowsight tells you why.
+2. Your board shows status. Flowsight shows the story.
+3. See where work actually gets stuck.
+4. Every Task leaves a trail. Flowsight reads it.
+5. Not just what's late. Why it's late.
+6. The project tool that notices what stand-up misses.
+7. Find the bottleneck before it finds your deadline.
+8. Plan the work. Then see how it really moves.
+9. Project management that reads between the status changes.
+10. Catch the quiet stalls before they become loud delays.
+11. The work behind the work, made visible.
+12. Where did the week go? Flowsight can tell you.
+13. Stalls, handoffs, split focus: spotted for you.
+14. Your tasks have a history. Now it has a voice.
+15. Beyond the board: see how work really flows.
+
+### Make Insights the hero: needs discussion
+
+Insights (Waiting, Handoff and Focus, computed from Task History) are the novelty of this app, and on the current page they barely get any attention. They should be the page's strongest highlight. The headline, the product visual and the section order should all point at them.
+
+The current screenshot shows the overview's progress bars and Health score, which most PM apps have. The owner also wants to **try something more unique than the standard "hero + framed screenshot + feature grid" template.**
+
+Concepts to discuss with the owner (not decided):
+
+- **A. "What the board shows vs. what Flowsight sees."**
+  - A split or before/after visual. On one side, a plain status board where a Task just says "In Progress". On the other, the same Task with its Waiting Insight ("idle 3× longer than its peers"), its handoffs and its Unassigned Gaps.
+  - Scrolling or hovering wipes from one view to the other.
+- **B. A Task's life replayed.**
+  - A scroll-driven or auto-playing timeline of one real Atlas Task. Its Status changes, Assignees join and leave, it sits idle, and an Insight surfaces at the moment the pattern becomes visible.
+  - Built from fixture data as live, animated UI rather than a static screenshot.
+- **C. Annotated Insight close-ups.**
+  - Zoomed, cropped screenshots of the actual Insights and Workflow Signals panels, with hand-drawn-style callouts explaining each signal in one line.
+  - Simpler, but it puts the real feature front and centre.
+- **D. An interactive mini Insights panel.**
+  - A small, self-contained widget on the page. The visitor clicks Waiting, Handoff or Focus and sees the real Atlas example animate in, with the reasoning behind it.
+  - It works as a taste of the demo before they click Try the demo.
+- **E. An Insights showcase section.**
+  - A dedicated full-width section after the hero, with one panel per Insight type (Waiting, Handoff, Focus).
+  - Each panel has a tinted background, a big number or visual, and a one-line plain explanation. It replaces the generic four-card grid, or sits above it.
+
+Whatever is chosen must use **real** app UI and data from the Atlas Mobile Launch demo: screenshots, or components rendered from the fixture. No invented numbers.
+
+### New visual direction: replaces "minimalist / restraint"
+
+The owner says the page looks too plain and boring. They now want it **more visually striking and beautiful, with more colour, so it pops.** It should still be tasteful and readable, and still Flowsight's burgundy palette, but no longer timid. Ideas to discuss:
+
+- Richer brand gradients: burgundy through rose to warm peach, or a mesh or aurora-style background in the hero.
+- One or two full-bleed tinted or deep-burgundy sections, e.g. the Insights showcase on a dark burgundy band with light text.
+- Coloured icon tiles and coloured accents per Insight type, using the Status colour language from ticket 17 where it fits.
+- Grain or noise texture, glassy cards, and a glow on hover.
+- Bolder scale contrast in the typography.
+
+Keep everything from the first version that still applies:
+
+- smooth motion, with reduced-motion respected
+- accessibility, with AA contrast, including any text on dark or gradient sections
+- real screenshots
+- behaviour for DM-2, DM-3 and the demo states
+- lint and build passing
+
+### Revision 2 acceptance criteria
+
+- [ ] The headline, product-visual concept and visual direction were agreed with the owner before implementation (record the decisions in Comments)
+- [ ] The pill, the screenshot caption, the "Built with" heading and paragraph, and the second footer line are removed; the "What it does" lead is rewritten without "all live in the demo" or "pieces"
+- [ ] The owner has been told what each tech icon is; the strip is understandable at a glance and no two marks look alike
+- [ ] Insights are the clear highlight of the page, shown with real Atlas data
+- [ ] The page is noticeably more colourful and striking, while staying readable and AA-compliant
+- [ ] Everything else from the first version's criteria still holds
+
+
+## Look and feel (first version, 2026-12-05; see revision 2 above)
 
 - **Beautiful, minimalist, clutter-free.** Mostly a clean, light page: white and warm-tinted neutrals, lots of whitespace, few sections.
 - **Colour is used with restraint.** Use the app's burgundy brand palette (ticket 17), the same as the real app, but as an accent, never as large flat fills that overpower the page. Good places for it: the primary button, link text, small icon accents, a faint tinted glow or gradient behind the product visual, and focus rings. No big burgundy sections or saturated backgrounds.
@@ -55,7 +163,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 
 **Blocked by:** 17 (done)
 
-**Status:** done
+**Status:** needs-discussion (revision 2 below; first version shipped 2026-12-05)
 
 - [x] Uses the brand palette from ticket 17 with restraint: `#7E273A` for the primary button and link text, `#6A1D2E` for button hover, and brand-50 … brand-900 for accents only. No large saturated fills; the page reads as mostly clean and light.
 - [x] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
