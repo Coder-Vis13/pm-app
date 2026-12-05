@@ -166,8 +166,8 @@ export function ProjectOverviewPage({
           onEditTeam={() => setTeamDialogOpen(true)}
         />
 
-        <section className="space-y-4">
-          <SectionLabel>Project health</SectionLabel>
+        {/* The card carries its own "Project health" heading. */}
+        <section>
           <ProjectHealth health={data.health} />
         </section>
 

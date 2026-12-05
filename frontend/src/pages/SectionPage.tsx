@@ -133,14 +133,10 @@ export function SectionPage({
           </button>
 
           <div className="flex items-start justify-between gap-6">
-            <div className="min-w-0 space-y-2">
+            <div className="min-w-0">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 {sectionName ?? "Section"}
               </h1>
-
-              <p className="text-sm text-muted-foreground">
-                Organize and track the work in this section.
-              </p>
             </div>
 
             <Button
@@ -167,7 +163,7 @@ export function SectionPage({
           ) : summary ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm tabular-nums">
                   <span className="font-medium text-foreground">
                     {summary.total}{" "}
                     {summary.total === 1 ? "task" : "tasks"}

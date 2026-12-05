@@ -190,10 +190,6 @@ export function HomePage({
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Home
           </h1>
-
-          <p className="text-sm text-muted-foreground">
-            A quick view of your projects and current work.
-          </p>
         </header>
 
         {/* Projects */}
@@ -274,7 +270,7 @@ export function HomePage({
                     {overview && (
                       <div className="mt-5 space-y-3 pl-11">
                         <div className="flex items-center justify-between gap-4 text-sm">
-                          <div className="flex items-center gap-4 text-muted-foreground">
+                          <div className="flex items-center gap-4 tabular-nums text-muted-foreground">
                             <span>
                               {overview.tasks.total}{" "}
                               {overview.tasks.total === 1
@@ -301,7 +297,7 @@ export function HomePage({
                           </ProgressTrack>
                         </Progress>
 
-                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
                           <HealthBadge
                             health={overview.health.status}
                             label={HEALTH_LABELS[overview.health.status]}

@@ -346,7 +346,7 @@ export function TaskTable({
                     {headerGroup.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="h-9 whitespace-nowrap bg-neutral-50/80 px-4 text-[11px] font-medium uppercase tracking-wide text-neutral-500"
+                        className="h-9 whitespace-nowrap bg-neutral-50/80 px-4 text-xs font-medium text-neutral-500"
                       >
                         {header.isPlaceholder ? null : header.column.getCanSort() ? (
                           <button
