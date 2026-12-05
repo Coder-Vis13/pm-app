@@ -28,7 +28,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 | `workspace_members` | `workspace_id` → `workspace` (cascade), `user_id` → `app_user` (cascade), `role role_type` default `viewer`, `created_at` | Unique (`workspace_id`, `user_id`). |
 | `project` | `name text` not null, `workspace_id` → `workspace`, `created_by` → `app_user`, `description text`, `created_at`, `is_deleted bool` default false, `deleted_at` | Unique (`workspace_id`, `name`) among non-deleted Projects. |
 | `project_members` | `project_id` → `project` (cascade), `user_id` → `app_user`, `role role_type` default `viewer` | Unique (`project_id`, `user_id`). A Project Member must be a Member of the Project's Workspace (trigger). |
-| `section` | `project_id` → `project` (cascade), `name text` not null, `position int` not null, `description text`, `created_at`, `is_deleted`, `deleted_at` | Unique (`project_id`, `name`) among non-deleted; unique (`project_id`, `position`), deferred. |
+| `section` | `project_id` → `project` (cascade), `name text` not null, `position int` (NULL once soft-deleted), `description text`, `created_at`, `is_deleted`, `deleted_at` | Unique (`project_id`, `name`) among non-deleted; unique (`project_id`, `position`), deferred. |
 | `task` | `title text` not null, `description`, `project_id` → `project` (cascade), `section_id` → `section`, `parent_task_id` → `task` (set null), `delay_cause_id` → `delay_cause`, `status status_type` default `to_do`, `priority priority_level` not null, `risk_score int` default 0, `start_date`, `due_date`, `position int` (NULL once soft-deleted), `created_by` → `app_user`, `updated_by` → `app_user` not null, `created_at`, `updated_at` not null default now(), `version int` not null default 1, `is_deleted`, `deleted_at` | (`section_id`, `project_id`) → `section` (restrict), so a Task's Section is in its Project. Unique (`project_id`, `title`) among non-deleted; unique (`section_id`, `position`), deferred. `risk_score` is unused by the app. |
 | `task_assignees` | `task_id` → `task` (cascade), `user_id` → `app_user` | Unique (`task_id`, `user_id`). An Assignee must be a Project Member (trigger). |
 | `task_dependencies` | `blocking_task_id` → `task`, `blocked_task_id` → `task`, `created_at` | Unique pair; check: both set and different. Created through `create_task_dependency`. |
@@ -54,6 +54,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 | `project_members` | `project_member_workspace_check` (before insert, update) | `check_project_member_workspace` | Rejects users who aren't Workspace Members. |
 | `project` | `project_soft_delete_trigger` (after soft delete) | `soft_delete_project_cascade` | Soft-deletes the Project's Sections and Tasks. |
 | `section` | `set_section_position_trigger` (before insert) | `set_section_position` | Appends the Section to its Project. |
+| `section` | `release_section_position_trigger` (before soft delete) | `release_section_position` | Clears the deleted Section's position so siblings can take it. |
 | `section` | `section_soft_delete_cleanup` (after soft delete) | `detach_tasks_on_section_delete` | Moves its Tasks to unsectioned. |
 | `section` | `compact_section_positions_trigger` (after soft delete) | `compact_section_positions` | Closes the position gap. |
 

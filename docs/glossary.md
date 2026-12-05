@@ -28,11 +28,11 @@ A body of work inside a **Workspace**, made up of **Tasks** optionally grouped i
 _Avoid_: Board, initiative
 
 **Section**:
-An ordered grouping of **Tasks** within a **Project**; a Task may also sit in no Section (unsectioned), which is where its Tasks go if the Section is deleted.
+An ordered grouping of **Tasks** within a **Project**; a Task may also sit in no Section (unsectioned), which is where its Tasks go if the Section is deleted. A deleted Section drops out of its Project's order; it is never restored.
 _Avoid_: Column, list, group, phase
 
 **Task**:
-A single piece of work in a **Project**, with a **Status**, **Priority**, a **Start Date** and **Due Date**, and zero or more **Assignees**.
+A single piece of work in a **Project**, with a **Status**, **Priority**, a **Start Date** and **Due Date**, and zero or more **Assignees**. A deleted Task keeps its Task History but drops out of its Section's order; it is never restored.
 _Avoid_: Issue, ticket, item, card
 
 **Subtask**:
