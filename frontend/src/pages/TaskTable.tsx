@@ -42,6 +42,7 @@ import {
 } from "./section-task-ui";
 
 import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDialog";
+import { useTaskDetailDialog } from "@/components/task-detail-dialog/useTaskDetailDialog";
 
 type TaskRow = SectionTask | MyTask;
 
@@ -87,14 +88,8 @@ export function TaskTable({
     new Set()
   );
 
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  // Bumped on every open so TaskDetailDialog remounts with fresh state.
-  const [taskDialogKey, setTaskDialogKey] = useState(0);
-
-  const openTask = useCallback((taskId: string) => {
-    setSelectedTaskId(taskId);
-    setTaskDialogKey((key) => key + 1);
-  }, []);
+  const { openTask, closeTask, dialogKey, dialogProps } =
+    useTaskDetailDialog();
 
   useEffect(() => {
     if (!taskToOpen) return;
@@ -488,15 +483,13 @@ export function TaskTable({
       </section>
 
       <TaskDetailDialog
-        key={taskDialogKey}
-        taskId={selectedTaskId}
-        open={selectedTaskId !== null}
-        onClose={() => setSelectedTaskId(null)}
+        key={dialogKey}
+        {...dialogProps}
         onUpdated={onTaskUpdated}
         onAddSubtask={
           onAddSubtask
             ? (parentTaskId) => {
-                setSelectedTaskId(null);
+                closeTask();
                 onAddSubtask(parentTaskId);
               }
             : undefined

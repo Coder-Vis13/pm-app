@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -23,6 +23,7 @@ import { SectionProgress } from "./SectionProgress";
 import { SectionLabel } from "./shared";
 import { WorkflowSignals } from "./WorkflowSignals";
 import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDialog";
+import { useTaskDetailDialog } from "@/components/task-detail-dialog/useTaskDetailDialog";
 
 interface ProjectOverviewPageProps {
   projectId: string;
@@ -76,14 +77,7 @@ export function ProjectOverviewPage({
   projectDescription,
   onSectionSelect,
 }: ProjectOverviewPageProps) {
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  // Bumped on every open so TaskDetailDialog remounts with fresh state.
-  const [taskDialogKey, setTaskDialogKey] = useState(0);
-
-  function openTask(taskId: string) {
-    setSelectedTaskId(taskId);
-    setTaskDialogKey((key) => key + 1);
-  }
+  const { openTask, dialogKey, dialogProps } = useTaskDetailDialog();
 
   const {
     data: coreData,
@@ -220,10 +214,8 @@ export function ProjectOverviewPage({
       </div>
 
       <TaskDetailDialog
-        key={taskDialogKey}
-        taskId={selectedTaskId}
-        open={selectedTaskId !== null}
-        onClose={() => setSelectedTaskId(null)}
+        key={dialogKey}
+        {...dialogProps}
       />
     </div>
   );

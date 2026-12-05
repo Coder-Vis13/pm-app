@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDialog";
+import { useTaskDetailDialog } from "@/components/task-detail-dialog/useTaskDetailDialog";
 
 import { getWorkspaces } from "@/api/workspace";
 import { getProjects } from "@/api/project";
@@ -56,14 +57,8 @@ export function HomePage({
   onMyTasksSelect,
 }: HomePageProps) {
   const queryClient = useQueryClient();
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  // Bumped on every open so TaskDetailDialog remounts with fresh state.
-  const [taskDialogKey, setTaskDialogKey] = useState(0);
-
-  function openTask(taskId: string) {
-    setSelectedTaskId(taskId);
-    setTaskDialogKey((key) => key + 1);
-  }
+  const { selectedTaskId, openTask, dialogKey, dialogProps } =
+    useTaskDetailDialog();
 
   const workspacesQuery = useQuery({
     queryKey: queryKeys.workspaces(),
@@ -435,10 +430,8 @@ export function HomePage({
         
       </div>
       <TaskDetailDialog
-  key={taskDialogKey}
-  taskId={selectedTaskId}
-  open={selectedTaskId !== null}
-  onClose={() => setSelectedTaskId(null)}
+  key={dialogKey}
+  {...dialogProps}
   onUpdated={() => {
     const task =
       selectedTaskId != null
