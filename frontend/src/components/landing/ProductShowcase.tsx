@@ -34,7 +34,7 @@ export function ProductShowcase() {
   const [active, setActive] = useState<ViewId>("overview");
 
   return (
-    <figure className="relative mx-auto w-full max-w-[1120px]">
+    <figure className="relative mx-auto w-full max-w-[980px]">
       {/* A faint brand-tinted glow behind the frame. */}
       <div
         aria-hidden
@@ -100,11 +100,6 @@ export function ProductShowcase() {
           })}
         </div>
       </div>
-
-      <figcaption className="mt-5 text-center text-sm text-neutral-500">
-        Real screens from the demo: the same Atlas Mobile Launch Project you get when you
-        click Try the demo.
-      </figcaption>
     </figure>
   );
 }

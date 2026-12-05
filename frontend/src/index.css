@@ -71,22 +71,100 @@
   --brand-shadow: 51 14 22;
 }
 
-.landing-tool-color,
-.landing-tooltip {
+/*
+ * Revision 2: colour. A burgundy, rose and peach aurora behind the hero, a
+ * deep-burgundy Insights band, glassy cards and a fine grain. Text on all of
+ * it keeps AA contrast: the aurora stays pale where text sits, and the band's
+ * text is white or a 200-level tint on brand-900.
+ */
+.landing-aurora {
+  background:
+    radial-gradient(42% 52% at 12% 8%, oklch(0.62 0.17 11 / 0.42), transparent 70%),
+    radial-gradient(38% 46% at 88% 4%, oklch(0.78 0.13 0 / 0.5), transparent 70%),
+    radial-gradient(50% 50% at 72% 58%, oklch(0.9 0.08 50 / 0.75), transparent 72%),
+    radial-gradient(46% 40% at 20% 72%, oklch(0.93 0.05 30 / 0.8), transparent 70%),
+    oklch(0.985 0.012 40);
+}
+
+/* Fine grain over the colour, so the gradients don't band. */
+.landing-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Large text only: every stop keeps at least 3:1 on the pale aurora. */
+.landing-headline-accent {
+  background: linear-gradient(
+    100deg,
+    var(--color-brand-700) 10%,
+    var(--color-rose-700) 55%,
+    var(--color-orange-700) 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing-glass {
+  background: rgb(255 255 255 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 1px 2px rgb(var(--brand-shadow) / 0.06),
+    0 24px 60px -20px rgb(var(--brand-shadow) / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+/* The Unassigned Gap in the hero's Task History lanes. */
+.landing-gap-stripes {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-rose-500) 0 3px,
+    var(--color-rose-200) 3px 6px
+  );
+}
+
+.landing-band-aurora {
+  background:
+    radial-gradient(50% 60% at 0% 0%, oklch(0.45 0.15 11 / 0.9), transparent 70%),
+    radial-gradient(40% 55% at 100% 20%, oklch(0.5 0.17 0 / 0.55), transparent 70%),
+    radial-gradient(45% 50% at 60% 110%, oklch(0.55 0.13 40 / 0.4), transparent 70%);
+}
+
+/* Insight panels glow in their own accent on hover; the glow is a layer
+   that fades in, so only opacity and transform animate. */
+.landing-glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(80% 60% at 50% 0%, var(--glow), transparent 75%);
   opacity: 0;
 }
-.group\/tool:hover .landing-tool-mono {
-  opacity: 0;
+.landing-glow-card {
+  isolation: isolate;
 }
-.group\/tool:hover .landing-tool-color,
-.group\/tool:hover .landing-tooltip {
-  opacity: 1;
+.landing-glow-card:hover::before {
+  opacity: 0.28;
 }
-.landing-tooltip {
-  transform: translate(-50%, 4px);
+
+.landing-features {
+  background:
+    radial-gradient(40% 40% at 0% 30%, oklch(0.95 0.035 11 / 0.9), transparent 70%),
+    radial-gradient(40% 40% at 100% 60%, oklch(0.95 0.04 50 / 0.9), transparent 70%);
 }
-.group\/tool:hover .landing-tooltip {
-  transform: translate(-50%, 0);
+
+.landing-footer {
+  background:
+    radial-gradient(60% 90% at 50% 120%, oklch(0.88 0.08 20 / 0.8), transparent 70%),
+    radial-gradient(40% 70% at 10% 120%, oklch(0.9 0.07 50 / 0.7), transparent 70%);
 }
 
 /* Feature cards lift on hover; the deeper shadow fades in on a layer
@@ -176,14 +254,50 @@
     transform: translateY(-3px);
   }
 
-  .landing-tool-mono,
-  .landing-tool-color {
-    transition: opacity 300ms ease;
+  .landing-tool-tile {
+    transition: transform 500ms var(--ease-out-expo);
   }
-  .landing-tooltip {
+  .group\/tool:hover .landing-tool-tile {
+    transform: translateY(-3px);
+  }
+
+  /* The aurora drifts, very slowly. */
+  @keyframes landing-drift {
+    50% {
+      transform: translate3d(2%, 1.5%, 0) scale(1.06) rotate(1.5deg);
+    }
+  }
+  .landing-aurora,
+  .landing-band-aurora {
+    animation: landing-drift 22s ease-in-out infinite;
+  }
+
+  /* The hero's wipe from a status board to Flowsight's view. Tailwind's
+     translate and scale utilities set the individual transform properties. */
+  .landing-wipe {
+    transition: translate 1100ms var(--ease-out-expo);
+  }
+  .landing-lens-fade {
     transition:
-      opacity 200ms ease,
-      transform 300ms var(--ease-out-expo);
+      opacity 700ms var(--ease-out-expo),
+      filter 700ms var(--ease-out-expo);
+  }
+  .landing-lens-fade.opacity-0 {
+    filter: blur(3px);
+  }
+  .landing-lane-bar {
+    transition: scale 900ms var(--ease-out-expo);
+    transition-delay: var(--bar-delay, 0ms);
+  }
+
+  .landing-glow-card {
+    transition: transform 500ms var(--ease-out-expo);
+  }
+  .landing-glow-card::before {
+    transition: opacity 500ms var(--ease-out-expo);
+  }
+  .landing-glow-card:hover {
+    transform: translateY(-4px);
   }
 
   .landing-cta:hover::before {
