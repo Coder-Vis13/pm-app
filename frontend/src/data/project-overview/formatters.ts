@@ -39,7 +39,7 @@ export interface SectionProgressRow {
 
 export interface IntelligenceCardViewModel {
   id: string;
-  type: IntelligenceFilter;
+  type: InsightType;
   typeLabel: string;
   title: string;
   metric: string;

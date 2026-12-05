@@ -193,7 +193,7 @@ export function ProjectOverviewPage({
         <section>
           {secondaryLoading ? (
             <p className="text-sm text-neutral-500">
-              Loading project intelligence...
+              Loading Insights...
             </p>
           ) : secondaryError ? (
             <p className="text-sm text-red-600">{secondaryError}</p>
