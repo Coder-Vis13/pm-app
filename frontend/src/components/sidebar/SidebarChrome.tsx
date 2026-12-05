@@ -12,7 +12,12 @@ export function SidebarHeader({
   return (
     <div className="flex shrink-0 items-center justify-between px-3 py-3">
       <div className="flex min-w-0 items-center gap-2">
-        <Layers className="size-4 shrink-0 text-neutral-700" strokeWidth={1.75} />
+        <span
+          aria-hidden
+          className="grid size-6 shrink-0 place-items-center rounded-md bg-brand-600 text-white shadow-sm"
+        >
+          <Layers className="size-3.5" strokeWidth={2} />
+        </span>
         <span className="truncate text-sm font-semibold text-neutral-900">
           {appName}
         </span>
