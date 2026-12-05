@@ -19,7 +19,11 @@ export function ProjectProgress({ rows }: ProjectProgressProps) {
             <ToneDot tone={statusTone(row.status)} />
             {row.label}
           </span>
-          <MetricBar value={row.barPercent} />
+          {/* Each bar takes its Status's colour, matching its dot (ticket 21). */}
+          <MetricBar
+            value={row.barPercent}
+            className={statusTone(row.status).dot}
+          />
           <span className="text-right text-sm tabular-nums text-neutral-800">
             {row.count}
           </span>
