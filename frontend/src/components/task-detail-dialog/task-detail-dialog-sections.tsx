@@ -10,6 +10,7 @@ import {
   GitBranch,
   History,
   ListTree,
+  Plus,
   Target,
   Trash2,
 } from "lucide-react";
@@ -134,12 +135,12 @@ export function TaskDetailDialogSections({
         !parentTaskId && onAddSubtask ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => onAddSubtask(task.id)}
-            className="h-7 border border-neutral-200 bg-background px-2.5 text-xs text-muted-foreground hover:bg-neutral-50 hover:text-foreground"
+            className="text-xs text-foreground shadow-xs"
           >
-            <ListTree className="mr-1 size-3.5" />
+            <Plus className="size-3.5" />
             Add subtask
           </Button>
         ) : null
