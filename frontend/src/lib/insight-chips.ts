@@ -1,17 +1,17 @@
 import type {
   InsightType,
-  IntelligenceFilter,
+  InsightFilter,
 } from "@/data/project-overview/formatters";
 
 export interface InsightChip {
-  id: IntelligenceFilter;
+  id: InsightFilter;
   label: string;
   count: number;
   /** Nothing to show: the chip stays visible but can't be picked. */
   disabled: boolean;
 }
 
-const CHIPS: { id: IntelligenceFilter; label: string }[] = [
+const CHIPS: { id: InsightFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "waiting", label: "Waiting" },
   { id: "handoff", label: "Handoffs" },
@@ -30,7 +30,7 @@ export function insightChips(cards: { type: InsightType }[]): InsightChip[] {
 /** The filter actually shown: a chosen chip that has emptied falls back to All. */
 export function activeInsightFilter(
   chips: InsightChip[],
-  chosen: IntelligenceFilter
-): IntelligenceFilter {
+  chosen: InsightFilter
+): InsightFilter {
   return chips.find((chip) => chip.id === chosen)?.disabled ? "all" : chosen;
 }

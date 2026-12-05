@@ -17,7 +17,7 @@ import { getProjectMembers } from "@/api/user";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
-import { ProjectIntelligence } from "./ProjectIntelligence";
+import { ProjectInsights } from "./ProjectInsights";
 import { ProjectMembersDialog } from "./ProjectMembersDialog";
 import { ProjectOverviewHeader } from "./ProjectOverviewHeader";
 import { ProjectProgress } from "./ProjectProgress";
@@ -46,7 +46,7 @@ const EMPTY_SECONDARY_DATA: ProjectOverviewSecondaryData = {
   workflowMetrics: {
     totalIdleHours: 0,
     handoffCount: 0,
-    overloadedMemberCount: 0,
+    focusMemberCount: 0,
   },
 };
 
@@ -198,9 +198,9 @@ export function ProjectOverviewPage({
           ) : secondaryError ? (
             <p className="text-sm text-red-600">{secondaryError}</p>
           ) : (
-            <ProjectIntelligence
-              cards={data.intelligence}
-              totalCount={data.intelligenceTotal}
+            <ProjectInsights
+              cards={data.insights}
+              totalCount={data.insightTotal}
               onTaskSelect={openTask}
             />
           )}

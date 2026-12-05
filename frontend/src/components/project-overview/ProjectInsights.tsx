@@ -1,30 +1,30 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  filterIntelligenceCards,
-  type IntelligenceCardViewModel,
-  type IntelligenceFilter,
+  filterInsightCards,
+  type InsightCardViewModel,
+  type InsightFilter,
 } from "@/data/project-overview/formatters";
 import { activeInsightFilter, insightChips } from "@/lib/insight-chips";
 import { cn } from "@/lib/utils";
-import { IntelligenceCard } from "./IntelligenceCard";
+import { InsightCard } from "./InsightCard";
 import { SectionLabel } from "./shared";
 
-interface ProjectIntelligenceProps {
-  cards: IntelligenceCardViewModel[];
+interface ProjectInsightsProps {
+  cards: InsightCardViewModel[];
   totalCount: number;
   onTaskSelect?: (taskId: string) => void;
 }
 
-export function ProjectIntelligence({
+export function ProjectInsights({
   cards,
   totalCount,
   onTaskSelect,
-}: ProjectIntelligenceProps) {
-  const [chosen, setChosen] = useState<IntelligenceFilter>("all");
+}: ProjectInsightsProps) {
+  const [chosen, setChosen] = useState<InsightFilter>("all");
   const chips = insightChips(cards);
   const filter = activeInsightFilter(chips, chosen);
-  const visible = filterIntelligenceCards(cards, filter).slice(0, 4);
+  const visible = filterInsightCards(cards, filter).slice(0, 4);
 
   return (
     <div className="space-y-4">
@@ -74,7 +74,7 @@ export function ProjectIntelligence({
 
       <div className="grid gap-3 sm:grid-cols-2">
         {visible.map((card) => (
-          <IntelligenceCard
+          <InsightCard
             key={card.id}
             card={card}
             onTaskSelect={onTaskSelect}

@@ -1,16 +1,16 @@
 import { ArrowUpRight } from "lucide-react";
-import type { IntelligenceCardViewModel } from "@/data/project-overview/formatters";
+import type { InsightCardViewModel } from "@/data/project-overview/formatters";
 import { InsightIconTile } from "./shared";
 
-interface IntelligenceCardProps {
-  card: IntelligenceCardViewModel;
+interface InsightCardProps {
+  card: InsightCardViewModel;
   onTaskSelect?: (taskId: string) => void;
 }
 
-export function IntelligenceCard({
+export function InsightCard({
   card,
   onTaskSelect,
-}: IntelligenceCardProps) {
+}: InsightCardProps) {
   const content = (
     <>
       <div className="mb-3 flex items-start justify-between gap-3">

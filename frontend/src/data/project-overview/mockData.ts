@@ -21,7 +21,7 @@ export interface ProjectOverviewSecondaryData {
   workflowMetrics: {
     totalIdleHours: number;
     handoffCount: number;
-    overloadedMemberCount: number;
+    focusMemberCount: number;
   };
 }
 
@@ -69,7 +69,7 @@ export async function fetchProjectOverviewSecondary(
     workflowMetrics: {
       totalIdleHours: metrics.totalIdleHours ?? 0,
       handoffCount: metrics.assigneeHandoffs?.length ?? 0,
-      overloadedMemberCount: countFocusInsights(normalizedInsights),
+      focusMemberCount: countFocusInsights(normalizedInsights),
     },
   };
 }

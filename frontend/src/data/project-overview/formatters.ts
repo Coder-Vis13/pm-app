@@ -7,10 +7,10 @@ import {
   type ProjectOverviewRawData,
 } from "./mockData";
 
-export type IntelligenceFilter = "all" | "waiting" | "handoff" | "focus";
+export type InsightFilter = "all" | "waiting" | "handoff" | "focus";
 
 /** One kind of Insight: Waiting, Handoff or Focus. */
-export type InsightType = Exclude<IntelligenceFilter, "all">;
+export type InsightType = Exclude<InsightFilter, "all">;
 
 export interface HealthDisplay {
   status: HealthStatus;
@@ -37,7 +37,7 @@ export interface SectionProgressRow {
   progressPercent: number;
 }
 
-export interface IntelligenceCardViewModel {
+export interface InsightCardViewModel {
   id: string;
   type: InsightType;
   typeLabel: string;
@@ -50,7 +50,7 @@ export interface IntelligenceCardViewModel {
 export interface WorkflowSignalsViewModel {
   waitingHours: string;
   handoffCount: number;
-  focusPeopleCount: number;
+  focusMemberCount: number;
 }
 
 export interface ProjectOverviewViewModel {
@@ -63,8 +63,8 @@ export interface ProjectOverviewViewModel {
   health: HealthDisplay;
   statusRows: StatusProgressRow[];
   sections: SectionProgressRow[];
-  intelligence: IntelligenceCardViewModel[];
-  intelligenceTotal: number;
+  insights: InsightCardViewModel[];
+  insightTotal: number;
   workflowSignals: WorkflowSignalsViewModel;
 }
 
@@ -293,9 +293,9 @@ function formatInsightExplanation(
   return formatFocusExplanation(metrics);
 }
 
-export function formatIntelligenceCards(
+export function formatInsightCards(
   raw: ProjectOverviewRawData
-): IntelligenceCardViewModel[] {
+): InsightCardViewModel[] {
   const { insights, projectMeta } = raw;
 
   return insights.map((insight) => {
@@ -327,14 +327,14 @@ export function formatWorkflowSignals(
   return {
     waitingHours: formatDuration(workflowMetrics.totalIdleHours),
     handoffCount: workflowMetrics.handoffCount,
-    focusPeopleCount: workflowMetrics.overloadedMemberCount,
+    focusMemberCount: workflowMetrics.focusMemberCount,
   };
 }
 
 export function buildProjectOverviewViewModel(
   raw: ProjectOverviewRawData
 ): ProjectOverviewViewModel {
-  const intelligence = formatIntelligenceCards(raw);
+  const insights = formatInsightCards(raw);
 
   return {
     projectId: raw.overview.projectId,
@@ -346,16 +346,16 @@ export function buildProjectOverviewViewModel(
     health: formatHealthDisplay(raw),
     statusRows: formatStatusRows(raw),
     sections: formatSectionRows(raw),
-    intelligence,
-    intelligenceTotal: intelligence.length,
+    insights,
+    insightTotal: insights.length,
     workflowSignals: formatWorkflowSignals(raw),
   };
 }
 
-export function filterIntelligenceCards(
-  cards: IntelligenceCardViewModel[],
-  filter: IntelligenceFilter
-): IntelligenceCardViewModel[] {
+export function filterInsightCards(
+  cards: InsightCardViewModel[],
+  filter: InsightFilter
+): InsightCardViewModel[] {
   if (filter === "all") return cards;
   return cards.filter((card) => card.type === filter);
 }
