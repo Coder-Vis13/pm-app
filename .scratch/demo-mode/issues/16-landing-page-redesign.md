@@ -22,7 +22,7 @@
 ## Copy
 
 - Well-written and easy to follow for someone who has never heard of the app. Every section says what it is and why it matters, in plain sentences.
-- **Not dumbed-down.** Recruiters probably use PM tools (Jira, Linear, Asana) themselves. Use the real vocabulary of the space with confidence, where it is accurate: dependencies, blockers, handoffs, status workflow, at-risk projects, cycle and wait time, audit trail, activity feed, ownership, triage. The page should show the builder understands how product teams actually run work.
+- **Not dumbed-down.** Recruiters probably use PM tools (Jira, Linear, Asana) themselves. Use the real vocabulary of the space with confidence, where it is accurate: dependencies, blockers, handoffs, status workflow, at-risk projects, wait time, handoffs, triage (but where the glossary says to avoid a term, e.g. "audit trail" or "owner", the glossary wins). The page should show the builder understands how product teams actually run work.
 - Keep the glossary's vocabulary (`docs/glossary.md`): Workspace, Project, Section, Task, Dependency, Project Health, Insight, Task History. One concrete technical detail is fine where it earns its place.
 - Short and specific, with no marketing filler (no testimonials, pricing, logo walls or invented stats).
 
