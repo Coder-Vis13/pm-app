@@ -55,19 +55,19 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 
 **Blocked by:** 17 (done)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Uses the brand palette from ticket 17 with restraint: `#7E273A` for the primary button and link text, `#6A1D2E` for button hover, and brand-50 … brand-900 for accents only. No large saturated fills; the page reads as mostly clean and light.
-- [ ] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
-- [ ] Real Atlas Mobile Launch screenshot(s) shown in a clean frame; images optimised (WebP, 2x) and sized so the layout doesn't jump while they load
-- [ ] 3–4 feature blocks in glossary vocabulary, with copy that is clear to a newcomer yet fluent in PM-tool lingo
-- [ ] Tech stack is a horizontal strip of tool icons (no text list), each with an accessible label and tooltip, wrapping cleanly on mobile
-- [ ] Footer has the reach-out line and working GitHub, LinkedIn and email links (external links open in a new tab)
-- [ ] Smooth entrance, scroll-reveal and hover animations as described; transform, opacity and filter only; all turned off under `prefers-reduced-motion`; no new animation dependency
-- [ ] Has its own personality, is inspired by but not copied from Linear, and is not jarring or loud
-- [ ] Desktop page height is about two to three scrolls; the layout works at mobile, tablet and desktop widths
-- [ ] DM-2, DM-3 and the demo working, error and retry states still behave as before
-- [ ] Accessible: semantic headings, visible focus states, AA contrast, alt text on screenshots
-- [ ] DM-1 in `docs/features/demo-mode/spec.md` is updated to describe the new landing page
-- [ ] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
-- [ ] Checked in the browser at desktop and mobile widths
+- [x] Uses the brand palette from ticket 17 with restraint: `#7E273A` for the primary button and link text, `#6A1D2E` for button hover, and brand-50 … brand-900 for accents only. No large saturated fills; the page reads as mostly clean and light.
+- [x] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
+- [x] Real Atlas Mobile Launch screenshot(s) shown in a clean frame; images optimised (WebP, 2x) and sized so the layout doesn't jump while they load
+- [x] 3–4 feature blocks in glossary vocabulary, with copy that is clear to a newcomer yet fluent in PM-tool lingo
+- [x] Tech stack is a horizontal strip of tool icons (no text list), each with an accessible label and tooltip, wrapping cleanly on mobile
+- [x] Footer has the reach-out line and working GitHub, LinkedIn and email links (external links open in a new tab)
+- [x] Smooth entrance, scroll-reveal and hover animations as described; transform, opacity and filter only; all turned off under `prefers-reduced-motion`; no new animation dependency
+- [x] Has its own personality, is inspired by but not copied from Linear, and is not jarring or loud
+- [x] Desktop page height is about two to three scrolls; the layout works at mobile, tablet and desktop widths
+- [x] DM-2, DM-3 and the demo working, error and retry states still behave as before
+- [x] Accessible: semantic headings, visible focus states, AA contrast, alt text on screenshots
+- [x] DM-1 in `docs/features/demo-mode/spec.md` is updated to describe the new landing page
+- [x] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
+- [x] Checked in the browser at desktop and mobile widths
