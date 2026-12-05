@@ -25,11 +25,8 @@ import { queryKeys } from "@/lib/query-keys";
 import type { StatusType } from "@/types/database";
 
 import { TaskTable } from "./TaskTable";
-import {
-  ErrorState,
-  PAGE_CONTAINER,
-  SummarySkeleton,
-} from "./section-task-ui";
+import { PAGE_CONTAINER } from "./section-task-format";
+import { ErrorState, SummarySkeleton } from "./section-task-ui";
 
 import { CreateTaskDialog } from "../components/task/CreateTaskDialog";
 

@@ -39,7 +39,7 @@ import {
   getInitials,
   PRIORITY_LABELS,
   STATUS_LABELS,
-} from "@/pages/section-task-ui";
+} from "@/pages/section-task-format";
 import {
   formatRelativeTime,
   type ActivityEntry,

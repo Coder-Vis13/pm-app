@@ -45,7 +45,7 @@ import {
 import {
   STATUS_LABELS,
   statusBadgeVariant,
-} from "@/pages/section-task-ui";
+} from "@/pages/section-task-format";
 
 interface TaskDetailDialogSectionsProps {
   task: Task;
