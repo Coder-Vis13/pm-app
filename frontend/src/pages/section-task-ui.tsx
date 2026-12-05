@@ -11,10 +11,7 @@ import {
   Plus,
 } from "lucide-react";
 
-import {
-  PriorityBadge as SharedPriorityBadge,
-  StatusBadge as SharedStatusBadge,
-} from "@/components/task/ToneBadges";
+import { PriorityBadge, StatusBadge } from "@/components/task/ToneBadges";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { PriorityLevel, StatusType, TaskAssignee } from "@/types/database";
@@ -108,32 +105,15 @@ export function AssigneeCell({
   );
 }
 
-export function PriorityBadge({
-  priority,
-}: {
-  priority: PriorityLevel;
-}) {
-  return (
-    <SharedPriorityBadge
-      priority={priority}
-      dot
-      className="h-6 rounded-md px-2 text-xs font-normal"
-    />
-  );
+// The task table's badge shape: squarer than the default pill, with a dot.
+const TABLE_BADGE_CLASS = "h-6 rounded-md px-2 text-xs font-normal";
+
+export function TablePriorityBadge({ priority }: { priority: PriorityLevel }) {
+  return <PriorityBadge priority={priority} dot className={TABLE_BADGE_CLASS} />;
 }
 
-export function StatusBadge({
-  status,
-}: {
-  status: StatusType;
-}) {
-  return (
-    <SharedStatusBadge
-      status={status}
-      dot
-      className="h-6 rounded-md px-2 text-xs font-normal"
-    />
-  );
+export function TableStatusBadge({ status }: { status: StatusType }) {
+  return <StatusBadge status={status} dot className={TABLE_BADGE_CLASS} />;
 }
 
 export function DueDateCell({

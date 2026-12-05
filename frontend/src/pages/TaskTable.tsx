@@ -34,11 +34,11 @@ import {
   DueDateCell,
   EmptyTasksState,
   ErrorState,
-  PriorityBadge,
   SortIcon,
-  StatusBadge,
   SubtaskIndicator,
+  TablePriorityBadge,
   TableSkeleton,
+  TableStatusBadge,
 } from "./section-task-ui";
 
 import { TaskDetailDialog } from "@/components/task-detail-dialog/TaskDetailDialog";
@@ -262,14 +262,14 @@ export function TaskTable({
           );
         },
         cell: ({ row }) => (
-          <PriorityBadge priority={row.original.priority} />
+          <TablePriorityBadge priority={row.original.priority} />
         ),
       },
       {
         accessorKey: "status",
         header: "Status",
         cell: ({ row }) => (
-          <StatusBadge status={row.original.status} />
+          <TableStatusBadge status={row.original.status} />
         ),
       },
       {
@@ -447,13 +447,13 @@ export function TaskTable({
                             </TableCell>
 
                             <TableCell className="px-4 py-2.5">
-                              <PriorityBadge
+                              <TablePriorityBadge
                                 priority={subtask.priority}
                               />
                             </TableCell>
 
                             <TableCell className="px-4 py-2.5">
-                              <StatusBadge
+                              <TableStatusBadge
                                 status={subtask.status}
                               />
                             </TableCell>
