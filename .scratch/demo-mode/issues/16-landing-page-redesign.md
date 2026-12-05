@@ -103,10 +103,10 @@ Keep everything from the first version that still applies:
 ### Revision 2 acceptance criteria
 
 - [ ] The headline, product-visual concept and visual direction were agreed with the owner before implementation (record the decisions in Comments)
-- [ ] The pill, the screenshot caption, the "Built with" heading and paragraph, and the second footer line are removed; the "What it does" lead is rewritten without "all live in the demo" or "pieces"
-- [ ] The owner has been told what each tech icon is; the strip is understandable at a glance and no two marks look alike
-- [ ] Insights are the clear highlight of the page, shown with real Atlas data
-- [ ] The page is noticeably more colourful and striking, while staying readable and AA-compliant
+- [x] The pill, the screenshot caption, the "Built with" heading and paragraph, and the second footer line are removed; the "What it does" lead is rewritten without "all live in the demo" or "pieces"
+- [x] The owner has been told what each tech icon is; the strip is understandable at a glance and no two marks look alike
+- [x] Insights are the clear highlight of the page, shown with real Atlas data
+- [x] The page is noticeably more colourful and striking, while staying readable and AA-compliant
 - [ ] Everything else from the first version's criteria still holds
 
 
@@ -194,3 +194,11 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
   - Directly after the hero (E): a full-bleed, deep-burgundy Insights band with light text and one panel each for Waiting, Handoff and Focus. Each panel gets its own accent colour, a big real number or visual, and a one-line plain explanation. The generic feature grid moves below the band.
   - Every number and example must come from the real Atlas fixture (`backend/src/demo/demoData.ts`) as computed by the real Insights code. No invented multipliers; the sketch's "3× peers" was only a placeholder.
 - **Visual direction: "go all in".** Burgundy → rose → peach mesh/aurora hero background, the dark Insights band, coloured tiles per Insight type, bolder type-scale contrast, grain/noise texture, glassy cards and a glow on hover. It must still be readable with AA contrast everywhere (including on the gradient and the dark band), and reduced motion must still be respected.
+
+**2026-12-05: revision 2 built.**
+- **Hero:** the agreed headline on a burgundy → rose → peach aurora with grain. Beside it, the visual (A) shows the real Atlas Task "Resolve payment-service integration" as a status board card (Blocked, Critical, Overdue, Priya Nair). It wipes, using transforms only, into Flowsight's view of the Task: its Waiting Insight, its Handoff Insight, and its Task History as Status and Assignee lanes drawn to scale. It auto-plays a few times, pauses on hover and stops once a view is picked. Under reduced motion it starts on Flowsight's view and never switches.
+- **Insights band (E):** deep burgundy, with one glassy panel per Insight type, each with its own accent (amber, rose, sky). Waiting: 350+ Working Hours Idle in one still-open idle period, more Idle Time than every other Atlas Task combined. Handoff: a 296-Working-Hour Unassigned Gap between Mateo Silva and Priya Nair (37 working days, 1 Handoff). Focus: 5 In Progress Tasks at once and 11 Tasks Started; in the demo, that Member is the visitor.
+- **Real figures only:** `frontend/src/data/landing/atlas-insights.json` is a snapshot of the real Insight pipeline's output on seeded Atlas. `backend/test/landing-insights.test.ts` seeds Atlas and recomputes every value at both ends of a seed week. Idle Time that is still running grows from 352 to 392 Working Hours through the week as the whole-week seed shift rolls over, so the page shows it as a floor ("350+") and says the demo may show more. `frontend/test/insight-showcase.test.ts` covers how the page derives what it shows (the floor, working days, and lane proportions).
+- **Tech strip:** a visible name under every icon. Icons are always in brand colour, so Vite's and Supabase's bolts differ, and tooltips are gone. TanStack Query uses TanStack's own logo (from the tanstack.com repo) instead of the React Query atom.
+- **Removed:** the pill, the screenshot caption, the "Built with" heading and paragraph, and the second footer line. The "What it does" lead is now "Everything below runs on a Project with weeks of real Task History behind it." Feature cards have coloured gradient icon tiles, the screenshots follow them, and the footer sits on a warm gradient.
+- **Open: page length.** The page is about 4.3 viewports tall at 1440×900 (about 3.3 scrolls), up from the first version because of the Insights band, so the "two to three scrolls" criterion is borderline. That's why "Everything else from the first version's criteria still holds" is left unticked for the owner to judge. Dropping or shrinking the screenshots would be the easiest cut.
