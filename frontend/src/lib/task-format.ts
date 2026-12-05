@@ -1,8 +1,5 @@
 import type { PriorityLevel, StatusType } from "@/types/database";
 
-export const PAGE_CONTAINER =
-  "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10";
-
 export const STATUS_LABELS: Record<StatusType, string> = {
   to_do: "To do",
   in_progress: "In progress",

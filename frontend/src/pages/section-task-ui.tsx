@@ -23,7 +23,7 @@ import {
   priorityBadgeVariant,
   STATUS_LABELS,
   statusBadgeVariant,
-} from "./section-task-format";
+} from "@/lib/task-format";
 
 export function SubtaskIndicator({
   count,

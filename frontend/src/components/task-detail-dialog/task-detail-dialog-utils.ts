@@ -9,7 +9,7 @@ import type {
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
-} from "@/pages/section-task-format";
+} from "@/lib/task-format";
 
 export interface DependencyDetails {
   id: string;

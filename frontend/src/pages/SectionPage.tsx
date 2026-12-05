@@ -25,10 +25,12 @@ import { queryKeys } from "@/lib/query-keys";
 import type { StatusType } from "@/types/database";
 
 import { TaskTable } from "./TaskTable";
-import { PAGE_CONTAINER } from "./section-task-format";
 import { ErrorState, SummarySkeleton } from "./section-task-ui";
 
 import { CreateTaskDialog } from "../components/task/CreateTaskDialog";
+
+const PAGE_CONTAINER =
+  "mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10";
 
 interface SectionPageProps {
   projectId: string;
