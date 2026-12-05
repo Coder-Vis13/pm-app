@@ -40,3 +40,13 @@ export async function createTaskIn(
     201
   );
 }
+
+/** Lists `projectId`'s Tasks, Subtasks included, via the API. */
+export async function listTasks(api: TestApi, user: TestUser, projectId: string): Promise<Task[]> {
+  return json(await api.requestAs(user, `/api/tasks/project/${projectId}`), 200);
+}
+
+/** Soft-deletes `task` via the API and returns the response. */
+export async function deleteTask(api: TestApi, user: TestUser, task: Pick<Task, "id" | "updated_at">) {
+  return api.requestAs(user, `/api/tasks/${task.id}`, sendJson("DELETE", { expectedUpdatedAt: task.updated_at }));
+}

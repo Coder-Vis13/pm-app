@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { startApi, type TestApi } from "./support/api";
 import { PERSONAS, setUpDemo } from "./support/demo";
 import { json, sendAs } from "./support/http";
-import { createProject, createTaskIn } from "./support/projects";
+import { createProject, createTaskIn, listTasks } from "./support/projects";
 import { runSql } from "./support/sql";
 import {
   adminClient,
@@ -269,7 +269,7 @@ async function visibleData(api: TestApi, user: TestUser) {
   for (const workspace of workspaces) {
     for (const project of await get(`/api/projects/workspace/${workspace.id}`)) {
       const tasks = [];
-      for (const task of await get(`/api/tasks/project/${project.id}`)) {
+      for (const task of await listTasks(api, user, project.id)) {
         tasks.push({ task, history: await get(`/api/history/tasks/${task.id}`) });
       }
       projects.push({ project, members: await get(`/api/projects/${project.id}/members`), tasks });

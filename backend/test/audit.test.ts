@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createTask as createTaskInService } from "../src/services/taskService";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
-import { createProject, createTaskIn } from "./support/projects";
+import { createProject, createTaskIn, deleteTask } from "./support/projects";
 import {
   adminClient,
   createAnonymousUser,
@@ -78,14 +78,7 @@ test("a Demo Visitor's Task changes are recorded in Task History but not sealed"
     ),
     200
   );
-  await json(
-    await api.requestAs(
-      demoVisitor,
-      `/api/tasks/${task.id}`,
-      sendJson("DELETE", { expectedUpdatedAt: moved.updated_at })
-    ),
-    204
-  );
+  await json(await deleteTask(api, demoVisitor, moved), 204);
 
   // create, edit, status change and delete each add a History row
   const taskIds = await deletedTaskHistoryIds(task.id);

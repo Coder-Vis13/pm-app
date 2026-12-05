@@ -7,7 +7,7 @@ import type { Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
 import { JORDAN, LINA, MATEO, NOAH, PRIYA, setUpDemo, type DemoSetup } from "./support/demo";
-import { createProject } from "./support/projects";
+import { createProject, listTasks } from "./support/projects";
 import {
   adminClient,
   createAnonymousUser,
@@ -37,10 +37,6 @@ function rolesByUser(members: { user_id: string; role: string }[]): Record<strin
 
 function sortedTimes(rows: { created_at: string }[]): string[] {
   return rows.map((row) => row.created_at).sort((a, b) => Date.parse(a) - Date.parse(b));
-}
-
-async function listTasks(api: TestApi, user: TestUser, projectId: string): Promise<Task[]> {
-  return json(await api.requestAs(user, `/api/tasks/project/${projectId}`), 200);
 }
 
 test("setup seeds Atlas Mobile Launch into the Demo Visitor's Workspace and returns its IDs", async (t) => {
