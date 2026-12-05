@@ -1,4 +1,4 @@
-import type { Section, Task } from "../../src/types/database";
+import type { Project, Section, Task } from "../../src/types/database";
 import type { TestApi } from "./api";
 import { json, sendJson } from "./http";
 import type { TestUser } from "./users";
@@ -15,20 +15,20 @@ export async function createEmptyProject(
   api: TestApi,
   user: TestUser,
   name: string
-): Promise<Omit<TestProject, "sectionId">> {
+): Promise<Omit<TestProject, "sectionId"> & { project: Project }> {
   const [workspace] = await json(await api.requestAs(user, "/api/workspaces"), 200);
-  const project = await json(
+  const project: Project = await json(
     await api.requestAs(user, "/api/projects", sendJson("POST", { name, workspaceId: workspace.id })),
     201
   );
-  return { workspaceId: workspace.id, projectId: project.id };
+  return { workspaceId: workspace.id, projectId: project.id, project };
 }
 
 /** Creates a Project named `name` with one Section in `user`'s first Workspace, via the API. */
 export async function createProject(api: TestApi, user: TestUser, name: string): Promise<TestProject> {
-  const project = await createEmptyProject(api, user, name);
-  const section = await createSectionIn(api, user, project.projectId, "To do");
-  return { ...project, sectionId: section.id };
+  const { workspaceId, projectId } = await createEmptyProject(api, user, name);
+  const section = await createSectionIn(api, user, projectId, "To do");
+  return { workspaceId, projectId, sectionId: section.id };
 }
 
 /** Creates a Section named `name` at the end of `projectId`, via the API. */
