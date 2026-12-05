@@ -39,7 +39,7 @@
   Each block has an icon, a title and one or two sentences.
 - **Built with:** a neat horizontal strip of **tool icons, not words**: React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query, Node.js, Express, Supabase and PostgreSQL.
   - Use brand SVG logos, e.g. from Simple Icons, inlined or as local assets with no runtime CDN.
-  - Each icon has an accessible label and a hover/focus tooltip with the tool's name.
+  - Each icon has an accessible label and a hover tooltip with the tool's name.
   - The icons share a size and spacing, are monochrome by default and turn to brand colour on hover, and wrap neatly on small screens.
   - One optional short line can describe the architecture, e.g. "React talks only to an Express API; the API owns auth, business logic and Supabase access."
 - **Footer:** a short, friendly line inviting people to reach out, such as "Built by Vismaya Gowda — open to opportunities, I'd love to hear from you." It has icon links to:
@@ -71,3 +71,9 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 - [x] DM-1 in `docs/features/demo-mode/spec.md` is updated to describe the new landing page
 - [x] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
 - [x] Checked in the browser at desktop and mobile widths
+
+## Comments
+
+**2026-12-05: tech icons are hover-only.** The "Built with" icons are no longer focusable, so their tooltip shows on hover only. Each icon does nothing when activated, so making all ten focusable added ten empty tab stops between the hero and the footer. Screen readers still announce each tool by its `aria-label` as they read the list.
+
+**2026-12-05: review fixes.** Copy checked against the glossary: Project Health now names everything its Health Score counts (Waiting, Blocked and Overdue Tasks, Tasks with Open Dependencies, low Progress); Focus is described as being spread across In Progress Tasks or Tasks Started, not as workload; "owners" became Assignees and Unassigned Gaps; Task History is no longer called an audit trail, which could be confused with the Audit Chain. The architecture line now says the browser signs in through Supabase Auth itself. Header Source and View the source links turn brand-600 on hover.
