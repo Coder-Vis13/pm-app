@@ -91,7 +91,10 @@ export function ProjectRow({
               : "text-neutral-700 group-hover/project:text-neutral-900"
           )}
         >
-          <ProjectMark projectId={project.id} />
+          <ProjectMark
+            projectId={project.id}
+            selected={isSelected && selected.type === "project"}
+          />
           <span className="truncate">{project.name}</span>
         </button>
 

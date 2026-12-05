@@ -246,11 +246,7 @@ export function HomePage({
                   >
                     <div className="flex items-start justify-between gap-5">
                       <div className="flex min-w-0 items-start gap-3">
-                        <ProjectMark
-                          projectId={project.id}
-                          size="md"
-                          className="mt-0.5"
-                        />
+                        <ProjectMark projectId={project.id} size="md" />
 
                         <div className="min-w-0">
                           <h3 className="truncate text-sm font-semibold text-foreground">
