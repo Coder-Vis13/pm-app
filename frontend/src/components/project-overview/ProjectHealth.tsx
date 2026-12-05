@@ -1,23 +1,11 @@
-import { Badge } from "@/components/ui/badge";
+import { HealthBadge } from "@/components/task/ToneBadges";
 import type { ProjectOverviewViewModel } from "@/data/project-overview/formatters";
-import { cn } from "@/lib/utils";
 import { MetricBar } from "./shared";
 
 interface ProjectHealthProps {
   health: ProjectOverviewViewModel["health"];
 }
 
-const healthBadgeVariant = {
-  healthy: "success",
-  at_risk: "warning",
-  critical: "danger",
-} as const;
-
-const healthDotClass = {
-  healthy: "bg-emerald-500",
-  at_risk: "bg-amber-500",
-  critical: "bg-red-500",
-} as const;
 
 export function ProjectHealth({ health }: ProjectHealthProps) {
   return (
@@ -28,15 +16,7 @@ export function ProjectHealth({ health }: ProjectHealthProps) {
             <h3 className="text-base font-medium text-neutral-900">
               Project health
             </h3>
-            <Badge variant={healthBadgeVariant[health.status]}>
-              <span
-                className={cn(
-                  "mr-1.5 size-1.5 rounded-full",
-                  healthDotClass[health.status]
-                )}
-              />
-              {health.label}
-            </Badge>
+            <HealthBadge health={health.status} label={health.label} dot />
           </div>
           <p className="text-sm leading-relaxed text-neutral-600">
             {health.summary}

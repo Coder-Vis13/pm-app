@@ -18,6 +18,7 @@ import {
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { statusTone } from "@/lib/tones";
 
 import {
   Select,
@@ -319,7 +320,7 @@ export function TaskDetailDialogFields({
         <div className="mt-1 shrink-0 text-muted-foreground">
           {task.status === "done" ? (
             <CheckCircle2
-              className="size-5 text-emerald-600"
+              className={`size-5 ${statusTone("done").text}`}
               strokeWidth={1.8}
             />
           ) : (

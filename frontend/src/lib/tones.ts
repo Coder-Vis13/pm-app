@@ -13,13 +13,19 @@ import type {
 export interface Tone {
   badge: string;
   dot: string;
+  /** For plain text or an icon in the tone, outside a badge. */
+  text: string;
 }
 
-const GREY: Tone = { badge: "bg-neutral-100 text-neutral-600", dot: "bg-neutral-400" };
-const BLUE: Tone = { badge: "bg-blue-50 text-blue-700", dot: "bg-blue-500" };
-const AMBER: Tone = { badge: "bg-amber-50 text-amber-700", dot: "bg-amber-500" };
-const RED: Tone = { badge: "bg-red-50 text-red-700", dot: "bg-red-600" };
-const GREEN: Tone = { badge: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" };
+function tone(bg: string, text: string, dot: string): Tone {
+  return { badge: `${bg} ${text}`, dot, text };
+}
+
+const GREY = tone("bg-neutral-100", "text-neutral-600", "bg-neutral-400");
+const BLUE = tone("bg-blue-50", "text-blue-700", "bg-blue-500");
+const AMBER = tone("bg-amber-50", "text-amber-700", "bg-amber-500");
+const RED = tone("bg-red-50", "text-red-700", "bg-red-600");
+const GREEN = tone("bg-emerald-50", "text-emerald-700", "bg-emerald-500");
 
 const STATUS_TONES: Record<StatusType, Tone> = {
   to_do: GREY,

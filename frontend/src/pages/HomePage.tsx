@@ -18,13 +18,12 @@ import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
 import { queryKeys } from "@/lib/query-keys";
 import { EMPTY_ARRAY } from "@/lib/utils";
 
-import type {
-  MyTask,
-  ProjectOverview,
-} from "@/types/database";
+import type { ProjectOverview } from "@/types/database";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { HealthBadge, StatusBadge } from "@/components/task/ToneBadges";
+import { HEALTH_LABELS } from "@/data/project-overview/mockData";
+import { statusTone } from "@/lib/tones";
 import {
   Progress,
   ProgressTrack,
@@ -35,22 +34,6 @@ interface HomePageProps {
   onProjectSelect: (projectId: string) => void;
   onMyTasksSelect: () => void;
 }
-
-const STATUS_LABELS: Record<MyTask["status"], string> = {
-  to_do: "To do",
-  in_progress: "In progress",
-  waiting: "Waiting",
-  blocked: "Blocked",
-  done: "Done",
-};
-
-const STATUS_CLASSES: Record<MyTask["status"], string> = {
-  to_do: "bg-neutral-100 text-neutral-700",
-  in_progress: "bg-blue-50 text-blue-700",
-  waiting: "bg-amber-50 text-amber-700",
-  blocked: "bg-red-50 text-red-700",
-  done: "bg-emerald-50 text-emerald-700",
-};
 
 export function HomePage({
   onProjectSelect,
@@ -316,22 +299,11 @@ export function HomePage({
                         </Progress>
 
                         <div className="flex flex-wrap items-center gap-3 text-xs">
-                          <span
-                            className={[
-                              "rounded-full px-2 py-1 font-medium",
-                              overview.health.status === "healthy"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : overview.health.status === "at_risk"
-                                  ? "bg-amber-50 text-amber-700"
-                                  : "bg-red-50 text-red-700",
-                            ].join(" ")}
-                          >
-                            {overview.health.status === "healthy"
-                              ? "Healthy"
-                              : overview.health.status === "at_risk"
-                                ? "At risk"
-                                : "Critical"}
-                          </span>
+                          <HealthBadge
+                            health={overview.health.status}
+                            label={HEALTH_LABELS[overview.health.status]}
+                            className="py-1"
+                          />
 
                           {overview.tasks.byStatus.in_progress > 0 && (
                             <span className="text-muted-foreground">
@@ -340,7 +312,7 @@ export function HomePage({
                           )}
 
                           {overview.tasks.byStatus.blocked > 0 && (
-                            <span className="text-red-600">
+                            <span className={statusTone("blocked").text}>
                               {overview.tasks.byStatus.blocked} blocked
                             </span>
                           )}
@@ -413,15 +385,10 @@ export function HomePage({
                     </p>
                   </div>
 
-                  <Badge
-                    variant="secondary"
-                    className={[
-                      "shrink-0 border-0 font-normal",
-                      STATUS_CLASSES[task.status],
-                    ].join(" ")}
-                  >
-                    {STATUS_LABELS[task.status]}
-                  </Badge>
+                  <StatusBadge
+                    status={task.status}
+                    className="shrink-0 border-0 font-normal"
+                  />
                 </button>
               ))
             )}

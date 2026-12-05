@@ -12,9 +12,8 @@ const badgeVariants = cva(
         default: "bg-primary text-primary-foreground",
         secondary: "bg-secondary text-secondary-foreground",
         outline: "border-border text-foreground",
-        success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-        warning: "border-amber-200 bg-amber-50 text-amber-800",
-        danger: "border-red-200 bg-red-50 text-red-800",
+        // Colours come from a Tone (src/lib/tones.ts) passed in className.
+        tinted: "",
       },
     },
     defaultVariants: {

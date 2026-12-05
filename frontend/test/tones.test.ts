@@ -34,6 +34,12 @@ test("Blocked is a clear red: red-600 dot, red-50/red-700 badge", () => {
   assert.ok(classes(tone.badge).includes("text-red-700"));
 });
 
+test("Plain text in a tone matches its badge text", () => {
+  assert.equal(statusTone("blocked").text, "text-red-700");
+  assert.equal(statusTone("done").text, "text-emerald-700");
+  assert.equal(statusTone("in_progress").text, "text-blue-700");
+});
+
 test("Done is green", () => {
   assert.ok(classes(statusTone("done").badge).includes("bg-emerald-50"));
   assert.equal(statusTone("done").dot, "bg-emerald-500");

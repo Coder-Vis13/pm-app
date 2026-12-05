@@ -25,21 +25,6 @@ export function getInitials(name: string) {
   return name.slice(0, 2).toUpperCase();
 }
 
-export function priorityBadgeVariant(priority: PriorityLevel) {
-  if (priority === "critical") return "danger" as const;
-  if (priority === "high") return "warning" as const;
-  if (priority === "medium") return "outline" as const;
-  return "secondary" as const;
-}
-
-export function statusBadgeVariant(status: StatusType) {
-  if (status === "done") return "success" as const;
-  if (status === "blocked") return "danger" as const;
-  if (status === "in_progress") return "default" as const;
-  if (status === "waiting") return "warning" as const;
-  return "outline" as const;
-}
-
 export function formatDueDate(dueDate: string) {
   const date = new Date(dueDate);
   const today = new Date();

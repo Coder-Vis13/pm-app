@@ -43,10 +43,8 @@ import {
   type DependencyDetails,
 } from "./task-detail-dialog-utils";
 
-import {
-  STATUS_LABELS,
-  statusBadgeVariant,
-} from "@/lib/task-format";
+import { StatusBadge } from "@/components/task/ToneBadges";
+import { statusTone } from "@/lib/tones";
 
 interface TaskDetailDialogSectionsProps {
   task: Task;
@@ -160,7 +158,7 @@ export function TaskDetailDialogSections({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {subtask.status === "done" ? (
                   <CheckCircle2
-                    className="size-4 shrink-0 text-emerald-600"
+                    className={`size-4 shrink-0 ${statusTone("done").text}`}
                     strokeWidth={1.8}
                   />
                 ) : (
@@ -192,14 +190,10 @@ export function TaskDetailDialogSections({
                 </button>
               </div>
 
-              <Badge
-                variant={statusBadgeVariant(
-                  subtask.status
-                )}
+              <StatusBadge
+                status={subtask.status}
                 className="font-normal"
-              >
-                {STATUS_LABELS[subtask.status]}
-              </Badge>
+              />
             </div>
           ))}
         </div>
@@ -374,14 +368,10 @@ export function TaskDetailDialogSections({
                     Deleted
                   </Badge>
                 ) : relatedStatus ? (
-                  <Badge
-                    variant={statusBadgeVariant(
-                      relatedStatus
-                    )}
+                  <StatusBadge
+                    status={relatedStatus}
                     className="shrink-0 font-normal"
-                  >
-                    {STATUS_LABELS[relatedStatus]}
-                  </Badge>
+                  />
                 ) : null}
 
                 {dependency.date_conflict && (

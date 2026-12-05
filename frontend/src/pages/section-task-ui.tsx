@@ -11,19 +11,15 @@ import {
   Plus,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import {
+  PriorityBadge as SharedPriorityBadge,
+  StatusBadge as SharedStatusBadge,
+} from "@/components/task/ToneBadges";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { PriorityLevel, StatusType, TaskAssignee } from "@/types/database";
 
-import {
-  formatDueDate,
-  getInitials,
-  PRIORITY_LABELS,
-  priorityBadgeVariant,
-  STATUS_LABELS,
-  statusBadgeVariant,
-} from "@/lib/task-format";
+import { formatDueDate, getInitials } from "@/lib/task-format";
 
 export function SubtaskIndicator({
   count,
@@ -118,12 +114,11 @@ export function PriorityBadge({
   priority: PriorityLevel;
 }) {
   return (
-    <Badge
-      variant={priorityBadgeVariant(priority)}
+    <SharedPriorityBadge
+      priority={priority}
+      dot
       className="h-6 rounded-md px-2 text-xs font-normal"
-    >
-      {PRIORITY_LABELS[priority]}
-    </Badge>
+    />
   );
 }
 
@@ -133,12 +128,11 @@ export function StatusBadge({
   status: StatusType;
 }) {
   return (
-    <Badge
-      variant={statusBadgeVariant(status)}
+    <SharedStatusBadge
+      status={status}
+      dot
       className="h-6 rounded-md px-2 text-xs font-normal"
-    >
-      {STATUS_LABELS[status]}
-    </Badge>
+    />
   );
 }
 
