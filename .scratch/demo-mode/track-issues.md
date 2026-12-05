@@ -30,7 +30,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 14 | [Subtask changes show stale data on the parent Task](issues/14-fix-stale-subtasks-after-delete.md) | 12 | Done |
 | 15 | [Activity history is wiped when moving to an uncached task](issues/15-fix-activity-wiped-on-task-switch.md) | 12 | Done |
 | 16 | [Redesign the landing page for recruiters](issues/16-landing-page-redesign.md) | 17 | Not Started |
-| 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | Not Started |
+| 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | In Progress |
 | 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
 

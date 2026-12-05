@@ -17,11 +17,11 @@ The page is short: about two to three scrolls from top to bottom on a desktop. L
 
 Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous session), DM-3 (the background `/health` ping), and the demo button's working, error and retry states. The spec's DM-1, which currently says "one screen, no scrolling, no marketing sections", is updated to describe the new page.
 
-**Blocked by:** 17 (the landing page uses its brand colour `#567CBD`, and its screenshots should show the polished app)
+**Blocked by:** 17 (the landing page uses its brand colour `#7E273A`, and its screenshots should show the polished app)
 
 **Status:** ready-for-agent
 
-- [ ] Uses the brand palette from ticket 17 (`#567CBD`, with `#4B6FAF` for button and link text)
+- [ ] Uses the brand palette from ticket 17 (`#7E273A` for buttons and link text, `#6A1D2E` for button hover, and the brand-50 … brand-900 scale)
 - [ ] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
 - [ ] Real Atlas Mobile Launch screenshot(s) shown in a clean frame; images optimised and sized so the layout doesn't jump while they load
 - [ ] 3–4 feature blocks in glossary vocabulary, with copy that balances plain language and technical detail
