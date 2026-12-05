@@ -72,6 +72,8 @@
   --secondary-foreground: var(--color-neutral-900);
   --muted: var(--color-neutral-100);
   --muted-foreground: var(--color-neutral-500);
+  /* Menu and select items highlight with the neutral --muted instead, so
+     hovering a list stays quiet; the brand tint is for selection. */
   --accent: var(--color-brand-50);
   --accent-foreground: var(--color-brand-700);
   --destructive: oklch(0.577 0.245 27.325);
