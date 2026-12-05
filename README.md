@@ -1,6 +1,6 @@
-# PM App
+# Flowsight
 
-**A project-management workspace for organising tasks, dependencies, and team workflow signals in one place.**
+**Project management with built-in workflow insights: spot stalled tasks, frequent handoffs, and overloaded teammates.**
 
 **Live app: [pm-app-web-o852.onrender.com](https://pm-app-web-o852.onrender.com/)**. Choose **Try the demo** for your own private workspace with sample data. One click, no sign-up.
 
@@ -8,7 +8,7 @@
 
 ## Contents
 
-- [What is PM App?](#what-is-pm-app)
+- [What is Flowsight?](#what-is-flowsight)
 - [What you can do](#what-you-can-do)
 - [Try the demo](#try-the-demo)
 - [Using the app](#using-the-app)
@@ -18,9 +18,9 @@
 
 ---
 
-## What is PM App?
+## What is Flowsight?
 
-PM App is a full-stack project-management application for organising work across workspaces, projects, sections, and tasks. It combines everyday project tracking with Insights: findings, drawn from Task History, about Tasks that sit idle or change hands unusually often and Members spread across unusually many Tasks.
+Flowsight is a full-stack project-management application for organising work across workspaces, projects, sections, and tasks. It combines everyday project tracking with Insights: findings, drawn from Task History, about Tasks that sit idle or change hands unusually often and Members spread across unusually many Tasks.
 
 The application keeps the frontend separate from the database: React communicates with a Node.js and Express API, and the API is responsible for authorization, business logic, analytics, and Supabase access.
 
@@ -59,7 +59,7 @@ Your changes are private to you. **Reset demo** in the banner restores the sampl
 
 ## Built with
 
-PM App uses React 19 and TypeScript with Vite, Tailwind CSS, shadcn/ui components, TanStack React Query, TanStack React Table, and Axios on the frontend.
+Flowsight uses React 19 and TypeScript with Vite, Tailwind CSS, shadcn/ui components, TanStack React Query, TanStack React Table, and Axios on the frontend.
 
 The backend uses Node.js, Express, and TypeScript. Supabase PostgreSQL stores users, workspaces, projects, sections, tasks, assignments, history, dependencies, and persisted project insights. The backend uses the Supabase service-role client; the browser uses Supabase only to sign in and reads all data through the API.
 

@@ -70,7 +70,7 @@ export function LandingPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-6 py-10">
       <div className="flex w-full max-w-xl flex-col gap-8">
         <header className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">PM App</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Flowsight</h1>
           <p className="text-muted-foreground">
             A project-management workspace for organising Tasks, Dependencies and team workflow
             in one place.

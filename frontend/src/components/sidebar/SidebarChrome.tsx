@@ -6,7 +6,7 @@ interface SidebarHeaderProps {
 }
 
 export function SidebarHeader({
-  appName = "PM App",
+  appName = "Flowsight",
   onCollapse,
 }: SidebarHeaderProps) {
   return (
