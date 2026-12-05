@@ -85,7 +85,7 @@ export function AssigneeCell({
   return (
     <div className="flex min-w-0 items-center gap-2">
       <Avatar size="sm">
-        <AvatarFallback className="text-[10px] font-medium">
+        <AvatarFallback userId={first.user_id} className="text-[10px] font-medium">
           {getInitials(name)}
         </AvatarFallback>
       </Avatar>

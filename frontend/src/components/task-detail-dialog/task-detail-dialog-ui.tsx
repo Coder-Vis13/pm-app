@@ -383,7 +383,7 @@ export function TaskDetailDialogFields({
                     className="inline-flex items-center gap-2 rounded-md bg-neutral-50 px-2 py-1"
                   >
                     <Avatar size="sm">
-                      <AvatarFallback className="text-[10px] font-medium">
+                      <AvatarFallback userId={assignee.user_id} className="text-[10px] font-medium">
                         {getInitials(name)}
                       </AvatarFallback>
                     </Avatar>

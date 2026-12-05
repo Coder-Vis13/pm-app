@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 
+import { avatarColour } from "@/lib/identity-colours";
 import { cn } from "@/lib/utils";
 
 function Avatar({
@@ -36,15 +37,21 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   )
 }
 
+/**
+ * Initials circle. Given a `userId`, it takes that Member's identity colour
+ * (ticket 21), so the same person looks the same everywhere.
+ */
 function AvatarFallback({
   className,
+  userId,
   ...props
-}: AvatarPrimitive.Fallback.Props) {
+}: AvatarPrimitive.Fallback.Props & { userId?: string | null }) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
         "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
+        userId !== undefined && avatarColour(userId).className,
         className
       )}
       {...props}
