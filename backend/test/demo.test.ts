@@ -129,14 +129,15 @@ test("each Atlas Section shows its own number of top-level Tasks", async (t) => 
   const tasks = await listTasks(api, demoVisitor, projectId!);
   const topLevelCount = (sectionId: string) =>
     tasks.filter((task) => task.section_id === sectionId && task.parent_task_id === null).length;
-  assert.deepEqual(
-    sections.map((section: { id: string; name: string }) => [section.name, topLevelCount(section.id)]),
-    [
-      ["Discovery", 5],
-      ["Design", 7],
-      ["Engineering", 8],
-      ["Launch", 6],
-    ]
+  const countsByName = Object.fromEntries(
+    sections.map((section: { id: string; name: string }) => [section.name, topLevelCount(section.id)])
+  );
+  const expected = { Discovery: 5, Design: 7, Engineering: 8, Launch: 6 };
+  assert.deepEqual(countsByName, expected);
+  const subtaskCount = 4;
+  assert.equal(
+    Object.values(expected).reduce((sum, count) => sum + count, 0) + subtaskCount,
+    ATLAS_TASK_COUNT
   );
 });
 
