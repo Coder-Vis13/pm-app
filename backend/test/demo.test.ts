@@ -271,6 +271,28 @@ test("setup stores no Insights; the first read computes them from the seeded his
   assert.ok(insights.length > 0);
 });
 
+test("the seeded Project's Insights are the curated Waiting, Handoff and Focus ones", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const paymentIntegration = tasks.find((task) => task.title === "Resolve payment-service integration")!;
+  const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
+  assert.deepEqual(
+    insights
+      .map((insight: { insight_type: string; entity_id: string }) => `${insight.insight_type}:${insight.entity_id}`)
+      .sort(),
+    [
+      `focus:${demoVisitor.id}`,
+      `handoff:${paymentIntegration.id}`,
+      `waiting:${paymentIntegration.id}`,
+    ].sort()
+  );
+});
+
 test("the five Personas are Workspace Members; the fifth can be added to Atlas and removed", async (t) => {
   const api = await startApi();
   t.after(api.close);
