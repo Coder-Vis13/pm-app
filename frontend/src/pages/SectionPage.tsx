@@ -57,6 +57,8 @@ export function SectionPage({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [createTaskParentId, setCreateTaskParentId] = useState<string | null>(null);
+  // Bumped on every open so CreateTaskDialog remounts with fresh form state.
+  const [createTaskDialogKey, setCreateTaskDialogKey] = useState(0);
   const [taskToOpen, setTaskToOpen] = useState<string | null>(null);
 
   const {
@@ -109,14 +111,18 @@ export function SectionPage({
     invalidateAfterTaskChange(queryClient, { projectId, taskId });
   }
 
-  function handleCreateTask() {
-    setCreateTaskParentId(null);
+  function openCreateTaskDialog(parentTaskId: string | null) {
+    setCreateTaskParentId(parentTaskId);
+    setCreateTaskDialogKey((key) => key + 1);
     setCreateTaskOpen(true);
   }
 
+  function handleCreateTask() {
+    openCreateTaskDialog(null);
+  }
+
   function handleCreateSubtask(parentTaskId: string) {
-    setCreateTaskParentId(parentTaskId);
-    setCreateTaskOpen(true);
+    openCreateTaskDialog(parentTaskId);
   }
 
   return (
@@ -250,6 +256,7 @@ export function SectionPage({
             showProjectContext={false}
           />
           <CreateTaskDialog
+            key={createTaskDialogKey}
             open={createTaskOpen}
             onClose={() => {
               setCreateTaskOpen(false);

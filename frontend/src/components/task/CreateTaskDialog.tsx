@@ -100,7 +100,7 @@ export function CreateTaskDialog({
   initialParentTaskId,
 }: CreateTaskDialogProps) {
   const [taskType, setTaskType] = useState<"task" | "subtask">(
-    "task"
+    initialParentTaskId ? "subtask" : "task"
   );
 
   const [title, setTitle] = useState("");
@@ -116,7 +116,7 @@ export function CreateTaskDialog({
     useState("unassigned");
 
   const [parentTaskId, setParentTaskId] =
-    useState("none");
+    useState(initialParentTaskId ?? "none");
 
   const [startDate, setStartDate] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -141,26 +141,6 @@ useEffect(() => {
   if (!open) {
     return;
   }
-
-  setTaskType(
-    initialParentTaskId ? "subtask" : "task"
-  );
-
-  setTitle("");
-  setDescription("");
-  setStatus("to_do");
-  setPriority("medium");
-  setAssigneeId("unassigned");
-
-  setParentTaskId(
-    initialParentTaskId ?? "none"
-  );
-
-  setParentTaskTitle("");
-
-  setStartDate("");
-  setDueDate("");
-  setError(null);
 
   let cancelled = false;
 
@@ -193,7 +173,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [open, projectId, initialParentTaskId]);
+}, [open, projectId]);
 
 
 async function handleCreateParentForSubtask() {
