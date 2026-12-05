@@ -15,6 +15,7 @@ import { getHomeProjectOverviews } from "@/api/metrics";
 import { getMyTasks } from "@/api/task";
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
 import { queryKeys } from "@/lib/query-keys";
+import { EMPTY_ARRAY } from "@/lib/utils";
 
 import type {
   MyTask,
@@ -85,8 +86,8 @@ export function HomePage({
     enabled: hasWorkspace,
   });
 
-  const projects = projectsQuery.data ?? [];
-  const myTasks = myTasksQuery.data ?? [];
+  const projects = projectsQuery.data ?? EMPTY_ARRAY;
+  const myTasks = myTasksQuery.data ?? EMPTY_ARRAY;
 
   const projectIds = useMemo(
     () => projects.map((project) => project.id),

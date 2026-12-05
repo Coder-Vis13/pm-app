@@ -14,6 +14,7 @@ import {
 } from "../../api/section";
 import { getWorkspaces } from "../../api/workspace";
 import { queryKeys } from "../../lib/query-keys";
+import { EMPTY_ARRAY } from "../../lib/utils";
 import type { ProjectWithSections } from "./types";
 import { getErrorMessage } from "./sidebar-errors";
 import { toProjectWithSections } from "./sidebar-utils";
@@ -47,7 +48,7 @@ export function useSidebarData({
     enabled: Boolean(workspaceId),
   });
 
-  const projectList = projectsQuery.data ?? [];
+  const projectList = projectsQuery.data ?? EMPTY_ARRAY;
 
   const sectionQueries = useQueries({
     queries: projectList.map((project) => ({
