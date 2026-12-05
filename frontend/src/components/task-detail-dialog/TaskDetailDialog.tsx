@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   getSubtasks,
@@ -132,17 +132,20 @@ export function TaskDetailDialog({
 
   const taskDetailQuery = useQuery({
     queryKey: queryKeys.taskDetailBundle(currentTaskId ?? ""),
-    queryFn: () => getTaskDetailBundle(currentTaskId!),
+    queryFn: currentTaskId
+      ? () => getTaskDetailBundle(currentTaskId)
+      : skipToken,
     enabled: taskQueriesEnabled,
   });
 
   const loading = taskQueriesEnabled && taskDetailQuery.isPending;
-  const loadError =
-    taskQueriesEnabled && taskDetailQuery.error
-      ? taskDetailQuery.error instanceof Error
+  let loadError: string | null = null;
+  if (taskQueriesEnabled && taskDetailQuery.error) {
+    loadError =
+      taskDetailQuery.error instanceof Error
         ? taskDetailQuery.error.message
-        : "Failed to load task."
-      : null;
+        : "Failed to load task.";
+  }
 
   useEffect(() => {
     currentTaskIdRef.current = currentTaskId;
@@ -252,11 +255,11 @@ export function TaskDetailDialog({
     activityLoadedForTaskId !== currentTaskId;
 
   useEffect(() => {
-    if (!activityLoading) {
+    if (!activityLoading || !currentTaskId) {
       return;
     }
 
-    const taskIdToLoad = currentTaskId!;
+    const taskIdToLoad = currentTaskId;
     let cancelled = false;
 
     async function loadActivity() {
