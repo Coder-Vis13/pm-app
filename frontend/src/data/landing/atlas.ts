@@ -1,4 +1,5 @@
-import { buildInsightShowcase, type AtlasSnapshot } from "@/lib/insight-showcase";
+import { formatIntelligenceCard } from "@/data/project-overview/formatters";
+import { atlasTaskInsights, type AtlasSnapshot } from "@/lib/insight-showcase";
 
 import atlas from "./atlas-insights.json" with { type: "json" };
 
@@ -8,4 +9,8 @@ import atlas from "./atlas-insights.json" with { type: "json" };
  * the Insight pipeline.
  */
 export const ATLAS = atlas as AtlasSnapshot;
-export const ATLAS_SHOWCASE = buildInsightShowcase(ATLAS);
+
+/** The hero Task's Insights, formatted exactly as the overview's cards show them. */
+export const ATLAS_TASK_CARDS = atlasTaskInsights(ATLAS).map((insight) =>
+  formatIntelligenceCard(insight, ATLAS.task.title),
+);

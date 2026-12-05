@@ -72,18 +72,16 @@
 }
 
 /*
- * Revision 2: colour. A burgundy, rose and peach aurora behind the hero, a
- * deep-burgundy Insights band, glassy cards and a fine grain. Text on all of
- * it keeps AA contrast: the aurora stays pale where text sits, and the band's
- * text is white or a 200-level tint on brand-900.
+ * Burgundy bookends: the hero (with the Insights explainer) and the footer
+ * are deep burgundy under a soft rose glow and a fine grain; everything
+ * between is white with burgundy accents. The burgundy is a gradient from a
+ * rose-lit top left to deep wine at the bottom right. Text on it is
+ * white or a brand-100/200 tint and keeps AA contrast at the glow's lightest
+ * point.
  */
-.landing-aurora {
-  background:
-    radial-gradient(42% 52% at 12% 8%, oklch(0.62 0.17 11 / 0.42), transparent 70%),
-    radial-gradient(38% 46% at 88% 4%, oklch(0.78 0.13 0 / 0.5), transparent 70%),
-    radial-gradient(50% 50% at 72% 58%, oklch(0.9 0.08 50 / 0.75), transparent 72%),
-    radial-gradient(46% 40% at 20% 72%, oklch(0.93 0.05 30 / 0.8), transparent 70%),
-    oklch(0.985 0.012 40);
+.landing-burgundy {
+  /* Between brand-700 and brand-800: a richer burgundy. */
+  background-color: oklch(0.32 0.1 11);
 }
 
 /* Fine grain over the colour, so the gradients don't band. */
@@ -97,76 +95,47 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Large text only: every stop keeps at least 3:1 on the pale aurora. */
+/* Large text on the burgundy: a light rose to blush sweep. */
 .landing-headline-accent {
   background: linear-gradient(
     100deg,
-    var(--color-brand-700) 10%,
-    var(--color-rose-700) 55%,
-    var(--color-orange-700) 95%
+    var(--color-brand-200) 10%,
+    var(--color-rose-200) 55%,
+    oklch(0.93 0.04 45) 95%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.landing-glass {
-  background: rgb(255 255 255 / 0.5);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+/* The hero visual's frame: frosted glass on the burgundy. */
+.landing-glass-dark {
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   box-shadow:
-    0 1px 2px rgb(var(--brand-shadow) / 0.06),
-    0 24px 60px -20px rgb(var(--brand-shadow) / 0.35),
-    inset 0 1px 0 rgb(255 255 255 / 0.8);
+    0 30px 70px -24px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
-/* The Unassigned Gap in the hero's Task History lanes. */
-.landing-gap-stripes {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--color-rose-500) 0 3px,
-    var(--color-rose-200) 3px 6px
-  );
-}
-
-/* Every stop is dark enough that white/80 text keeps 4.5:1 where they all
-   overlap (the lightest the band gets), even under bright grain. */
+/* A burgundy gradient: a rich base lifted by a rose glow at the top left,
+   sweeping down to deep wine at the bottom right (only the far corner gets
+   near brand-900). Where the light glows overlap (the lightest point, about
+   rgb(146 48 67) under bright grain) white/80 text is 5.5:1 and brand-200 is
+   5.3:1; on the hero visual's glass, white/85 is 5.2:1. */
 .landing-band-aurora {
   background:
-    radial-gradient(50% 60% at 0% 0%, oklch(0.38 0.13 11 / 0.9), transparent 70%),
-    radial-gradient(40% 55% at 100% 20%, oklch(0.42 0.15 0 / 0.55), transparent 70%),
-    radial-gradient(45% 50% at 60% 110%, oklch(0.46 0.12 40 / 0.4), transparent 70%);
+    radial-gradient(60% 70% at 0% 0%, oklch(0.48 0.15 8 / 0.6), transparent 70%),
+    radial-gradient(40% 55% at 100% 10%, oklch(0.45 0.14 0 / 0.3), transparent 70%),
+    radial-gradient(45% 50% at 55% 110%, oklch(0.5 0.11 40 / 0.2), transparent 70%),
+    radial-gradient(70% 80% at 100% 100%, oklch(0.2 0.06 11 / 0.7), transparent 75%),
+    linear-gradient(155deg, transparent 35%, oklch(0.22 0.07 11 / 0.45) 100%);
 }
 
-/* Insight panels glow in their own accent on hover; the glow is a layer
-   that fades in, so only opacity and transform animate. */
-.landing-glow-card::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(80% 60% at 50% 0%, var(--glow), transparent 75%);
-  opacity: 0;
-}
-.landing-glow-card {
-  isolation: isolate;
-}
-.landing-glow-card:hover::before {
-  opacity: 0.18;
-}
-
+/* A faint brand blush behind the screenshots, so the white isn't flat. */
 .landing-features {
-  background:
-    radial-gradient(40% 40% at 0% 30%, oklch(0.95 0.035 11 / 0.9), transparent 70%),
-    radial-gradient(40% 40% at 100% 60%, oklch(0.95 0.04 50 / 0.9), transparent 70%);
-}
-
-.landing-footer {
-  background:
-    radial-gradient(60% 90% at 50% 120%, oklch(0.88 0.08 20 / 0.8), transparent 70%),
-    radial-gradient(40% 70% at 10% 120%, oklch(0.9 0.07 50 / 0.7), transparent 70%);
+  background: radial-gradient(45% 50% at 85% 30%, oklch(0.97 0.02 11), transparent 70%);
 }
 
 /* Feature cards lift on hover; the deeper shadow fades in on a layer
@@ -198,7 +167,7 @@
   background: linear-gradient(
     105deg,
     transparent 30%,
-    rgb(255 255 255 / 0.18) 50%,
+    rgb(var(--brand-shadow) / 0.07) 50%,
     transparent 70%
   );
   transform: translateX(-120%);
@@ -269,7 +238,6 @@
       transform: translate3d(2%, 1.5%, 0) scale(1.06) rotate(1.5deg);
     }
   }
-  .landing-aurora,
   .landing-band-aurora {
     animation: landing-drift 22s ease-in-out infinite;
   }
@@ -286,20 +254,6 @@
   }
   .landing-lens-fade.opacity-0 {
     filter: blur(3px);
-  }
-  .landing-lane-bar {
-    transition: scale 900ms var(--ease-out-expo);
-    transition-delay: var(--bar-delay, 0ms);
-  }
-
-  .landing-glow-card {
-    transition: transform 500ms var(--ease-out-expo);
-  }
-  .landing-glow-card::before {
-    transition: opacity 500ms var(--ease-out-expo);
-  }
-  .landing-glow-card:hover {
-    transform: translateY(-4px);
   }
 
   .landing-cta:hover::before {

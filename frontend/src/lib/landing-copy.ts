@@ -11,26 +11,24 @@ export interface Feature {
 export const FEATURES: readonly Feature[] = [
   {
     id: "plan",
-    title: "Projects, Sections & Dependencies",
+    title: "Plan Projects",
     description:
-      "Break a Project into Sections and Tasks with Assignees, Priority, Start and Due Dates. Link the Tasks that depend on each other, and Flowsight flags Date Conflicts before they turn into a slipped launch.",
+      "Split a Project into Sections and Tasks. Give each Task an Assignee, a Priority and a Due Date, and link the Tasks that depend on each other.",
   },
   {
     id: "health",
     title: "Project Health",
-    description:
-      "Every Project is rated Healthy, At Risk or Critical, with the reasons written out: Waiting, Blocked and Overdue Tasks, Tasks with Open Dependencies, and low Progress all pull its Health Score down. Triage starts from facts, not from whoever spoke last in stand-up.",
+    description: "See at a glance whether a Project is Healthy, At Risk or Critical, and why.",
   },
   {
     id: "insights",
     title: "Insights",
     description:
-      "Waiting, Handoff and Focus Insights read Task History and compare each Task and Member with the rest of the Project: work sitting Idle far longer than its peers, Tasks that change hands often or sit in long Unassigned Gaps between Assignees, and Members spread across unusually many In Progress Tasks or Tasks Started.",
+      "Spot Tasks that sit Idle, Tasks left with no Assignee, and Members with unusually many Tasks at once.",
   },
   {
     id: "history",
-    title: "Task History & Activity",
-    description:
-      "Nothing changes quietly: every Task keeps a full Task History of its creation, edits, Status changes, and Assignees added or removed. Open one and its Activity tells you what happened, when, and who did it.",
+    title: "Task History",
+    description: "Every change to a Task is recorded, so you can see who did what, and when.",
   },
 ];

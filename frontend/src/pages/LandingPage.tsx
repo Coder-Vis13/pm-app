@@ -17,7 +17,7 @@ import { useSession } from "@/auth/useSession";
 import { InsightsBand } from "@/components/landing/InsightsBand";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { SectionIntro } from "@/components/landing/SectionIntro";
-import { CONTAINER, FOCUS_RING } from "@/components/landing/styles";
+import { CONTAINER, FOCUS_RING_ON_DARK } from "@/components/landing/styles";
 import { TaskLens } from "@/components/landing/TaskLens";
 import { TechStackStrip } from "@/components/landing/TechStackStrip";
 import { useReveal } from "@/components/landing/useReveal";
@@ -37,14 +37,6 @@ const FEATURE_ICONS: Record<Feature["id"], LucideIcon> = {
   health: HeartPulse,
   insights: Radar,
   history: History,
-};
-
-/** Each feature's coloured icon tile (revision 2). */
-const FEATURE_TILES: Record<Feature["id"], string> = {
-  plan: "from-brand-500 to-brand-700",
-  health: "from-emerald-500 to-emerald-700",
-  insights: "from-amber-500 to-orange-600",
-  history: "from-sky-500 to-blue-700",
 };
 
 /** Stagger for the hero's entrance. */
@@ -92,28 +84,22 @@ export function LandingPage() {
   };
 
   const primaryClass =
-    "landing-cta group/cta relative h-12 overflow-hidden rounded-xl bg-linear-to-br from-brand-500 to-brand-700 px-5 text-[15px] shadow-[0_12px_32px_-12px_rgb(var(--brand-shadow)/0.7),inset_0_1px_0_rgb(255_255_255/0.18)] hover:from-brand-600 hover:to-brand-800";
+    "landing-cta group/cta relative h-12 overflow-hidden rounded-xl bg-white px-5 text-[15px] text-brand-700 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.55)] hover:bg-brand-50 focus-visible:ring-white/60";
 
   return (
     <div ref={pageRef} className="relative isolate min-h-screen overflow-x-clip bg-white text-neutral-950">
-      {/* The hero's burgundy, rose and peach aurora, under a fine grain. */}
-      <div
-        aria-hidden
-        className="landing-grain pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1400px] overflow-hidden lg:h-[980px]"
+      {/* The header sits on the hero's burgundy. */}
+      <header
+        className={cn(CONTAINER, "absolute inset-x-0 top-0 z-10 flex items-center justify-between py-5 text-white")}
       >
-        <div className="landing-aurora absolute inset-0" />
-        <div className="absolute inset-x-0 bottom-0 h-64 bg-linear-to-b from-transparent to-white" />
-      </div>
-
-      <header className={cn(CONTAINER, "relative flex items-center justify-between py-5")}>
         <Link
           to="/"
           className={cn(
             "flex items-center gap-2.5 rounded-md text-[16px] font-semibold tracking-tight",
-            FOCUS_RING,
+            FOCUS_RING_ON_DARK,
           )}
         >
-          <span className="grid size-7 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-brand-700 text-white shadow-sm">
+          <span className="grid size-7 place-items-center rounded-lg bg-white text-brand-700 shadow-sm">
             <Layers className="size-4" strokeWidth={2} aria-hidden />
           </span>
           Flowsight
@@ -123,8 +109,8 @@ export function LandingPage() {
           target="_blank"
           rel="noreferrer"
           className={cn(
-            "flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-neutral-800 hover:text-brand-600",
-            FOCUS_RING,
+            "flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-white/85 hover:text-white",
+            FOCUS_RING_ON_DARK,
           )}
         >
           <BrandIcon icon="github" className="size-4" />
@@ -132,122 +118,119 @@ export function LandingPage() {
         </a>
       </header>
 
-      <main className="relative">
-        {/* Hero: the pitch, and one real Atlas Task as the product visual. */}
-        <section
-          className={cn(
-            CONTAINER,
-            "grid items-center gap-12 pt-8 pb-16 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-20",
-          )}
-        >
-          <div className="flex flex-col items-start">
-            <h1
-              className="landing-enter text-[2.9rem] leading-[0.98] font-semibold tracking-[-0.045em] text-balance text-neutral-950 sm:text-7xl lg:text-[5.25rem]"
-              style={delay(0)}
-            >
-              Not just what&rsquo;s late.{" "}
-              <span className="landing-headline-accent block pb-1">Why it&rsquo;s late.</span>
-            </h1>
+      <main>
+        {/* The burgundy opening: the pitch, one real Atlas Task, and what Insights look for. */}
+        <div className="landing-burgundy landing-grain relative isolate overflow-hidden text-white">
+          <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
 
-            <p
-              className="landing-enter mt-7 max-w-[34rem] text-lg leading-relaxed text-pretty text-neutral-800 sm:text-xl"
-              style={delay(100)}
-            >
-              <strong className="font-semibold text-neutral-950">Flowsight</strong> plans
-              Projects, Sections, Tasks and Dependencies like the tools you know. Then it reads
-              Task History to show where the time went: work sitting Idle, Tasks left without an
-              Assignee, and Members whose Focus is spread across unusually many In Progress Tasks
-              or Tasks Started.
-            </p>
+          <section
+            aria-label="Flowsight"
+            className={cn(
+              CONTAINER,
+              "grid items-center gap-12 pt-28 pb-16 sm:pt-32 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-20",
+            )}
+          >
+            <div className="flex flex-col items-start">
+              <h1
+                className="landing-enter text-[2.9rem] leading-[0.98] font-semibold tracking-[-0.045em] text-balance sm:text-7xl lg:text-[5.25rem]"
+                style={delay(0)}
+              >
+                Not just what&rsquo;s late.{" "}
+                <span className="landing-headline-accent block pb-1">Why it&rsquo;s late.</span>
+              </h1>
 
-            <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={delay(200)}>
-              <div className="flex flex-wrap items-center gap-3">
-                {showContinue ? (
-                  <Button size="lg" className={primaryClass} onClick={() => navigate(APP_PATH)}>
-                    Continue your demo
-                    <ArrowRight className="landing-cta-arrow" aria-hidden />
-                  </Button>
-                ) : (
-                  <Button
-                    size="lg"
-                    className={primaryClass}
-                    onClick={handleTryDemo}
-                    disabled={isWorking}
-                  >
-                    {isWorking && <Loader2 className="animate-spin" aria-hidden />}
-                    {isWorking
-                      ? "Setting up your Demo Workspace…"
-                      : status === "error"
-                        ? "Retry"
-                        : "Try the demo — no sign-up"}
-                    {!isWorking && <ArrowRight className="landing-cta-arrow" aria-hidden />}
-                  </Button>
-                )}
-                <a
-                  href={SOURCE_REPO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={cn(
-                    "inline-flex h-12 items-center gap-2 rounded-xl border border-white bg-white/75 px-4 text-[15px] font-medium text-neutral-900 shadow-[0_1px_2px_rgb(0_0_0/0.05)] backdrop-blur hover:bg-white hover:text-brand-600",
-                    FOCUS_RING,
+              <p
+                className="landing-enter mt-7 max-w-[32rem] text-lg leading-relaxed text-pretty text-white/85 sm:text-xl"
+                style={delay(100)}
+              >
+                <strong className="font-semibold text-white">Flowsight</strong> plans Projects
+                and Tasks like the tools you know, then reads Task History to show where the time
+                went.
+              </p>
+
+              <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={delay(200)}>
+                <div className="flex flex-wrap items-center gap-3">
+                  {showContinue ? (
+                    <Button size="lg" className={primaryClass} onClick={() => navigate(APP_PATH)}>
+                      Continue your demo
+                      <ArrowRight className="landing-cta-arrow" aria-hidden />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="lg"
+                      className={primaryClass}
+                      onClick={handleTryDemo}
+                      disabled={isWorking}
+                    >
+                      {isWorking && <Loader2 className="animate-spin" aria-hidden />}
+                      {isWorking
+                        ? "Setting up your Demo Workspace…"
+                        : status === "error"
+                          ? "Retry"
+                          : "Try the demo — no sign-up"}
+                      {!isWorking && <ArrowRight className="landing-cta-arrow" aria-hidden />}
+                    </Button>
                   )}
-                >
-                  <BrandIcon icon="github" className="size-4" />
-                  View the source
-                </a>
-              </div>
-              {status === "error" ? (
-                <p role="alert" className="text-sm font-medium text-destructive">
-                  Couldn't start the demo. Please try again.
-                </p>
-              ) : (
-                !showContinue && (
-                  <p className="text-sm text-neutral-800">
-                    Your own private Demo Workspace with sample data. Deleted after 7 days.
+                  <a
+                    href={SOURCE_REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cn(
+                      "inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/5 px-4 text-[15px] font-medium text-white hover:bg-white/10",
+                      FOCUS_RING_ON_DARK,
+                    )}
+                  >
+                    <BrandIcon icon="github" className="size-4" />
+                    View the source
+                  </a>
+                </div>
+                {status === "error" ? (
+                  <p role="alert" className="text-sm font-medium text-rose-200">
+                    Couldn't start the demo. Please try again.
                   </p>
-                )
-              )}
+                ) : (
+                  !showContinue && (
+                    <p className="text-sm text-white/80">
+                      Your own private Demo Workspace with sample data. Deleted after 7 days.
+                    </p>
+                  )
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="landing-settle w-full" style={delay(320)}>
-            <TaskLens />
-          </div>
-        </section>
+            <div className="landing-settle w-full" style={delay(320)}>
+              <TaskLens />
+            </div>
+          </section>
 
-        <InsightsBand />
+          <div className={cn(CONTAINER, "pb-16 sm:pb-20")}>
+            <InsightsBand />
+          </div>
+        </div>
 
         {/* What it does: the intro beside a real screen from the demo, then the four features. */}
-        <section aria-labelledby="features-heading" className="landing-features relative isolate pt-16 sm:pt-20">
+        <section aria-labelledby="features-heading" className="landing-features relative isolate pt-20 sm:pt-24">
           <div className={CONTAINER}>
-            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-12">
-              <SectionIntro
-                id="features-heading"
-                eyebrow="What it does"
-                title="Plan the work. Then see how it actually flows."
-                className="lg:mx-0 lg:text-left"
-              >
-                Everything here runs on a Project with weeks of real Task History behind it.
-              </SectionIntro>
+            <SectionIntro
+              id="features-heading"
+              eyebrow="What it does"
+              title="Plan the work. Then see how it actually flows."
+            >
+              Everything here runs on a Project with weeks of real Task History behind it.
+            </SectionIntro>
 
-              <div role="group" aria-label="Product screenshots" data-reveal>
-                <ProductShowcase />
-              </div>
+            <div role="group" aria-label="Product screenshots" data-reveal className="mt-10">
+              <ProductShowcase />
             </div>
 
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(({ id, title, description }, i) => {
                 const Icon = FEATURE_ICONS[id];
                 return (
                   <li key={title} data-reveal style={revealDelay(i * 80)}>
-                    <div className="landing-card relative h-full rounded-3xl border border-neutral-200/70 bg-white/80 p-5 backdrop-blur-md">
-                      <span
-                        className={cn(
-                          "grid size-10 place-items-center rounded-xl bg-linear-to-br text-white shadow-[0_8px_18px_-8px_rgb(var(--brand-shadow)/0.45)]",
-                          FEATURE_TILES[id],
-                        )}
-                      >
-                        <Icon className="size-5" strokeWidth={2} aria-hidden />
+                    <div className="landing-card relative h-full rounded-3xl border border-neutral-200/80 bg-white p-5">
+                      <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
                       </span>
                       <h3 className="mt-4 text-base font-semibold tracking-tight">{title}</h3>
                       <p className="mt-1.5 text-sm leading-relaxed text-pretty text-neutral-700">
@@ -262,7 +245,7 @@ export function LandingPage() {
         </section>
 
         {/* Built with */}
-        <section aria-labelledby="stack-heading" className={cn(CONTAINER, "pt-14 sm:pt-16")}>
+        <section aria-labelledby="stack-heading" className={cn(CONTAINER, "py-16 sm:py-20")}>
           <h2
             id="stack-heading"
             data-reveal
@@ -276,10 +259,11 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="landing-footer relative isolate mt-10 overflow-hidden py-10 sm:mt-12">
+      <footer className="landing-burgundy landing-grain relative isolate overflow-hidden py-12 text-white">
+        <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
         <div data-reveal className={cn(CONTAINER, "flex flex-col items-center gap-6 text-center")}>
-          <p className="max-w-2xl text-xl leading-relaxed font-medium text-balance text-neutral-900">
-            Built by Vismaya Gowda — open to opportunities, and I&rsquo;d love to hear from you.
+          <p className="max-w-2xl text-xl leading-relaxed font-medium text-balance">
+            Built by Vismaya Gowda
           </p>
           <ul className="flex items-center gap-2.5">
             {CONTACT_LINKS.map((link) => (
@@ -290,8 +274,8 @@ export function LandingPage() {
                   title={link.label}
                   {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
                   className={cn(
-                    "landing-social grid size-11 place-items-center rounded-full border border-white bg-white/85 text-neutral-700 shadow-sm backdrop-blur hover:text-brand-600",
-                    FOCUS_RING,
+                    "landing-social grid size-11 place-items-center rounded-full border border-white/20 bg-white/10 text-white hover:bg-white hover:text-brand-700",
+                    FOCUS_RING_ON_DARK,
                   )}
                 >
                   {link.icon === "mail" ? (

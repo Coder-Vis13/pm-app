@@ -210,3 +210,71 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 - **AA contrast:** computed in sRGB with every gradient stop stacked on one point (the worst case). The Insights band's lightest point was rgb(164 55 67), where the `text-white/70` footnote measured 4.03:1. The band's stops are darker now (lightest rgb(132 38 48)), the footnote is `white/80` (6.40:1, 5.86:1 under bright grain), panel text is `white/85` (≥ 4.6:1 even under a full hover glow, which drops from 0.28 to 0.18 opacity). On the hero aurora's darkest point, neutral-800 text is 6.25:1 and the lens's small labels on its glass are 5.10:1 or more, so the hero needed no change.
 - **Page length:** 3915 px → 2979 px at desktop width (4.35 → 3.31 viewports of 900 px). The screenshots now sit beside the "What it does" intro, the four feature blocks are one row on desktop, and vertical spacing is tighter. No required content was dropped. Still a little over three viewports, so "Everything else from the first version's criteria still holds" stays unticked for the owner.
 - **Code:** the idle-period phrase and the Focus figure come from `buildInsightShowcase`; each brand glyph carries its own viewBox (no TanStack special case); test helpers renamed (`projectIdle`, `withOngoingZeroed`, `withClockAt`); `insightOfType` takes `AnomalyType`; the unused `focus.member` is gone; `InsightRow` uses `LucideIcon`; the lens's "board" view is now `statusCard` (`StatusCardView`).
+
+**2026-12-05: revision 3 (owner feedback, agreed in chat).**
+- **Owner feedback:** they like the palette, but the page felt inconsistent: multicolour on top, mostly white below. They want the Insights band's deep burgundy in the hero, one exact visual language between minimalist and vibrant, no example data in the Insights section, a shorter hero pitch, and nothing in the hero visual that the real app doesn't show (the "Task History, to scale" lanes).
+- **Decisions:** "burgundy bookends" layout; keep the wipe, but Flowsight's side shows the real Insight cards.
+- **Built:**
+  - The hero and the Insights explainer are one deep-burgundy block (the band's aurora and grain). The middle is white with burgundy-only accents, and the footer is burgundy too. The peach aurora and the amber, sky and emerald accents are gone; burgundy, rose and white are the only colours (the tech logos keep their brand colours).
+  - **Hero pitch:** "Flowsight plans Projects and Tasks like the tools you know, then reads Task History to show where the time went."
+  - **Hero visual:** Flowsight's view is the Task card plus the overview's own `IntelligenceCard` component under a "Project intelligence" label. Its text comes from the overview's own formatter (`formatIntelligenceCard`, newly exported from `formatters.ts`) applied to the snapshot's metrics (`atlasTaskInsights`). The history lanes, the made-up coloured Insight rows and `HistoryLanes.tsx` are removed.
+  - **Insights explainer:** one plain line each for Waiting, Handoff and Focus, with no figures.
+  - Page height at 1440 px wide: about 2.9 viewports.
+- **Follow-up (same day):**
+  - The footer line is just "Built by Vismaya Gowda".
+  - The feature blocks are rewritten as one plain line each: Plan Projects · Project Health · Insights · Task History. `test/landing-copy.test.ts` now checks that they stay short, not that they list every term.
+  - The screenshot is full width under a centred intro, and switched by two clear pill buttons with icons above the frame.
+  - The burgundy is a visible gradient: a rich base (oklch 0.32, between brand-700 and brand-800), a rose glow lifting the top left, and a deep wine sweep to the bottom right (only the far corner nears brand-900). AA was rechecked at the lightest point (white/80 is 5.5:1, brand-200 is 5.3:1, the lens label at white/85 is 5.2:1 on its glass).
+
+## Revision 4: hero visual as an explainer (agreed with the owner, 2026-12-05; not yet implemented)
+
+**Why:** The hero visual's "Atlas Mobile Launch · Engineering" header means nothing to a stranger and reads as misleading. Its status-board view was mostly empty space. The screenshots below already show the real app with real data, so the hero doesn't need example data too. The owner wants explainer content: very concise, few words, big impact, readable at a glance by someone who has never seen the app.
+
+### Decisions
+
+1. **The hero visual is explainer content, not example data.**
+   - No Atlas, Section or real Task names.
+   - No real Insight cards and no figures.
+2. **Remove the separate Insights section.** The hero visual now does its job, so the burgundy opening block is the hero only.
+3. **A static, stacked "before → after" replaces the wipe.**
+   - Both halves are always visible, with no toggle and no empty space.
+   - Motion: the card appears first, then the three Insight lines reveal one by one (transform, opacity and filter only).
+   - Under reduced motion, everything is simply shown.
+4. **The Task is a placeholder.** Grey bars stand in for the title and the Assignee, alongside the app's real **Blocked** Status badge and **Overdue** label, so it reads as "a Task", not a specific one.
+5. **Framing: two captions, no header line.**
+   - Remove "Atlas Mobile Launch · Engineering".
+   - Top caption, over the placeholder card: **"A status board shows"**.
+   - Bottom caption, over the three Insight lines: **"Flowsight shows why"** (it echoes the headline).
+6. **Insight lines: final copy.** Each is a small type label plus one line, rich but in plain words. Avoid app-only jargon such as "idle period" and glossary-avoided words such as "stuck" or "ownership".
+   - **Waiting:** How long it's sat idle: in total, right now, and how many times.
+   - **Handoff:** How often it lost its Assignee, and how long it sat unassigned.
+   - **Focus:** How many Tasks its Assignee has been working on simultaneously.
+7. **Screenshots: two, chosen for recruiters.**
+   - **Insights:** the overview scrolled to the Project intelligence cards. This is the differentiator.
+   - **Task table:** proves it's a credible PM tool, with Status, Assignees, Priority, Due Dates and Dependencies.
+   - Drop the Project-health overview shot (Health and progress bars are standard in PM tools; the feature cards cover Project Health).
+   - Recapture both at 2x, 1440×900 CSS px, from the running demo with a headless browser (Playwright's Chromium is installed locally). Save them as optimised WebP with explicit width and height. The two buttons above the frame become **Insights** and **Task table**.
+8. **Clean-up once built.** Delete what becomes unused, with its tests:
+   - the lens wipe logic: `src/lib/task-lens.ts`, `test/task-lens.test.ts`, and the `.landing-wipe` / `.landing-lens-fade` CSS in `src/index.css` (`TaskLens.tsx` itself is rewritten)
+   - the Atlas Insight snapshot: `src/data/landing/atlas-insights.json`, `atlas.ts`, `src/lib/insight-showcase.ts`, `test/insight-showcase.test.ts`, and `backend/test/landing-insights.test.ts`, which only checks that snapshot
+   - `formatIntelligenceCard` stays exported only if something still uses it; otherwise fold it back into `formatIntelligenceCards`
+   - `src/assets/atlas-overview.webp`, if replaced
+9. **Docs:** update DM-1 in `docs/features/demo-mode/spec.md` to describe the explainer hero, the removed Insights section and the two screenshots.
+
+### Glossary (done during the discussion)
+
+- **Tasks Started** was corrected to match the code (`extractFocusMetrics`): the number of distinct Tasks a Member edited while they were In Progress. It is not "Tasks they created", and it is not limited to recent ones.
+
+### Out of scope (separate fix)
+
+- The app's own Handoff Insight card says "1 ownership change… gap between owners" (`formatInsightMetric` / `formatHandoffExplanation` in `frontend/src/data/project-overview/formatters.ts`). This breaks the glossary, which avoids "ownership change" and "owner". It should say Handoffs and Unassigned Gap.
+
+### Revision 4 acceptance criteria
+
+- [ ] The hero visual shows the placeholder Task under "A status board shows" and the three Insight lines (exact copy above) under "Flowsight shows why", with no Atlas or real data in it
+- [ ] The wipe, its toggle and the separate Insights section are gone; the burgundy block is the hero only
+- [ ] The card-then-lines reveal uses transform, opacity and filter only, and under reduced motion everything is shown from the first paint
+- [ ] Screenshots are **Insights** and **Task table**, recaptured at 2x as WebP with explicit dimensions
+- [ ] Unused lens and snapshot code and their tests are removed; `npm run lint` (0 errors, 0 warnings), `npm test` and `npm run build` pass, and backend tests pass
+- [ ] DM-1 is updated
+- [ ] Checked in the browser at mobile and desktop widths

@@ -138,7 +138,7 @@ The **Working Hours** between one edit and the next one on a task.
 _Avoid_: Status transition delay, cycle time, dwell time, time in status
 
 **Tasks Started**:
-counts Tasks the Member *created*, not ones they started. Any edit to an In Progress Task counts, not just the move into In Progress.
+The number of distinct **Tasks** a **Member** edited while they were **In Progress**; any edit counts, not just the move into In Progress, and each Task counts once.
 _Avoid_: Task switches, context switches, tasks picked up
 
 **Idle Time**:

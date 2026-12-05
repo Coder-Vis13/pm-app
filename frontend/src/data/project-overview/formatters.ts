@@ -1,4 +1,4 @@
-import type { HealthStatus, StatusType } from "@/types/database";
+import type { HealthStatus, ProjectInsight, StatusType } from "@/types/database";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
   STATUS_LABELS,
@@ -292,30 +292,39 @@ function formatInsightExplanation(
   return formatFocusExplanation(metrics);
 }
 
+/** One Insight as the overview's Project intelligence card shows it. */
+export function formatIntelligenceCard(
+  insight: ProjectInsight,
+  title: string
+): IntelligenceCardViewModel {
+  const type = normalizeInsightType(insight.insight_type);
+  const metrics = (insight.metrics ?? {}) as Record<string, unknown>;
+  const isUserInsight = insight.entity_type === "user";
+
+  return {
+    id: insight.id,
+    type,
+    typeLabel: INSIGHT_TYPE_LABELS[type],
+    title,
+    metric: formatInsightMetric(type, metrics),
+    explanation: formatInsightExplanation(type, metrics, insight.narrative),
+    taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
+  };
+}
+
 export function formatIntelligenceCards(
   raw: ProjectOverviewRawData
 ): IntelligenceCardViewModel[] {
   const { insights, projectMeta } = raw;
 
   return insights.map((insight) => {
-    const type = normalizeInsightType(insight.insight_type);
-    const metrics = (insight.metrics ?? {}) as Record<string, unknown>;
     const isUserInsight = insight.entity_type === "user";
     const title =
       insight.entity_label ??
       (isUserInsight
         ? (projectMeta.userLabels[insight.entity_id ?? ""] ?? "Member")
         : (projectMeta.taskLabels[insight.entity_id ?? ""] ?? "Task"));
-
-    return {
-      id: insight.id,
-      type,
-      typeLabel: INSIGHT_TYPE_LABELS[type],
-      title,
-      metric: formatInsightMetric(type, metrics),
-      explanation: formatInsightExplanation(type, metrics, insight.narrative),
-      taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
-    };
+    return formatIntelligenceCard(insight, title);
   });
 }
 

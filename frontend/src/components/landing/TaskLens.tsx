@@ -1,15 +1,10 @@
-import { useEffect, useReducer, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import {
-  CalendarClock,
-  Hourglass,
-  Sparkles,
-  UserRoundX,
-  type LucideIcon,
-} from "lucide-react";
+import { useEffect, useReducer, useRef, useState, type PointerEvent } from "react";
+import { CalendarClock, Sparkles } from "lucide-react";
 
-import { HistoryLanes } from "@/components/landing/HistoryLanes";
+import { IntelligenceCard } from "@/components/project-overview/IntelligenceCard";
+import { SectionLabel } from "@/components/project-overview/shared";
 import { PriorityBadge, StatusBadge } from "@/components/task/ToneBadges";
-import { ATLAS, ATLAS_SHOWCASE } from "@/data/landing/atlas";
+import { ATLAS, ATLAS_TASK_CARDS } from "@/data/landing/atlas";
 import { initialLens, lensReducer, shownView, type LensView } from "@/lib/task-lens";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +27,9 @@ function prefersReducedMotion() {
 /**
  * The hero visual (ticket 16, revision 2, concept A): one real Atlas Task as
  * a status board shows it, wiping into what Flowsight sees in its Task
- * History. Hovering peeks at Flowsight's view; scrolling the lens into view
- * wipes to it; with neither, it auto-plays a few times while on screen. The
- * toggle always wins. With reduced motion it starts on Flowsight's view and
+ * History, shown with the overview's own Insight cards. Hovering peeks at
+ * Flowsight's view; scrolling the lens into view wipes to it; with neither,
+ * it auto-plays a few times while on screen. The toggle always wins. With reduced motion it starts on Flowsight's view and
  * never switches by itself. See src/lib/task-lens.ts.
  */
 export function TaskLens() {
@@ -95,18 +90,18 @@ export function TaskLens() {
   return (
     <div
       ref={ref}
-      className="landing-glass relative rounded-[28px] p-2 sm:p-2.5"
+      className="landing-glass-dark relative rounded-[28px] p-2 sm:p-2.5"
       onPointerEnter={onHover("hoverStart")}
       onPointerLeave={onHover("hoverEnd")}
     >
       <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3 sm:px-3">
-        <p className="hidden text-xs font-medium text-neutral-600 sm:block">
+        <p className="hidden text-xs font-medium text-white/85 sm:block">
           {ATLAS.project} · {ATLAS.task.section}
         </p>
         <div
           role="group"
           aria-label="Choose a view of this Task"
-          className="flex w-full rounded-full bg-neutral-950/[0.06] p-0.5 text-xs font-medium sm:w-auto"
+          className="flex w-full rounded-full bg-black/20 p-0.5 text-xs font-medium sm:w-auto"
         >
           {VIEWS.map((option) => {
             const selected = option.id === view;
@@ -117,12 +112,10 @@ export function TaskLens() {
                 aria-pressed={selected}
                 onClick={() => dispatch({ type: "choose", view: option.id })}
                 className={cn(
-                  "flex-1 rounded-full px-3 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:flex-none",
+                  "flex-1 rounded-full px-3 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none",
                   selected
-                    ? option.id === "flowsight"
-                      ? "bg-brand-600 text-white shadow-sm"
-                      : "bg-white text-neutral-900 shadow-sm"
-                    : "text-neutral-700 hover:text-neutral-950",
+                    ? "bg-white text-brand-700 shadow-sm"
+                    : "text-white/85 hover:text-white",
                 )}
               >
                 {option.id === "flowsight" && (
@@ -164,7 +157,7 @@ export function TaskLens() {
               showFlowsight ? "translate-x-0" : "translate-x-full",
             )}
           >
-            <FlowsightView active={showFlowsight} />
+            <FlowsightView />
           </div>
         </div>
       </div>
@@ -242,70 +235,17 @@ function StatusCardView() {
   );
 }
 
-function FlowsightView({ active }: { active: boolean }) {
-  const { waiting, handoff } = ATLAS;
+/** Flowsight's view: the Task's Insights as the overview's Project intelligence cards. */
+function FlowsightView() {
   return (
     <div className="space-y-3">
       <TaskCard compact />
-
-      <InsightRow
-        icon={Hourglass}
-        tile="bg-amber-100 text-amber-800"
-        label="Waiting Insight"
-      >
-        <strong className="font-semibold text-neutral-900">
-          {ATLAS_SHOWCASE.waiting.figure} Working Hours Idle
-        </strong>{" "}
-        in {ATLAS_SHOWCASE.waiting.idlePeriods}{" "}
-        that&rsquo;s still open
-        {waiting.moreIdleThanRestOfProject && ": more than every other Task in the Project combined"}.
-      </InsightRow>
-
-      <InsightRow
-        icon={UserRoundX}
-        tile="bg-rose-100 text-rose-800"
-        label="Handoff Insight"
-      >
-        {handoff.from} came off it, and it sat in a{" "}
-        <strong className="font-semibold text-neutral-900">
-          {ATLAS_SHOWCASE.handoff.figure}-hour Unassigned Gap
-        </strong>{" "}
-        until {handoff.to} was assigned.
-      </InsightRow>
-
-      <div className="rounded-xl border border-neutral-200 p-3">
-        <p className="text-xs font-semibold text-neutral-800">Task History, to scale</p>
-        <div className="mt-2.5">
-          <HistoryLanes
-            statusLane={ATLAS_SHOWCASE.statusLane}
-            assigneeLane={ATLAS_SHOWCASE.assigneeLane}
-            active={active}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function InsightRow({
-  icon: Icon,
-  tile,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  tile: string;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex gap-3 rounded-xl border border-neutral-200 p-3">
-      <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", tile)}>
-        <Icon className="size-4" strokeWidth={2} aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-neutral-800">{label}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-neutral-700">{children}</p>
+      <SectionLabel className="pt-1">Project intelligence</SectionLabel>
+      <div className="grid gap-3">
+        {ATLAS_TASK_CARDS.map((card) => (
+          // No taskId: on the landing page the card has nowhere to open.
+          <IntelligenceCard key={card.id} card={{ ...card, taskId: undefined }} />
+        ))}
       </div>
     </div>
   );
