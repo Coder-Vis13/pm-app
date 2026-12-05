@@ -47,6 +47,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 | `task` | `task_history_trigger` (after insert, update) | `log_task_history` | Writes a `task_history` row: `created`, `updated`, or `deleted` on a soft delete. |
 | `task` | `task_delete_trigger` (after delete) | `log_task_history` | Writes a `deleted` row on a hard delete. |
 | `task` | `set_task_position_trigger` (before insert) | `set_task_position` | Appends the Task to its Section. |
+| `task` | `release_task_position_trigger` (before soft delete) | `release_task_position` | Clears the deleted Task's position so siblings can take it. |
 | `task` | `compact_task_positions_trigger` (after soft delete) | `compact_task_positions` | Closes the position gap. |
 | `task_assignees` | `task_assignee_change_trigger` (after insert, delete) | `log_task_assignee_change` | Writes an `assignee_event` row; `actor_id` is the Task's `updated_by`. |
 | `task_assignees` | `task_assignee_project_check` (before insert, update) | `check_task_assignee_project` | Rejects Assignees who aren't Project Members. |

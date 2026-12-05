@@ -51,7 +51,8 @@ test("a Demo Visitor's Task changes are recorded in Task History but not sealed"
   t.after(api.close);
   const demoVisitor = await createAnonymousUser();
 
-  const parent = await createTask(api, demoVisitor, "Demo Visitor parent");
+  const project = await createProject(api, demoVisitor, "Project for Demo Visitor tasks");
+  const parent = await createTaskIn(api, demoVisitor, project, "Demo Visitor parent");
   const subtask = await json(
     await api.requestAs(
       demoVisitor,
@@ -60,9 +61,7 @@ test("a Demo Visitor's Task changes are recorded in Task History but not sealed"
     ),
     201
   );
-  // Alone in its Section: deleting a Task beside others currently fails on
-  // the position constraint, which is unrelated to sealing.
-  const task = await createTask(api, demoVisitor, "Demo Visitor task");
+  const task = await createTaskIn(api, demoVisitor, project, "Demo Visitor task");
   const edited = await json(
     await api.requestAs(
       demoVisitor,
