@@ -1,6 +1,6 @@
 import type { HealthStatus, StatusType } from "@/types/database";
+import { HEALTH_LABELS } from "@/lib/task-format";
 import {
-  HEALTH_LABELS,
   STATUS_LABELS,
   STATUS_ORDER,
   type ProjectOverviewRawData,

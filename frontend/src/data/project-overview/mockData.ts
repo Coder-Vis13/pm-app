@@ -4,7 +4,6 @@ import {
 } from "@/api/metrics";
 import { getProjectInsights } from "@/api/insights";
 import type {
-  HealthStatus,
   ProjectInsight,
   ProjectOverview,
   ProjectSectionProgress,
@@ -112,9 +111,3 @@ export const STATUS_ORDER: StatusType[] = [
   "blocked",
   "done",
 ];
-
-export const HEALTH_LABELS: Record<HealthStatus, string> = {
-  healthy: "Healthy",
-  at_risk: "At risk",
-  critical: "Critical",
-};

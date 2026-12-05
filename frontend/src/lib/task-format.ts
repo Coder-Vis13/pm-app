@@ -1,4 +1,8 @@
-import type { PriorityLevel, StatusType } from "@/types/database";
+import type {
+  HealthStatus,
+  PriorityLevel,
+  StatusType,
+} from "@/types/database";
 
 export const STATUS_LABELS: Record<StatusType, string> = {
   to_do: "To do",
@@ -12,6 +16,12 @@ export const PRIORITY_LABELS: Record<PriorityLevel, string> = {
   low: "Low",
   medium: "Medium",
   high: "High",
+  critical: "Critical",
+};
+
+export const HEALTH_LABELS: Record<HealthStatus, string> = {
+  healthy: "Healthy",
+  at_risk: "At risk",
   critical: "Critical",
 };
 

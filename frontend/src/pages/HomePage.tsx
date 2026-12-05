@@ -22,7 +22,7 @@ import type { ProjectOverview } from "@/types/database";
 
 import { Button } from "@/components/ui/button";
 import { HealthBadge, StatusBadge } from "@/components/task/ToneBadges";
-import { HEALTH_LABELS } from "@/data/project-overview/mockData";
+import { HEALTH_LABELS } from "@/lib/task-format";
 import { statusTone } from "@/lib/tones";
 import {
   Progress,
