@@ -163,7 +163,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 
 **Blocked by:** 17 (done)
 
-**Status:** needs-discussion (revision 2 below; first version shipped 2026-12-05)
+**Status:** in-progress (revision 2 agreed with the owner 2026-12-05; first version shipped 2026-12-05)
 
 - [x] Uses the brand palette from ticket 17 with restraint: `#7E273A` for the primary button and link text, `#6A1D2E` for button hover, and brand-50 … brand-900 for accents only. No large saturated fills; the page reads as mostly clean and light.
 - [x] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
@@ -185,3 +185,12 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 **2026-12-05: tech icons are hover-only.** The "Built with" icons are no longer focusable, so their tooltip shows on hover only. Each icon does nothing when activated, so making all ten focusable added ten empty tab stops between the hero and the footer. Screen readers still announce each tool by its `aria-label` as they read the list.
 
 **2026-12-05: review fixes.** Copy checked against the glossary: Project Health now names everything its Health Score counts (Waiting, Blocked and Overdue Tasks, Tasks with Open Dependencies, low Progress); Focus is described as being spread across In Progress Tasks or Tasks Started, not as workload; "owners" became Assignees and Unassigned Gaps; Task History is no longer called an audit trail, which could be confused with the Audit Chain. The architecture line now says the browser signs in through Supabase Auth itself. Header Source and View the source links turn brand-600 on hover.
+
+**2026-12-05: revision 2 decisions (agreed with the owner).**
+- **Headline:** "Not just what's late. Why it's late." (option 5). The owner chose to keep this wording as a headline even though it doesn't match the glossary (the glossary says Overdue, not "late", and Insights show where time went rather than the actual reason). Supporting copy and every other line on the page still use glossary terms and must not claim Flowsight knows the cause.
+- **Tech icons:** the owner was told what icons 3–5 are (Vite = lightning bolt, Tailwind CSS = wave, shadcn/ui = two slashes). Decision: show a small visible name under every icon, always on. Replace the TanStack Query mark with TanStack's own logo so it no longer looks like React.
+- **Product visual: concepts A + E combined.**
+  - Hero visual (A): one real Atlas Task shown first as a plain status-board card, which wipes (on scroll or hover, with an auto-play fallback) into Flowsight's view of the same Task: its Waiting or Handoff Insight, Handoffs and Unassigned Gaps.
+  - Directly after the hero (E): a full-bleed, deep-burgundy Insights band with light text and one panel each for Waiting, Handoff and Focus. Each panel gets its own accent colour, a big real number or visual, and a one-line plain explanation. The generic feature grid moves below the band.
+  - Every number and example must come from the real Atlas fixture (`backend/src/demo/demoData.ts`) as computed by the real Insights code. No invented multipliers; the sketch's "3× peers" was only a placeholder.
+- **Visual direction: "go all in".** Burgundy → rose → peach mesh/aurora hero background, the dark Insights band, coloured tiles per Insight type, bolder type-scale contrast, grain/noise texture, glassy cards and a glow on hover. It must still be readable with AA contrast everywhere (including on the gradient and the dark band), and reduced motion must still be respected.
