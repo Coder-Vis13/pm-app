@@ -49,12 +49,12 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
 
   return (
     <>
-      <div className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
+      <div className="flex shrink-0 items-center justify-center gap-2 border-b border-brand-100 bg-brand-50 px-4 py-1.5 text-xs text-brand-700">
         <span>Demo workspace · your changes are private ·</span>
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="font-medium underline underline-offset-2 hover:text-amber-950"
+          className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
         >
           Reset demo
         </button>
