@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)** (no blockers). Ticket 18 (responsive layout) is deliberately deferred until after 21.
+**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21.
 
 ## Sequence
 
