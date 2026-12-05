@@ -107,7 +107,7 @@ Keep everything from the first version that still applies:
 - [x] The owner has been told what each tech icon is; the strip is understandable at a glance and no two marks look alike
 - [x] Insights are the clear highlight of the page, shown with real Atlas data
 - [x] The page is noticeably more colourful and striking, while staying readable and AA-compliant
-- [ ] Everything else from the first version's criteria still holds
+- [x] Everything else from the first version's criteria still holds
 
 
 ## Look and feel (first version, 2026-12-05; see revision 2 above)
@@ -163,7 +163,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 
 **Blocked by:** 17 (done)
 
-**Status:** in-progress (revision 2 agreed with the owner 2026-12-05; first version shipped 2026-12-05)
+**Status:** done (signed off by the owner 2026-12-05 after revision 4 and the screenshot crop)
 
 - [x] Uses the brand palette from ticket 17 with restraint: `#7E273A` for the primary button and link text, `#6A1D2E` for button hover, and brand-50 … brand-900 for accents only. No large saturated fills; the page reads as mostly clean and light.
 - [x] Hero shows the name, the pitch, the Try the demo / Continue your demo button with its helper text, and the GitHub source link
@@ -226,7 +226,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
   - The screenshot is full width under a centred intro, and switched by two clear pill buttons with icons above the frame.
   - The burgundy is a visible gradient: a rich base (oklch 0.32, between brand-700 and brand-800), a rose glow lifting the top left, and a deep wine sweep to the bottom right (only the far corner nears brand-900). AA was rechecked at the lightest point (white/80 is 5.5:1, brand-200 is 5.3:1, the lens label at white/85 is 5.2:1 on its glass).
 
-## Revision 4: hero visual as an explainer (agreed with the owner, 2026-12-05; built, awaiting owner sign-off)
+## Revision 4: hero visual as an explainer (agreed with the owner, 2026-12-05; built and signed off)
 
 **Why:** The hero visual's "Atlas Mobile Launch · Engineering" header means nothing to a stranger and reads as misleading. Its status-board view was mostly empty space. The screenshots below already show the real app with real data, so the hero doesn't need example data too. The owner wants explainer content: very concise, few words, big impact, readable at a glance by someone who has never seen the app.
 
@@ -292,3 +292,9 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
 - **Code:** one `enterDelay` helper in `src/lib/reveal.ts` (beside `revealDelay`) replaces the two local `delay` helpers. `TaskLens.tsx` is renamed `HeroExplainer.tsx`. `ExplainerInsight.type` is the `InsightType` now exported from `src/data/project-overview/formatters.ts`, and the hero shows its label through the exported `INSIGHT_TYPE_LABELS`.
 - **CSS:** `.landing-band-aurora` is folded into `.landing-burgundy` as a `::before` layer (it still drifts under `no-preference`); the extra aurora divs are gone. Stale comments fixed; the unused `landing-frame` class and the footer's `max-w-2xl` / `text-balance` are removed.
 - Hero copy, captions, the Overdue label, icons, `.landing-settle` and the screenshot alt text are unchanged. Checked in headless Chromium at 1440×900: the page looks the same apart from the shorter feature copy (page height 2520 px).
+
+**2026-12-05: owner feedback: the placeholder Task labels its slots.** The grey bars said nothing, so the card now shows muted "Task name" text and a person icon with "Assignee" (`HERO_EXPLAINER.task`, checked in `test/landing-copy.test.ts`). It still names no real Task.
+
+**2026-12-05: owner feedback: crop the screenshots to what matters.** The Insights shot showed a few stray Section progress bars without their heading, and the task table shot had a lot of empty space below the table. Both are now cropped from the 2x captures to the content column only (no sidebar or demo banner), at one shared size of 2288×1360 (WebP, quality 88): `atlas-insights.webp` runs from the Project intelligence heading through the Workflow signals card; `atlas-tasks.webp` runs from the "← Project" link and Engineering heading through the bottom of the task table. `SHOT_WIDTH` / `SHOT_HEIGHT` in `ProductShowcase.tsx` updated to match.
+
+**2026-12-05: closed.** The owner signed off on the page. Re-checked before closing: `npm run lint` (0 problems), `npm run build` and `npm test` (36 passing) all pass.
