@@ -1,23 +1,29 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { CalendarClock, Hourglass, Sparkles, UserRoundX } from "lucide-react";
+import { useEffect, useReducer, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import {
+  CalendarClock,
+  Hourglass,
+  Sparkles,
+  UserRoundX,
+  type LucideIcon,
+} from "lucide-react";
 
 import { HistoryLanes } from "@/components/landing/HistoryLanes";
 import { PriorityBadge, StatusBadge } from "@/components/task/ToneBadges";
 import { ATLAS, ATLAS_SHOWCASE } from "@/data/landing/atlas";
+import { initialLens, lensReducer, shownView, type LensView } from "@/lib/task-lens";
 import { cn } from "@/lib/utils";
 
-type View = "board" | "flowsight";
-
-const VIEWS: { id: View; label: string }[] = [
-  { id: "board", label: "On a status board" },
+const VIEWS: { id: LensView; label: string }[] = [
+  { id: "statusCard", label: "On a status board" },
   { id: "flowsight", label: "In Flowsight" },
 ];
 
-/** How long auto-play shows each view, and how many times it switches before stopping. */
-const DWELL_MS: Record<View, number> = { board: 2600, flowsight: 6000 };
-const AUTO_SWITCHES = 5;
-/** Lets the hero's entrance finish before the first switch. */
+/** How long the auto-play fallback shows each view. */
+const DWELL_MS: Record<LensView, number> = { statusCard: 2600, flowsight: 6000 };
+/** Lets the hero's entrance finish before auto-play's first switch. */
 const START_DELAY_MS = 1400;
+/** How much of the lens must be on screen to count as scrolled into view. */
+const IN_VIEW_RATIO = 0.6;
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,40 +32,72 @@ function prefersReducedMotion() {
 /**
  * The hero visual (ticket 16, revision 2, concept A): one real Atlas Task as
  * a status board shows it, wiping into what Flowsight sees in its Task
- * History. It auto-plays a few times, pauses while hovered, and stops for
- * good once the visitor picks a view. With reduced motion it starts on
- * Flowsight's view and never switches by itself.
+ * History. Hovering peeks at Flowsight's view; scrolling the lens into view
+ * wipes to it; with neither, it auto-plays a few times while on screen. The
+ * toggle always wins. With reduced motion it starts on Flowsight's view and
+ * never switches by itself. See src/lib/task-lens.ts.
  */
 export function TaskLens() {
-  const [view, setView] = useState<View>(() =>
-    prefersReducedMotion() ? "flowsight" : "board",
-  );
-  const [autoPlay, setAutoPlay] = useState(() => !prefersReducedMotion());
-  const [hovered, setHovered] = useState(false);
-  const [switches, setSwitches] = useState(0);
+  const [reducedMotion] = useState(prefersReducedMotion);
+  const [lens, dispatch] = useReducer(lensReducer, reducedMotion, initialLens);
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [started, setStarted] = useState(false);
+
+  // Is the lens on screen? Auto-play runs only then, and scrolling it into view wipes.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || reducedMotion) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.intersectionRatio >= IN_VIEW_RATIO),
+      { threshold: [0, IN_VIEW_RATIO, 1] },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [reducedMotion]);
+
+  // Has the visitor scrolled the page at all?
+  useEffect(() => {
+    if (reducedMotion) return;
+    const onScroll = () => setScrolled(true);
+    if (window.scrollY > 0) onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [reducedMotion]);
+
+  // Wait for the hero's entrance before anything wipes.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setStarted(true), START_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
-    if (!autoPlay || hovered || switches >= AUTO_SWITCHES) return;
-    const wait = switches === 0 ? START_DELAY_MS + DWELL_MS.board : DWELL_MS[view];
-    const timer = window.setTimeout(() => {
-      setView((current) => (current === "board" ? "flowsight" : "board"));
-      setSwitches((n) => n + 1);
-    }, wait);
-    return () => window.clearTimeout(timer);
-  }, [autoPlay, hovered, switches, view]);
+    if (started && inView && scrolled) dispatch({ type: "scrolledIntoView" });
+  }, [started, inView, scrolled]);
 
-  const choose = (next: View) => {
-    setAutoPlay(false);
-    setView(next);
+  // The fallback: nobody hovered or scrolled, so play it.
+  const base = lens.base;
+  useEffect(() => {
+    if (!started || !lens.autoPlay || lens.hovered || !inView) return;
+    const timer = window.setTimeout(() => dispatch({ type: "autoTick" }), DWELL_MS[base]);
+    return () => window.clearTimeout(timer);
+  }, [started, lens.autoPlay, lens.hovered, inView, base]);
+
+  // A touch "hover" is a tap; only a mouse or pen peeks.
+  const onHover = (type: "hoverStart" | "hoverEnd") => (event: PointerEvent) => {
+    if (event.pointerType !== "touch") dispatch({ type });
   };
 
+  const view = shownView(lens);
   const showFlowsight = view === "flowsight";
 
   return (
     <div
+      ref={ref}
       className="landing-glass relative rounded-[28px] p-2 sm:p-2.5"
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      onPointerEnter={onHover("hoverStart")}
+      onPointerLeave={onHover("hoverEnd")}
     >
       <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3 sm:px-3">
         <p className="hidden text-xs font-medium text-neutral-600 sm:block">
@@ -77,7 +115,7 @@ export function TaskLens() {
                 key={option.id}
                 type="button"
                 aria-pressed={selected}
-                onClick={() => choose(option.id)}
+                onClick={() => dispatch({ type: "choose", view: option.id })}
                 className={cn(
                   "flex-1 rounded-full px-3 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:flex-none",
                   selected
@@ -107,7 +145,7 @@ export function TaskLens() {
             showFlowsight && "opacity-0",
           )}
         >
-          <BoardView />
+          <StatusCardView />
         </div>
 
         {/* The wipe: the outer layer slides in from the left while its content
@@ -178,7 +216,7 @@ function initials(name: string) {
     .join("");
 }
 
-function BoardView() {
+function StatusCardView() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 text-xs font-medium text-neutral-600">
@@ -218,7 +256,7 @@ function FlowsightView({ active }: { active: boolean }) {
         <strong className="font-semibold text-neutral-900">
           {ATLAS_SHOWCASE.waiting.figure} Working Hours Idle
         </strong>{" "}
-        in {waiting.idlePeriods === 1 ? "one idle period" : `${waiting.idlePeriods} idle periods`}{" "}
+        in {ATLAS_SHOWCASE.waiting.idlePeriods}{" "}
         that&rsquo;s still open
         {waiting.moreIdleThanRestOfProject && ": more than every other Task in the Project combined"}.
       </InsightRow>
@@ -232,7 +270,7 @@ function FlowsightView({ active }: { active: boolean }) {
         <strong className="font-semibold text-neutral-900">
           {ATLAS_SHOWCASE.handoff.figure}-hour Unassigned Gap
         </strong>{" "}
-        until {handoff.to} picked it up.
+        until {handoff.to} was assigned.
       </InsightRow>
 
       <div className="rounded-xl border border-neutral-200 p-3">
@@ -255,7 +293,7 @@ function InsightRow({
   label,
   children,
 }: {
-  icon: typeof Hourglass;
+  icon: LucideIcon;
   tile: string;
   label: string;
   children: ReactNode;
