@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 // Captured at 2x from the running demo (1440x900 CSS px viewport) with
 // headless Chromium, then cropped to just the content that matters (the
-// Project intelligence and Workflow signals panels; the Section heading and
+// Insights and Workflow Signals panels; the Section heading and
 // task table) at one shared size, and saved as WebP.
 const SHOT_WIDTH = 2288;
 const SHOT_HEIGHT = 1360;
@@ -18,7 +18,7 @@ const VIEWS = [
     label: "Insights",
     icon: Radar,
     src: insightsShot,
-    alt: "The Atlas Mobile Launch overview's Project intelligence panel: a Handoff Insight and a Waiting Insight on the Task Resolve payment-service integration, and a Focus Insight on the visitor's own Member, each with its figures. Below them, Workflow signals totals for Idle Time, Handoffs and Focus.",
+    alt: "The Atlas Mobile Launch overview's Insights panel: a Handoff Insight and a Waiting Insight on the Task Resolve payment-service integration, and a Focus Insight on the visitor's own Member, each with its figures. Below them, Workflow Signals totals for Idle Time, Handoffs and Focus.",
   },
   {
     id: "tasks",
