@@ -1,4 +1,5 @@
-import { ChevronRight, FolderKanban, MoreHorizontal } from "lucide-react";
+import { ChevronRight, MoreHorizontal } from "lucide-react";
+import { ProjectMark } from "@/components/project/ProjectMark";
 import type { ProjectWithSections, OpenMenu } from "./types";
 import { SectionRow } from "./SectionRow";
 import {
@@ -90,15 +91,7 @@ export function ProjectRow({
               : "text-neutral-700 group-hover/project:text-neutral-900"
           )}
         >
-          <FolderKanban
-            className={cn(
-              "size-4 shrink-0",
-              isSelected && selected.type === "project"
-                ? "text-brand-600"
-                : "text-neutral-400"
-            )}
-            strokeWidth={1.75}
-          />
+          <ProjectMark projectId={project.id} />
           <span className="truncate">{project.name}</span>
         </button>
 

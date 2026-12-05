@@ -20,6 +20,7 @@ import { EMPTY_ARRAY } from "@/lib/utils";
 
 import type { ProjectOverview } from "@/types/database";
 
+import { ProjectMark } from "@/components/project/ProjectMark";
 import { Button } from "@/components/ui/button";
 import { HealthBadge, StatusBadge } from "@/components/task/ToneBadges";
 import { HEALTH_LABELS } from "@/lib/task-format";
@@ -249,9 +250,11 @@ export function HomePage({
                   >
                     <div className="flex items-start justify-between gap-5">
                       <div className="flex min-w-0 items-start gap-3">
-                        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100">
-                          <FolderKanban className="size-4 text-neutral-600" />
-                        </div>
+                        <ProjectMark
+                          projectId={project.id}
+                          size="md"
+                          className="mt-0.5"
+                        />
 
                         <div className="min-w-0">
                           <h3 className="truncate text-sm font-semibold text-foreground">

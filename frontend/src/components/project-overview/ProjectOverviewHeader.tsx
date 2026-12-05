@@ -1,10 +1,11 @@
+import { ProjectMark } from "@/components/project/ProjectMark";
 import { Button } from "@/components/ui/button";
 import type { ProjectOverviewViewModel } from "@/data/project-overview/formatters";
 
 interface ProjectOverviewHeaderProps {
   data: Pick<
     ProjectOverviewViewModel,
-    "workspaceName" | "projectName" | "description" | "updatedLabel"
+    "projectId" | "workspaceName" | "projectName" | "description" | "updatedLabel"
   > & {
     /** Null while the Project Members are loading; the count is then hidden. */
     memberCount: number | null;
@@ -28,9 +29,12 @@ export function ProjectOverviewHeader({ data, onEditTeam }: ProjectOverviewHeade
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground opacity-100">
-            {data.projectName}
-          </h1>
+          <div className="flex items-center gap-3">
+            <ProjectMark projectId={data.projectId} size="md" />
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground opacity-100">
+              {data.projectName}
+            </h1>
+          </div>
           <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
             {data.description}
           </p>
