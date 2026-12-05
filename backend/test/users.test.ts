@@ -42,7 +42,7 @@ for (const { name, create, isAnonymous } of userKinds) {
   });
 }
 
-test("anonymous sign-in creates a Guest profile", async () => {
+test("anonymous sign-in creates a Demo Visitor named Guest", async () => {
   const user = await createAnonymousUser();
 
   // No API exposes the caller's own profile yet, so read the trigger's row directly.
