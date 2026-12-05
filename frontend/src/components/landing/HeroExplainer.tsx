@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { CalendarClock, Sparkles, UserRound } from "lucide-react";
 
+import { InsightIconTile } from "@/components/insights/InsightIconTile";
 import { StatusBadge } from "@/components/task/ToneBadges";
 import { INSIGHT_TYPE_LABELS } from "@/data/project-overview/formatters";
-import { INSIGHT_ICONS } from "@/lib/insight-icons";
 import { HERO_EXPLAINER } from "@/lib/landing-copy";
 import { enterDelay } from "@/lib/reveal";
 
@@ -35,26 +35,21 @@ export function HeroExplainer() {
 
         <Panel caption={HERO_EXPLAINER.after} icon={<Sparkles className="size-3.5" aria-hidden />}>
           <ul className="divide-y divide-neutral-200/80">
-            {HERO_EXPLAINER.insights.map(({ type, line }, i) => {
-              const Icon = INSIGHT_ICONS[type];
-              return (
-                <li
-                  key={type}
-                  className="landing-enter flex items-start gap-3 py-3 first:pt-0 last:pb-0"
-                  style={enterDelay(FIRST_LINE_DELAY_MS + i * LINE_STEP_MS)}
-                >
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
-                    <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+            {HERO_EXPLAINER.insights.map(({ type, line }, i) => (
+              <li
+                key={type}
+                className="landing-enter flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                style={enterDelay(FIRST_LINE_DELAY_MS + i * LINE_STEP_MS)}
+              >
+                <InsightIconTile type={type} size="md" className="mt-0.5" />
+                <p className="text-[15px] leading-snug text-neutral-800">
+                  <span className="block text-xs font-semibold tracking-wide text-brand-700 uppercase">
+                    {INSIGHT_TYPE_LABELS[type]}
                   </span>
-                  <p className="text-[15px] leading-snug text-neutral-800">
-                    <span className="block text-xs font-semibold tracking-wide text-brand-700 uppercase">
-                      {INSIGHT_TYPE_LABELS[type]}
-                    </span>
-                    {line}
-                  </p>
-                </li>
-              );
-            })}
+                  {line}
+                </p>
+              </li>
+            ))}
           </ul>
         </Panel>
       </div>

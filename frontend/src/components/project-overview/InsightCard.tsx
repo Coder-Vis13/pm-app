@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import type { InsightCardViewModel } from "@/data/project-overview/formatters";
-import { InsightIconTile } from "./shared";
+import { InsightIconTile } from "@/components/insights/InsightIconTile";
 
 interface InsightCardProps {
   card: InsightCardViewModel;
