@@ -53,6 +53,8 @@ interface CreateTaskDialogProps {
   sectionId: string;
   sectionName?: string;
   onCreated: () => void;
+  // Read only on mount. Callers pass a new `key` each time the dialog opens
+  // so it starts fresh.
   initialParentTaskId?: string | null;
 }
 
