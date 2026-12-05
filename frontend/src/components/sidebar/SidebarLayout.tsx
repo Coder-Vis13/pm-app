@@ -269,7 +269,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
           <main className="min-h-0 flex-1 overflow-auto">
             {/* Not keyed: moving between two Sections keeps the page mounted
                 (and its tab and sort state); the entrance replays instead. */}
-            <div ref={viewRef}>
+            <div ref={viewRef} className="header-blush min-h-full">
               {renderMainContent()}
             </div>
           </main>
