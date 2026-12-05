@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { performance } from "node:perf_hooks";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
@@ -15,34 +14,22 @@ interface CreateProjectInput {
   description?: string;
 }
 
-//Workspace check → insert project → add creator as admin member
+//Workspace check → insert project and its creator as admin member, in one transaction
 export async function createProject(input: CreateProjectInput) {
   const { name, workspaceId, userId, description } = input;
 
   await requireWorkspaceAccess(userId, workspaceId);
 
   const { data: project, error } = await supabase
-    .from("project")
-    .insert({
-      name,
-      description: description ?? null,
-      workspace_id: workspaceId,
-      created_by: userId,
-      created_at: new Date().toISOString(),
+    .rpc("create_project", {
+      p_name: name,
+      p_description: description ?? null,
+      p_workspace_id: workspaceId,
+      p_user_id: userId,
     })
-    .select()
     .single();
 
   if (error) throw new AppError(error.message, 500);
-
-  const { error: memberError } = await supabase.from("project_members").insert({
-    id: randomUUID(),
-    project_id: project.id,
-    user_id: userId,
-    role: "admin",
-  });
-
-  if (memberError) throw new AppError(memberError.message, 500);
 
   return project;
 }
