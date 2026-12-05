@@ -117,6 +117,23 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   assert.ok(myTasks.some((task: Task) => task.title === "Prepare App Store submission"));
 });
 
+test("every seeded Subtask sits in its parent Task's Section", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const subtasks = tasks.filter((task) => task.parent_task_id !== null);
+  assert.ok(subtasks.length > 0);
+  for (const subtask of subtasks) {
+    const parent = taskById.get(subtask.parent_task_id!)!;
+    assert.equal(subtask.section_id, parent.section_id, `Section of ${subtask.title}`);
+  }
+});
+
 test("setup renames the Workspace to the fixture's Workspace name", async (t) => {
   const api = await startApi();
   t.after(api.close);
