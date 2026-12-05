@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { progressFillClassName } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 interface SectionLabelProps {
@@ -47,10 +48,7 @@ export function MetricBar({
       )}
     >
       <div
-        className={cn(
-          "h-full origin-left rounded-full bg-primary transition-all motion-safe:animate-bar-grow",
-          className
-        )}
+        className={cn(progressFillClassName, "rounded-full", className)}
         style={{ width: `${clamped}%` }}
       />
     </div>

@@ -36,6 +36,10 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
   )
 }
 
+/** A progress fill: brand colour, growing from the left on mount (ticket 17). */
+const progressFillClassName =
+  "h-full origin-left bg-primary transition-all motion-safe:animate-bar-grow"
+
 function ProgressIndicator({
   className,
   ...props
@@ -43,7 +47,7 @@ function ProgressIndicator({
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
-      className={cn("h-full bg-primary transition-all", className)}
+      className={cn(progressFillClassName, className)}
       {...props}
     />
   )
@@ -78,4 +82,5 @@ export {
   ProgressIndicator,
   ProgressLabel,
   ProgressValue,
+  progressFillClassName,
 }

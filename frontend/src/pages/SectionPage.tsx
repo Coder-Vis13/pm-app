@@ -192,7 +192,7 @@ export function SectionPage({
                 className="gap-0"
               >
                 <ProgressTrack className="h-1 bg-neutral-100">
-                  <ProgressIndicator className="origin-left bg-primary motion-safe:animate-bar-grow" />
+                  <ProgressIndicator />
                 </ProgressTrack>
               </Progress>
             </>
