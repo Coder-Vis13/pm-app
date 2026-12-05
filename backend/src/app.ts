@@ -11,6 +11,7 @@ import historyRoutes from "./routes/history";
 import metricsRoutes from "./routes/metrics";
 import insightsRoutes from "./routes/insights";
 import demoRoutes from "./routes/demo";
+import { supabase } from "./lib/supabaseClient";
 
 
 export function createApp() {
@@ -19,7 +20,14 @@ export function createApp() {
   app.use(cors());
   app.use(express.json());
 
-  app.get("/health", (_req, res) => {
+  // Also reads one row, so an uptime pinger keeps both this server and the
+  // Supabase project awake (a free Supabase project pauses after a week idle).
+  app.get("/health", async (_req, res) => {
+    const { error } = await supabase.from("app_user").select("id").limit(1);
+    if (error) {
+      res.status(503).json({ ok: false });
+      return;
+    }
     res.json({ ok: true });
   });
 
