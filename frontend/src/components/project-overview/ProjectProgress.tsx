@@ -19,8 +19,7 @@ export function ProjectProgress({ rows }: ProjectProgressProps) {
             <ToneDot tone={statusTone(row.status)} />
             {row.label}
           </span>
-          {/* A chart: a softened brand fill, so five bars do not shout. */}
-          <MetricBar value={row.barPercent} className="bg-brand-600/55" />
+          <MetricBar value={row.barPercent} />
           <span className="text-right text-sm tabular-nums text-neutral-800">
             {row.count}
           </span>
