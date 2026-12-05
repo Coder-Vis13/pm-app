@@ -310,6 +310,12 @@ export function TaskTable({
     return columns;
   }, [expandedTaskIds, toggleSubtasks, showProjectContext, openTask]);
 
+  // The lint rule warns that React Compiler will skip memoizing this
+  // component, because useReactTable returns functions that read changing
+  // state. That is safe here: the app does not use React Compiler, and
+  // `table` is only read in this component's own render, never passed to a
+  // memoized child, so nothing can show stale rows.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: tasks,
     columns,
