@@ -102,7 +102,7 @@ Keep everything from the first version that still applies:
 
 ### Revision 2 acceptance criteria
 
-- [ ] The headline, product-visual concept and visual direction were agreed with the owner before implementation (record the decisions in Comments)
+- [x] The headline, product-visual concept and visual direction were agreed with the owner before implementation (record the decisions in Comments)
 - [x] The pill, the screenshot caption, the "Built with" heading and paragraph, and the second footer line are removed; the "What it does" lead is rewritten without "all live in the demo" or "pieces"
 - [x] The owner has been told what each tech icon is; the strip is understandable at a glance and no two marks look alike
 - [x] Insights are the clear highlight of the page, shown with real Atlas data
