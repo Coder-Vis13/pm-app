@@ -1,16 +1,11 @@
 import type { ReactNode } from "react";
-import { CalendarClock, Hourglass, Shuffle, Sparkles, UserRound, UserRoundX, type LucideIcon } from "lucide-react";
+import { CalendarClock, Sparkles, UserRound } from "lucide-react";
 
 import { StatusBadge } from "@/components/task/ToneBadges";
-import { INSIGHT_TYPE_LABELS, type InsightType } from "@/data/project-overview/formatters";
+import { INSIGHT_TYPE_LABELS } from "@/data/project-overview/formatters";
+import { INSIGHT_ICONS } from "@/lib/insight-icons";
 import { HERO_EXPLAINER } from "@/lib/landing-copy";
 import { enterDelay } from "@/lib/reveal";
-
-const INSIGHT_ICONS: Record<InsightType, LucideIcon> = {
-  waiting: Hourglass,
-  handoff: UserRoundX,
-  focus: Shuffle,
-};
 
 /** When the card appears, and the gap before each Insight line after it. */
 const CARD_DELAY_MS = 450;

@@ -1,4 +1,5 @@
 import type { WorkflowSignalsViewModel } from "@/data/project-overview/formatters";
+import { InsightIconTile } from "./shared";
 
 interface WorkflowSignalsProps {
   signals: WorkflowSignalsViewModel;
@@ -9,7 +10,10 @@ export function WorkflowSignals({ signals }: WorkflowSignalsProps) {
     <div className="rounded-xl border border-neutral-200 bg-white p-6 sm:p-8">
       <div className="grid gap-6 sm:grid-cols-3 sm:gap-8">
         <div className="space-y-1">
-          <p className="text-sm text-neutral-500">Waiting time</p>
+          <p className="flex items-center gap-2 text-sm text-neutral-500">
+            <InsightIconTile type="waiting" />
+            Waiting time
+          </p>
           <p className="text-2xl font-semibold tabular-nums text-neutral-900">
             {signals.waitingHours}
           </p>
@@ -17,7 +21,10 @@ export function WorkflowSignals({ signals }: WorkflowSignalsProps) {
         </div>
 
         <div className="space-y-1 sm:border-x sm:border-neutral-100 sm:px-8">
-          <p className="text-sm text-neutral-500">Handoffs</p>
+          <p className="flex items-center gap-2 text-sm text-neutral-500">
+            <InsightIconTile type="handoff" />
+            Handoffs
+          </p>
           <p className="text-2xl font-semibold tabular-nums text-neutral-900">
             {signals.handoffCount}
           </p>
@@ -25,7 +32,10 @@ export function WorkflowSignals({ signals }: WorkflowSignalsProps) {
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm text-neutral-500">Focus</p>
+          <p className="flex items-center gap-2 text-sm text-neutral-500">
+            <InsightIconTile type="focus" />
+            Focus
+          </p>
           <p className="text-2xl font-semibold tabular-nums text-neutral-900">
             {signals.focusPeopleCount}{" "}
             <span className="text-base font-normal text-neutral-500">

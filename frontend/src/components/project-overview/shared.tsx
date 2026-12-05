@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { progressFillClassName } from "@/components/ui/progress";
+import type { InsightType } from "@/data/project-overview/formatters";
+import { INSIGHT_ICONS } from "@/lib/insight-icons";
 import { cn } from "@/lib/utils";
 
 interface SectionLabelProps {
@@ -24,6 +26,19 @@ export function SectionLabel({
 
       {action}
     </div>
+  );
+}
+
+/** An Insight type's icon in a small brand-50 tile, as on the landing page. */
+export function InsightIconTile({ type }: { type: InsightType }) {
+  const Icon = INSIGHT_ICONS[type];
+  return (
+    <span
+      aria-hidden
+      className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100"
+    >
+      <Icon className="size-3.5" strokeWidth={1.75} />
+    </span>
   );
 }
 
