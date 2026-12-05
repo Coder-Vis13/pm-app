@@ -4,10 +4,12 @@ import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { seedDemoWorkspace } from "../src/services/demoSeedService";
 import { getTaskAssigneeEvents, getTaskStatusDuration } from "../src/services/historyService";
+import { detectFocusAnomalies } from "../src/services/anomalyDetectionService";
 import { computeProjectInsights } from "../src/services/insightsService";
+import { extractProjectMetrics } from "../src/services/metricsExtractorService";
 import { getProjectWorkflowMetrics } from "../src/services/workflowMetricsService";
 import { calculateWorkingHours } from "../src/utils/workingTime";
-import type { ProjectInsight } from "../src/types/database";
+import type { AnomalyType, ProjectInsight } from "../src/types/database";
 import { startApi } from "./support/api";
 import { json } from "./support/http";
 import { listTasks } from "./support/projects";
@@ -44,7 +46,8 @@ interface Snapshot {
   };
   waiting: { idleHoursAtLeast: number; idlePeriods: number; moreIdleThanRestOfProject: boolean };
   handoff: { handoffs: number; unassignedGapHours: number; from: string; to: string };
-  focus: { member: "you"; inProgress: number; tasksStarted: number };
+  /** `unusual`: the Focus metric that pushed this Member past the rest of the Project. */
+  focus: { inProgress: number; tasksStarted: number; unusual: "inProgress" | "tasksStarted" };
   statusHistory: { status: string; hours: number; ongoing?: boolean }[];
   assigneeHistory: { assignee: string | null; hours: number; unassignedGap?: boolean; ongoing?: boolean }[];
 }
@@ -60,8 +63,8 @@ async function userNames(ids: string[]): Promise<Map<string, string>> {
   return new Map(data!.map((user) => [user.id as string, user.name as string]));
 }
 
-/** Runs `fn` with the clock at `at`, so "now" in the pipeline is that instant. */
-async function at<T>(t: TestContext, instant: Date, fn: () => Promise<T>): Promise<T> {
+/** Runs `fn` with the clock at `instant`, so "now" in the pipeline is that instant. */
+async function withClockAt<T>(t: TestContext, instant: Date, fn: () => Promise<T>): Promise<T> {
   t.mock.timers.enable({ apis: ["Date"], now: instant.getTime() });
   try {
     return await fn();
@@ -70,10 +73,16 @@ async function at<T>(t: TestContext, instant: Date, fn: () => Promise<T>): Promi
   }
 }
 
-const insightOfType = (insights: ProjectInsight[], type: string) => {
+const insightOfType = (insights: ProjectInsight[], type: AnomalyType) => {
   const found = insights.filter((insight) => insight.insight_type === type);
   assert.equal(found.length, 1, `one ${type} Insight`);
   return { ...found[0], metrics: found[0].metrics as Record<string, number> };
+};
+
+/** The page's names for the pipeline's Focus features. */
+const FOCUS_METRIC_ON_PAGE: Record<string, Snapshot["focus"]["unusual"]> = {
+  concurrentInProgress: "inProgress",
+  tasksStarted: "tasksStarted",
 };
 
 /** Recomputes the snapshot from the seeded Project and the real pipeline at `instant`. */
@@ -83,9 +92,10 @@ async function computeSnapshot(
   ids: { projectId: string; visitorId: string; taskId: string }
 ): Promise<Snapshot> {
   const { projectId, visitorId, taskId } = ids;
-  const { insights, idleByTask, timeline } = await at(t, instant, async () => ({
+  const { insights, projectIdle, focusResults, timeline } = await withClockAt(t, instant, async () => ({
     insights: await computeProjectInsights(projectId, visitorId),
-    idleByTask: (await getProjectWorkflowMetrics(projectId, visitorId)) as { totalIdleHours: number },
+    projectIdle: (await getProjectWorkflowMetrics(projectId, visitorId)) as { totalIdleHours: number },
+    focusResults: detectFocusAnomalies((await extractProjectMetrics(projectId, visitorId)).focus),
     timeline: await getTaskStatusDuration(taskId),
   }));
 
@@ -97,6 +107,12 @@ async function computeSnapshot(
   assert.equal(waiting.entity_id, taskId);
   assert.equal(handoff.entity_id, taskId);
   assert.equal(focus.entity_id, visitorId, "the Focus Insight is about the Demo Visitor");
+
+  // The page calls only the Focus metric that crossed the Project's upper
+  // fence unusual; the other is shown as a plain figure.
+  const visitorFocus = focusResults.find((result) => result.entityId === visitorId)!;
+  assert.ok(visitorFocus.isAnomaly);
+  assert.ok(visitorFocus.dominantFeature, "the Focus metric that crossed its fence is named");
 
   const events = (await getTaskAssigneeEvents(taskId)).sort(
     (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
@@ -145,7 +161,7 @@ async function computeSnapshot(
     waiting: {
       idleHoursAtLeast: Math.floor(idleHours),
       idlePeriods: waiting.metrics.idleSegmentCount,
-      moreIdleThanRestOfProject: idleHours > idleByTask.totalIdleHours - idleHours,
+      moreIdleThanRestOfProject: idleHours > projectIdle.totalIdleHours - idleHours,
     },
     handoff: {
       handoffs: handoff.metrics.handoffCount,
@@ -154,9 +170,9 @@ async function computeSnapshot(
       to: assigneeHistory[assigneeHistory.length - 1].assignee!,
     },
     focus: {
-      member: "you",
       inProgress: focus.metrics.concurrentInProgress,
       tasksStarted: focus.metrics.tasksStarted,
+      unusual: FOCUS_METRIC_ON_PAGE[visitorFocus.dominantFeature!],
     },
     statusHistory: timeline.map((segment, i) => ({
       status: segment.status,
@@ -185,13 +201,13 @@ test("the landing page's Atlas Insight figures are what the real Insight pipelin
   const weekEnd = await computeSnapshot(t, WEEK_END, ids);
   assert.ok(weekEnd.waiting.idleHoursAtLeast > snapshot.waiting.idleHoursAtLeast);
   const grown = weekEnd.waiting.idleHoursAtLeast - snapshot.waiting.idleHoursAtLeast;
-  const ongoingOnly = (s: Snapshot) => ({
+  const withOngoingZeroed = (s: Snapshot) => ({
     ...s,
     waiting: { ...s.waiting, idleHoursAtLeast: 0 },
     statusHistory: s.statusHistory.map((seg) => (seg.ongoing ? { ...seg, hours: 0 } : seg)),
     assigneeHistory: s.assigneeHistory.map((seg) => (seg.ongoing ? { ...seg, hours: 0 } : seg)),
   });
-  assert.deepEqual(ongoingOnly(weekEnd), ongoingOnly(snapshot));
+  assert.deepEqual(withOngoingZeroed(weekEnd), withOngoingZeroed(snapshot));
   const lastHours = (s: Snapshot) => s.statusHistory[s.statusHistory.length - 1].hours;
   assert.equal(lastHours(weekEnd), lastHours(snapshot) + grown);
 });

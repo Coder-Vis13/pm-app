@@ -11,7 +11,7 @@
   },
   "waiting": { "idleHoursAtLeast": 352, "idlePeriods": 1, "moreIdleThanRestOfProject": true },
   "handoff": { "handoffs": 1, "unassignedGapHours": 296, "from": "Mateo Silva", "to": "Priya Nair" },
-  "focus": { "member": "you", "inProgress": 5, "tasksStarted": 11 },
+  "focus": { "inProgress": 5, "tasksStarted": 11, "unusual": "tasksStarted" },
   "statusHistory": [
     { "status": "to_do", "hours": 8 },
     { "status": "in_progress", "hours": 136 },

@@ -19,7 +19,8 @@ export interface AtlasSnapshot {
   };
   waiting: { idleHoursAtLeast: number; idlePeriods: number; moreIdleThanRestOfProject: boolean };
   handoff: { handoffs: number; unassignedGapHours: number; from: string; to: string };
-  focus: { member: "you"; inProgress: number; tasksStarted: number };
+  /** `unusual`: the Focus metric that crossed the Project's upper fence. */
+  focus: { inProgress: number; tasksStarted: number; unusual: "inProgress" | "tasksStarted" };
   statusHistory: { status: StatusType; hours: number; ongoing?: boolean }[];
   assigneeHistory: {
     assignee: string | null;
@@ -53,8 +54,11 @@ export interface AssigneeSegment extends LaneSegment {
 }
 
 export interface InsightShowcase {
-  waiting: { figure: string };
+  /** `idlePeriods`: e.g. "one idle period". */
+  waiting: { figure: string; idlePeriods: string };
   handoff: { figure: string; workingDays: number };
+  /** The unusual Focus metric as the big `figure` and its `unit`; the other one as a plain `aside`. */
+  focus: { figure: string; unit: string; aside: string };
   statusLane: StatusSegment[];
   assigneeLane: AssigneeSegment[];
 }
@@ -80,15 +84,26 @@ const hoursLabel = ({ hours, ongoing }: { hours: number; ongoing?: boolean }) =>
 /** What the landing page shows for the snapshot's Insights. */
 export function buildInsightShowcase(snapshot: AtlasSnapshot): InsightShowcase {
   const gapHours = snapshot.handoff.unassignedGapHours;
+  const { idlePeriods } = snapshot.waiting;
+  const { inProgress, tasksStarted, unusual } = snapshot.focus;
+  const inProgressText = `${inProgress} In Progress Tasks at once`;
+  const tasksStartedText = `${tasksStarted} Tasks Started`;
   const statusShares = laneShares(snapshot.statusHistory.map((s) => s.hours));
   const assigneeShares = laneShares(snapshot.assigneeHistory.map((s) => s.hours));
 
   return {
-    waiting: { figure: `${Math.floor(snapshot.waiting.idleHoursAtLeast / 10) * 10}+` },
+    waiting: {
+      figure: `${Math.floor(snapshot.waiting.idleHoursAtLeast / 10) * 10}+`,
+      idlePeriods: idlePeriods === 1 ? "one idle period" : `${idlePeriods} idle periods`,
+    },
     handoff: {
       figure: String(gapHours),
       workingDays: Math.floor(gapHours / HOURS_PER_WORKING_DAY),
     },
+    focus:
+      unusual === "tasksStarted"
+        ? { figure: String(tasksStarted), unit: "Tasks Started", aside: inProgressText }
+        : { figure: String(inProgress), unit: "In Progress Tasks at once", aside: tasksStartedText },
     statusLane: snapshot.statusHistory.map((segment, i) => ({
       status: segment.status,
       label: STATUS_LABELS[segment.status],

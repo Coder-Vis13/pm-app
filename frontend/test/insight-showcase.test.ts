@@ -57,3 +57,29 @@ test("the Assignee lane names each Assignee and marks the Unassigned Gap", () =>
     ],
   );
 });
+
+test("the idle periods read as a phrase", () => {
+  assert.equal(buildInsightShowcase(snapshot).waiting.idlePeriods, "one idle period");
+  const twice = { ...snapshot, waiting: { ...snapshot.waiting, idlePeriods: 2 } };
+  assert.equal(buildInsightShowcase(twice).waiting.idlePeriods, "2 idle periods");
+});
+
+// On Atlas only Tasks Started crosses the Project's upper fence (11 against a
+// fence of 6); 5 In Progress Tasks stays under its fence of 6. The big number
+// is the unusual metric; the other is a plain aside.
+test("the Focus panel leads with the metric that made the Member stand out", () => {
+  assert.deepEqual(buildInsightShowcase(snapshot).focus, {
+    figure: "11",
+    unit: "Tasks Started",
+    aside: "5 In Progress Tasks at once",
+  });
+  const byInProgress: AtlasSnapshot = {
+    ...snapshot,
+    focus: { ...snapshot.focus, unusual: "inProgress" },
+  };
+  assert.deepEqual(buildInsightShowcase(byInProgress).focus, {
+    figure: "5",
+    unit: "In Progress Tasks at once",
+    aside: "11 Tasks Started",
+  });
+});
