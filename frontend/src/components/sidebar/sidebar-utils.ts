@@ -1,5 +1,18 @@
 import type { Project, Section } from "../../types/database";
-import type { ProjectWithSections } from "./types";
+import type { NavTarget, ProjectWithSections } from "./types";
+
+/** One string per distinct selection: changes whenever the shown view does. */
+export function navTargetKey(target: NavTarget): string {
+  switch (target.type) {
+    case "home":
+    case "my-tasks":
+      return target.type;
+    case "project":
+      return `project:${target.projectId}`;
+    case "section":
+      return `section:${target.projectId}:${target.sectionId}`;
+  }
+}
 
 export function cn(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(" ");

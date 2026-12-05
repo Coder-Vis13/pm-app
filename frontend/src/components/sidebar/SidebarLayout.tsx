@@ -3,7 +3,8 @@ import { Sidebar } from "./Sidebar";
 import { SidebarDialog, SidebarConfirmDialog } from "./SidebarDialog";
 import { useSidebarState } from "./useSidebarState";
 import { useSidebarData } from "./useSidebarData";
-import { cn } from "./sidebar-utils";
+import { cn, navTargetKey } from "./sidebar-utils";
+import { useViewEntrance } from "./useViewEntrance";
 import { HomePage } from "../../pages/HomePage";
 import { MyTasksPage } from "../../pages/MyTasksPage";
 import { ProjectPage } from "../../pages/ProjectPage";
@@ -51,6 +52,8 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     openProject,
     selectNav,
   } = uiState;
+
+  const viewRef = useViewEntrance<HTMLDivElement>(navTargetKey(selected));
 
   const openDialog = (next: NonNullable<typeof dialog>) => {
     clearMutationError();
@@ -264,9 +267,9 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
           )}
 
           <main className="min-h-0 flex-1 overflow-auto">
-            {/* Keyed by view type only, so moving between two Sections keeps
-                the page mounted (and its tab and sort state) as before. */}
-            <div key={selected.type} className="motion-safe:animate-view-in">
+            {/* Not keyed: moving between two Sections keeps the page mounted
+                (and its tab and sort state); the entrance replays instead. */}
+            <div ref={viewRef}>
               {renderMainContent()}
             </div>
           </main>

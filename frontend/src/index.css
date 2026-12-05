@@ -36,15 +36,9 @@
 
   /* Motion: short and small. All of it is switched off for reduced motion. */
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-view-in: view-in 200ms var(--ease-soft) both;
   --animate-bar-grow: bar-grow 250ms var(--ease-soft) both;
-
-  @keyframes view-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
+  /* The view entrance (opacity + 6px rise, 200ms, ease-soft) runs from
+     useViewEntrance, so it can replay without remounting the view. */
 
   @keyframes bar-grow {
     from {
