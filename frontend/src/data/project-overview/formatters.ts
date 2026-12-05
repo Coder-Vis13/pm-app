@@ -189,17 +189,17 @@ function formatInsightMetric(
     const handoffs = Number(metrics.handoffCount ?? 0);
     const gap = Number(metrics.maxGapHours ?? metrics.averageGapHours ?? 0);
     if (handoffs > 0) {
-      return `${handoffs} ownership change${handoffs === 1 ? "" : "s"}`;
+      return `${handoffs} handoff${handoffs === 1 ? "" : "s"}`;
     }
-    if (gap > 0) return `${formatDuration(gap)} without owner`;
-    return "Ownership changed";
+    if (gap > 0) return `${formatDuration(gap)} unassigned`;
+    return "Handed off";
   }
 
   const active = Number(metrics.concurrentInProgress ?? 0);
   if (active > 0) {
     return `${active} task${active === 1 ? "" : "s"} in progress`;
   }
-  return "Heavy workload";
+  return "Many tasks at once";
 }
 
 
@@ -239,26 +239,26 @@ function formatHandoffExplanation(metrics: Record<string, unknown>): string {
   const delay = Number(metrics.statusTransitionDelayHours ?? 0);
 
   if (handoffs > 1 && maxGap > 0) {
-    return `Changed ownership ${handoffs} times, with the longest recorded gap between owners lasting ${formatDurationWords(maxGap)}.`;
+    return `Handed off ${handoffs} times; the longest unassigned gap lasted ${formatDurationWords(maxGap)}.`;
   }
 
   if (handoffs > 0 && maxGap > 0) {
-    return `Changed ownership ${handoffs} time${handoffs === 1 ? "" : "s"}, with a gap of ${formatDurationWords(maxGap)} between owners.`;
+    return `Handed off ${handoffs} time${handoffs === 1 ? "" : "s"}, after an unassigned gap of ${formatDurationWords(maxGap)}.`;
   }
 
   if (handoffs > 0) {
-    return `Recorded ${handoffs} ownership change${handoffs === 1 ? "" : "s"} during the task's workflow.`;
+    return `Recorded ${handoffs} handoff${handoffs === 1 ? "" : "s"} during the task's workflow.`;
   }
 
   if (avgGap > 0) {
-    return `Recorded an average gap of ${formatDurationWords(avgGap)} without an assignee between ownership periods.`;
+    return `Unassigned gaps lasted ${formatDurationWords(avgGap)} on average.`;
   }
 
   if (delay > 0) {
-    return `Recorded approximately ${formatDurationWords(delay)} between an ownership change and the related status transition.`;
+    return `Recorded a status interval of about ${formatDurationWords(delay)}.`;
   }
 
-  return "The workflow history contains an ownership transition for this task.";
+  return "The workflow history contains a handoff for this task.";
 }
 
 function formatFocusExplanation(metrics: Record<string, unknown>): string {
