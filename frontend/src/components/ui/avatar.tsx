@@ -38,20 +38,21 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
 }
 
 /**
- * Initials circle. Given a `userId`, it takes that Member's identity colour
- * (ticket 21), so the same person looks the same everywhere.
+ * Initials circle in the Member's identity colour (ticket 21), so the same
+ * person looks the same everywhere. No `userId` (null or undefined) gets
+ * the neutral grey.
  */
 function AvatarFallback({
   className,
   userId,
   ...props
-}: AvatarPrimitive.Fallback.Props & { userId?: string | null }) {
+}: AvatarPrimitive.Fallback.Props & { userId?: string | null | undefined }) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
-        userId !== undefined && avatarColour(userId).className,
+        "flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs",
+        avatarColour(userId),
         className
       )}
       {...props}
