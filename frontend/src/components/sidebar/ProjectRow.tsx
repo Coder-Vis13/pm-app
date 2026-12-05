@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, FolderKanban, MoreHorizontal } from "lucide-react";
+import { ChevronRight, FolderKanban, MoreHorizontal } from "lucide-react";
 import type { ProjectWithSections, OpenMenu } from "./types";
 import { SectionRow } from "./SectionRow";
 import {
@@ -57,7 +57,7 @@ export function ProjectRow({
         className={cn(
           "group/project flex items-center gap-0.5 rounded-md pr-1 transition-colors",
           isSelected && selected.type === "project"
-            ? "bg-neutral-100"
+            ? "bg-brand-50"
             : "hover:bg-neutral-50"
         )}
       >
@@ -71,11 +71,13 @@ export function ProjectRow({
           }}
           className="flex size-7 shrink-0 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
         >
-          {expanded ? (
-            <ChevronDown className="size-3.5" strokeWidth={1.75} />
-          ) : (
-            <ChevronRight className="size-3.5" strokeWidth={1.75} />
-          )}
+          <ChevronRight
+            className={cn(
+              "size-3.5 transition-transform duration-200 ease-soft",
+              expanded && "rotate-90"
+            )}
+            strokeWidth={1.75}
+          />
         </button>
 
         <button
@@ -84,7 +86,7 @@ export function ProjectRow({
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-0.5 pr-1 text-left text-sm transition-colors",
             isSelected && selected.type === "project"
-              ? "font-medium text-neutral-900"
+              ? "font-medium text-brand-600"
               : "text-neutral-700 group-hover/project:text-neutral-900"
           )}
         >
@@ -92,7 +94,7 @@ export function ProjectRow({
             className={cn(
               "size-4 shrink-0",
               isSelected && selected.type === "project"
-                ? "text-neutral-800"
+                ? "text-brand-600"
                 : "text-neutral-400"
             )}
             strokeWidth={1.75}

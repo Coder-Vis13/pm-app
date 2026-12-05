@@ -39,7 +39,6 @@ export function SectionProgress({
               <span className="flex items-center justify-end gap-2">
                 <MetricBar
                   value={section.progressPercent}
-                  className="bg-neutral-700"
                   trackClassName="hidden min-w-[4rem] sm:block"
                 />
                 <span className="w-10 text-right text-sm tabular-nums text-neutral-700">

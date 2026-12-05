@@ -48,7 +48,7 @@ export function MetricBar({
     >
       <div
         className={cn(
-          "h-full rounded-full bg-neutral-800 transition-all",
+          "h-full origin-left rounded-full bg-primary transition-all motion-safe:animate-bar-grow",
           className
         )}
         style={{ width: `${clamped}%` }}

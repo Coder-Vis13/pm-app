@@ -45,7 +45,7 @@ export function SectionRow({
     <div
       className={cn(
         "group/section flex items-center gap-1 rounded-md pr-1 transition-colors",
-        isSelected ? "bg-neutral-100" : "hover:bg-neutral-50"
+        isSelected ? "bg-brand-50" : "hover:bg-neutral-50"
       )}
     >
       <button
@@ -54,14 +54,14 @@ export function SectionRow({
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-9 pr-1 text-left text-sm transition-colors",
           isSelected
-            ? "font-medium text-neutral-900"
+            ? "font-medium text-brand-600"
             : "text-neutral-600 group-hover/section:text-neutral-900"
         )}
       >
         <LayoutList
           className={cn(
             "size-3.5 shrink-0",
-            isSelected ? "text-neutral-700" : "text-neutral-400"
+            isSelected ? "text-brand-600" : "text-neutral-400"
           )}
           strokeWidth={1.75}
         />

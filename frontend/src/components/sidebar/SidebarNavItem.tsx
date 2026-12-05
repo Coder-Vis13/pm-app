@@ -21,14 +21,14 @@ export function SidebarNavItem({
       className={cn(
         "group flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
         selected
-          ? "bg-neutral-100 font-medium text-neutral-900"
+          ? "bg-brand-50 font-medium text-brand-600"
           : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
       )}
     >
       <Icon
         className={cn(
           "size-4 shrink-0",
-          selected ? "text-neutral-900" : "text-neutral-400 group-hover:text-neutral-600"
+          selected ? "text-brand-600" : "text-neutral-400 group-hover:text-neutral-600"
         )}
         strokeWidth={1.75}
       />

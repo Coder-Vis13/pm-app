@@ -83,7 +83,7 @@ export function SidebarDialog({
               "rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               destructive
                 ? "bg-red-600 hover:bg-red-700"
-                : "bg-neutral-900 hover:bg-neutral-800"
+                : "bg-primary hover:bg-primary-hover"
             )}
           >
             {isSubmitting ? "Saving..." : confirmLabel}
