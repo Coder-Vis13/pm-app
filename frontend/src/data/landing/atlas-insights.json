@@ -1,0 +1,26 @@
+{
+  "$comment": "Ticket 16: what the real Insight pipeline computes for the seeded Atlas Mobile Launch Project, at the start of a seed week. Hours are Working Hours. backend/test/landing-insights.test.ts recomputes every value; edit only alongside it.",
+  "project": "Atlas Mobile Launch",
+  "task": {
+    "title": "Resolve payment-service integration",
+    "section": "Engineering",
+    "priority": "critical",
+    "status": "blocked",
+    "assignees": ["Priya Nair"],
+    "overdue": true
+  },
+  "waiting": { "idleHoursAtLeast": 352, "idlePeriods": 1, "moreIdleThanRestOfProject": true },
+  "handoff": { "handoffs": 1, "unassignedGapHours": 296, "from": "Mateo Silva", "to": "Priya Nair" },
+  "focus": { "member": "you", "inProgress": 5, "tasksStarted": 11 },
+  "statusHistory": [
+    { "status": "to_do", "hours": 8 },
+    { "status": "in_progress", "hours": 136 },
+    { "status": "blocked", "hours": 352, "ongoing": true }
+  ],
+  "assigneeHistory": [
+    { "assignee": null, "hours": 8 },
+    { "assignee": "Mateo Silva", "hours": 8 },
+    { "assignee": null, "hours": 296, "unassignedGap": true },
+    { "assignee": "Priya Nair", "hours": 184, "ongoing": true }
+  ]
+}
