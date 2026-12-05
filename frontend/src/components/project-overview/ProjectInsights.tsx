@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  filterInsightCards,
-  type InsightCardViewModel,
-  type InsightFilter,
+import type {
+  InsightCardViewModel,
+  InsightFilter,
 } from "@/data/project-overview/formatters";
-import { activeInsightFilter, insightChips } from "@/lib/insight-chips";
+import {
+  activeInsightFilter,
+  filterInsightCards,
+  insightChips,
+} from "@/lib/insight-chips";
 import { cn } from "@/lib/utils";
 import { InsightCard } from "./InsightCard";
 import { SectionLabel } from "./shared";

@@ -352,10 +352,3 @@ export function buildProjectOverviewViewModel(
   };
 }
 
-export function filterInsightCards(
-  cards: InsightCardViewModel[],
-  filter: InsightFilter
-): InsightCardViewModel[] {
-  if (filter === "all") return cards;
-  return cards.filter((card) => card.type === filter);
-}

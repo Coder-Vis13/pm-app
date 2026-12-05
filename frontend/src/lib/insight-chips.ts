@@ -11,18 +11,37 @@ export interface InsightChip {
   disabled: boolean;
 }
 
+/**
+ * What each Insight type is called as a group: on the filter chips and on
+ * the Workflow Signals totals.
+ */
+export const INSIGHT_GROUP_LABELS: Record<InsightType, string> = {
+  waiting: "Waiting",
+  handoff: "Handoffs",
+  focus: "Focus",
+};
+
 const CHIPS: { id: InsightFilter; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "waiting", label: "Waiting" },
-  { id: "handoff", label: "Handoffs" },
-  { id: "focus", label: "Focus" },
+  ...(Object.keys(INSIGHT_GROUP_LABELS) as InsightType[]).map((type) => ({
+    id: type,
+    label: INSIGHT_GROUP_LABELS[type],
+  })),
 ];
+
+/** The Insights a filter shows. */
+export function filterInsightCards<Card extends { type: InsightType }>(
+  cards: Card[],
+  filter: InsightFilter
+): Card[] {
+  if (filter === "all") return cards;
+  return cards.filter((card) => card.type === filter);
+}
 
 /** The Insight filter chips with their counts (ticket 21). */
 export function insightChips(cards: { type: InsightType }[]): InsightChip[] {
   return CHIPS.map(({ id, label }) => {
-    const count =
-      id === "all" ? cards.length : cards.filter((card) => card.type === id).length;
+    const count = filterInsightCards(cards, id).length;
     return { id, label, count, disabled: id !== "all" && count === 0 };
   });
 }
