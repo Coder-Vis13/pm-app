@@ -19,7 +19,7 @@ import {
 // Workspace with the fixture's Atlas Mobile Launch Project.
 
 /** Atlas's Tasks in the fixture, Subtasks included. */
-const ATLAS_TASK_COUNT = 16;
+const ATLAS_TASK_COUNT = 30;
 /** Atlas's Dependencies in the fixture. */
 const ATLAS_DEPENDENCY_COUNT = 6;
 /** Atlas's Sections in the fixture. */
@@ -115,6 +115,48 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   assert.ok(myTasks.length > 0);
   assert.ok(myTasks.every((task: Task) => task.project_id === projectId));
   assert.ok(myTasks.some((task: Task) => task.title === "Prepare App Store submission"));
+  assert.ok(myTasks.some((task: Task) => task.title === "Plan the staged rollout"));
+});
+
+test("each Atlas Section shows its own number of top-level Tasks", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const sections = await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/sections`), 200);
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const topLevelCount = (sectionId: string) =>
+    tasks.filter((task) => task.section_id === sectionId && task.parent_task_id === null).length;
+  const countsByName = Object.fromEntries(
+    sections.map((section: { id: string; name: string }) => [section.name, topLevelCount(section.id)])
+  );
+  const expected = { Discovery: 5, Design: 7, Engineering: 8, Launch: 6 };
+  assert.deepEqual(countsByName, expected);
+  const subtaskCount = 4;
+  assert.equal(
+    Object.values(expected).reduce((sum, count) => sum + count, 0) + subtaskCount,
+    ATLAS_TASK_COUNT
+  );
+});
+
+test("every seeded Subtask sits in its parent Task's Section", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const subtasks = tasks.filter((task) => task.parent_task_id !== null);
+  assert.ok(subtasks.length > 0);
+  for (const subtask of subtasks) {
+    const parent = taskById.get(subtask.parent_task_id!);
+    assert.ok(parent, `parent Task ${subtask.parent_task_id} of ${subtask.title} is missing`);
+    assert.equal(subtask.section_id, parent.section_id, `Section of ${subtask.title}`);
+  }
 });
 
 test("setup renames the Workspace to the fixture's Workspace name", async (t) => {
@@ -251,6 +293,28 @@ test("setup stores no Insights; the first read computes them from the seeded his
 
   const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
   assert.ok(insights.length > 0);
+});
+
+test("the seeded Project's Insights are the curated Waiting, Handoff and Focus ones", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const paymentIntegration = tasks.find((task) => task.title === "Resolve payment-service integration")!;
+  const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
+  assert.deepEqual(
+    insights
+      .map((insight: { insight_type: string; entity_id: string }) => `${insight.insight_type}:${insight.entity_id}`)
+      .sort(),
+    [
+      `focus:${demoVisitor.id}`,
+      `handoff:${paymentIntegration.id}`,
+      `waiting:${paymentIntegration.id}`,
+    ].sort()
+  );
 });
 
 test("the five Personas are Workspace Members; the fifth can be added to Atlas and removed", async (t) => {
