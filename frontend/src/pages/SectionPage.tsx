@@ -217,7 +217,7 @@ export function SectionPage({
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="shrink-0 gap-1.5 rounded-none px-3 pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground data-active:text-foreground"
+                    className="shrink-0 gap-1.5 rounded-none px-3 pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground after:bg-brand-600 data-active:text-brand-700 data-active:hover:text-brand-700"
                   >
                     {tab.label}
 

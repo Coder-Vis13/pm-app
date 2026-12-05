@@ -100,7 +100,7 @@ export function MyTasksPage() {
                   className={[
                     "shrink-0 border-b-2 px-3 pb-2.5 pt-1.5 text-sm font-medium transition-colors",
                     active
-                      ? "border-foreground text-foreground"
+                      ? "border-brand-600 text-brand-700"
                       : "border-transparent text-muted-foreground hover:text-foreground",
                   ].join(" ")}
                 >
