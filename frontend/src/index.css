@@ -242,20 +242,6 @@
     animation: landing-drift 22s ease-in-out infinite;
   }
 
-  /* The hero's wipe from a status board to Flowsight's view. Tailwind's
-     translate and scale utilities set the individual transform properties. */
-  .landing-wipe {
-    transition: translate 1100ms var(--ease-out-expo);
-  }
-  .landing-lens-fade {
-    transition:
-      opacity 700ms var(--ease-out-expo),
-      filter 700ms var(--ease-out-expo);
-  }
-  .landing-lens-fade.opacity-0 {
-    filter: blur(3px);
-  }
-
   .landing-cta:hover::before {
     transform: translateX(120%);
     transition: transform 900ms var(--ease-out-expo);

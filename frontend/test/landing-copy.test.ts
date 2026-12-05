@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURES } from "../src/lib/landing-copy.ts";
+import { FEATURES, HERO_EXPLAINER } from "../src/lib/landing-copy.ts";
 
 // Ticket 16: the feature blocks are short, plain and in the glossary's
 // vocabulary (docs/glossary.md).
@@ -28,4 +28,29 @@ test("no feature uses words the glossary avoids", () => {
   for (const { title, description } of FEATURES) {
     assert.doesNotMatch(description, /\bowners?\b|audit|activity feed|changelog/i, title);
   }
+});
+
+// Revision 4: the hero visual is an explainer, not example data.
+
+test("the hero explainer captions a placeholder Task, then Flowsight's view", () => {
+  assert.equal(HERO_EXPLAINER.before, "A status board shows");
+  assert.equal(HERO_EXPLAINER.after, "Flowsight shows why");
+});
+
+test("the hero explainer's three Insight lines, word for word", () => {
+  assert.deepEqual(HERO_EXPLAINER.insights, [
+    { type: "Waiting", line: "How long it's sat idle: in total, right now, and how many times." },
+    { type: "Handoff", line: "How often it lost its Assignee, and how long it sat unassigned." },
+    { type: "Focus", line: "How many Tasks its Assignee has been working on simultaneously." },
+  ]);
+});
+
+test("the hero explainer has no figures, real names or jargon", () => {
+  const text = [
+    HERO_EXPLAINER.before,
+    HERO_EXPLAINER.after,
+    ...HERO_EXPLAINER.insights.map((insight) => insight.line),
+  ].join(" ");
+  assert.doesNotMatch(text, /\d/);
+  assert.doesNotMatch(text, /Atlas|idle period|stuck|ownership|\bowners?\b/i);
 });

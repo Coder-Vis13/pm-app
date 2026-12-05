@@ -1,251 +1,102 @@
-import { useEffect, useReducer, useRef, useState, type PointerEvent } from "react";
-import { CalendarClock, Sparkles } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { CalendarClock, Hourglass, Shuffle, Sparkles, UserRoundX, type LucideIcon } from "lucide-react";
 
-import { IntelligenceCard } from "@/components/project-overview/IntelligenceCard";
-import { SectionLabel } from "@/components/project-overview/shared";
-import { PriorityBadge, StatusBadge } from "@/components/task/ToneBadges";
-import { ATLAS, ATLAS_TASK_CARDS } from "@/data/landing/atlas";
-import { initialLens, lensReducer, shownView, type LensView } from "@/lib/task-lens";
-import { cn } from "@/lib/utils";
+import { StatusBadge } from "@/components/task/ToneBadges";
+import { HERO_EXPLAINER, type ExplainerInsight } from "@/lib/landing-copy";
 
-const VIEWS: { id: LensView; label: string }[] = [
-  { id: "statusCard", label: "On a status board" },
-  { id: "flowsight", label: "In Flowsight" },
-];
+const INSIGHT_ICONS: Record<ExplainerInsight["type"], LucideIcon> = {
+  Waiting: Hourglass,
+  Handoff: UserRoundX,
+  Focus: Shuffle,
+};
 
-/** How long the auto-play fallback shows each view. */
-const DWELL_MS: Record<LensView, number> = { statusCard: 2600, flowsight: 6000 };
-/** Lets the hero's entrance finish before auto-play's first switch. */
-const START_DELAY_MS = 1400;
-/** How much of the lens must be on screen to count as scrolled into view. */
-const IN_VIEW_RATIO = 0.6;
+/** When the card appears, and the gap before each Insight line after it. */
+const CARD_DELAY_MS = 450;
+const FIRST_LINE_DELAY_MS = 1100;
+const LINE_STEP_MS = 260;
 
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 /**
- * The hero visual (ticket 16, revision 2, concept A): one real Atlas Task as
- * a status board shows it, wiping into what Flowsight sees in its Task
- * History, shown with the overview's own Insight cards. Hovering peeks at
- * Flowsight's view; scrolling the lens into view wipes to it; with neither,
- * it auto-plays a few times while on screen. The toggle always wins. With reduced motion it starts on Flowsight's view and
- * never switches by itself. See src/lib/task-lens.ts.
+ * The hero visual (ticket 16, revision 4): an explainer, not example data.
+ * On top, a placeholder Task as a status board shows it; below, what
+ * Flowsight's Insights show about it. Both halves are always visible. The
+ * card appears first, then the lines one by one (`.landing-enter` animates
+ * transform, opacity and filter only, and only when motion is allowed, so
+ * with reduced motion everything is shown from the first paint).
  */
 export function TaskLens() {
-  const [reducedMotion] = useState(prefersReducedMotion);
-  const [lens, dispatch] = useReducer(lensReducer, reducedMotion, initialLens);
-  const ref = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [started, setStarted] = useState(false);
-
-  // Is the lens on screen? Auto-play runs only then, and scrolling it into view wipes.
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || reducedMotion) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.intersectionRatio >= IN_VIEW_RATIO),
-      { threshold: [0, IN_VIEW_RATIO, 1] },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [reducedMotion]);
-
-  // Has the visitor scrolled the page at all?
-  useEffect(() => {
-    if (reducedMotion) return;
-    const onScroll = () => setScrolled(true);
-    if (window.scrollY > 0) onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true, once: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [reducedMotion]);
-
-  // Wait for the hero's entrance before anything wipes.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setStarted(true), START_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (started && inView && scrolled) dispatch({ type: "scrolledIntoView" });
-  }, [started, inView, scrolled]);
-
-  // The fallback: nobody hovered or scrolled, so play it.
-  const base = lens.base;
-  useEffect(() => {
-    if (!started || !lens.autoPlay || lens.hovered || !inView) return;
-    const timer = window.setTimeout(() => dispatch({ type: "autoTick" }), DWELL_MS[base]);
-    return () => window.clearTimeout(timer);
-  }, [started, lens.autoPlay, lens.hovered, inView, base]);
-
-  // A touch "hover" is a tap; only a mouse or pen peeks.
-  const onHover = (type: "hoverStart" | "hoverEnd") => (event: PointerEvent) => {
-    if (event.pointerType !== "touch") dispatch({ type });
-  };
-
-  const view = shownView(lens);
-  const showFlowsight = view === "flowsight";
-
   return (
-    <div
-      ref={ref}
-      className="landing-glass-dark relative rounded-[28px] p-2 sm:p-2.5"
-      onPointerEnter={onHover("hoverStart")}
-      onPointerLeave={onHover("hoverEnd")}
+    <figure
+      aria-label="What a status board shows about a Task, and what Flowsight shows"
+      className="landing-glass-dark rounded-[28px] p-2 sm:p-2.5"
     >
-      <div className="flex items-center justify-between gap-3 px-2 pt-1 pb-3 sm:px-3">
-        <p className="hidden text-xs font-medium text-white/85 sm:block">
-          {ATLAS.project} · {ATLAS.task.section}
-        </p>
-        <div
-          role="group"
-          aria-label="Choose a view of this Task"
-          className="flex w-full rounded-full bg-black/20 p-0.5 text-xs font-medium sm:w-auto"
-        >
-          {VIEWS.map((option) => {
-            const selected = option.id === view;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => dispatch({ type: "choose", view: option.id })}
-                className={cn(
-                  "flex-1 rounded-full px-3 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none",
-                  selected
-                    ? "bg-white text-brand-700 shadow-sm"
-                    : "text-white/85 hover:text-white",
-                )}
-              >
-                {option.id === "flowsight" && (
-                  <Sparkles className="mr-1 -mt-px inline size-3" aria-hidden />
-                )}
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Both views share one grid cell, so the frame keeps the taller one's height. */}
-      <div className="grid overflow-hidden rounded-[20px] bg-white">
-        <div
-          aria-hidden={showFlowsight}
-          inert={showFlowsight}
-          className={cn(
-            "landing-lens-fade col-start-1 row-start-1 p-4 sm:p-5",
-            showFlowsight && "opacity-0",
-          )}
-        >
-          <StatusCardView />
-        </div>
-
-        {/* The wipe: the outer layer slides in from the left while its content
-            slides the other way, so the content stays put and only the edge moves. */}
-        <div
-          aria-hidden={!showFlowsight}
-          inert={!showFlowsight}
-          className={cn(
-            "landing-wipe col-start-1 row-start-1 overflow-hidden",
-            showFlowsight ? "translate-x-0" : "-translate-x-full",
-          )}
-        >
-          <div
-            className={cn(
-              "landing-wipe h-full bg-white p-4 sm:p-5",
-              showFlowsight ? "translate-x-0" : "translate-x-full",
-            )}
-          >
-            <FlowsightView />
+      <div className="space-y-2 sm:space-y-2.5">
+        <Panel caption={HERO_EXPLAINER.before}>
+          <div className="landing-enter" style={delay(CARD_DELAY_MS)}>
+            <PlaceholderTask />
           </div>
-        </div>
+        </Panel>
+
+        <Panel caption={HERO_EXPLAINER.after} icon={<Sparkles className="size-3.5" aria-hidden />}>
+          <ul className="divide-y divide-neutral-200/80">
+            {HERO_EXPLAINER.insights.map(({ type, line }, i) => {
+              const Icon = INSIGHT_ICONS[type];
+              return (
+                <li
+                  key={type}
+                  className="landing-enter flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                  style={delay(FIRST_LINE_DELAY_MS + i * LINE_STEP_MS)}
+                >
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                    <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <p className="text-[15px] leading-snug text-neutral-800">
+                    <span className="block text-xs font-semibold tracking-wide text-brand-700 uppercase">
+                      {type}
+                    </span>
+                    {line}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       </div>
+    </figure>
+  );
+}
+
+function Panel({ caption, icon, children }: { caption: string; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="rounded-[20px] bg-white p-4 sm:p-5">
+      <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
+        {icon && <span className="text-brand-600">{icon}</span>}
+        {caption}
+      </p>
+      {children}
     </div>
   );
 }
 
-function TaskCard({ compact = false }: { compact?: boolean }) {
-  const { task } = ATLAS;
+/** "A Task", not a specific one: grey bars for its title and Assignee. */
+function PlaceholderTask() {
   return (
-    <div
-      className={cn(
-        "rounded-xl border border-neutral-200 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]",
-        compact ? "p-3" : "p-4",
-      )}
-    >
-      <p className="text-[15px] leading-snug font-medium text-neutral-900">{task.title}</p>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <StatusBadge status={task.status} dot />
-        <PriorityBadge priority={task.priority} />
-        {task.overdue && (
+    <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+      <span className="sr-only">A Task that is Blocked and Overdue.</span>
+      <div aria-hidden>
+        <div className="h-3 w-3/4 rounded-full bg-neutral-200" />
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <StatusBadge status="blocked" dot />
           <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700">
             <CalendarClock className="size-3.5" aria-hidden />
             Overdue
           </span>
-        )}
-        <span className="ml-auto flex items-center gap-1.5 text-xs text-neutral-600">
-          {task.assignees.map((name) => (
-            <span key={name} className="flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="grid size-5 place-items-center rounded-full bg-brand-100 text-[9px] font-semibold text-brand-700"
-              >
-                {initials(name)}
-              </span>
-              {name}
-            </span>
-          ))}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("");
-}
-
-function StatusCardView() {
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 text-xs font-medium text-neutral-600">
-        <span className="size-2 rounded-full bg-red-600" aria-hidden />
-        Blocked
-        <span className="text-neutral-400" aria-hidden>
-          ·
-        </span>
-        <span className="font-normal">1 Task</span>
-      </div>
-      <div className="mt-3">
-        <TaskCard />
-      </div>
-      {/* Ghost cards: the rest of a board, out of focus. */}
-      <div aria-hidden className="mt-3 space-y-3 opacity-60">
-        <div className="h-16 rounded-xl border border-dashed border-neutral-200 bg-neutral-50" />
-        <div className="h-16 rounded-xl border border-dashed border-neutral-200 bg-neutral-50" />
-      </div>
-      <p className="mt-auto pt-5 text-sm text-neutral-600">
-        A status board shows where this Task is: Blocked, and Overdue. Not how it got there.
-      </p>
-    </div>
-  );
-}
-
-/** Flowsight's view: the Task's Insights as the overview's Project intelligence cards. */
-function FlowsightView() {
-  return (
-    <div className="space-y-3">
-      <TaskCard compact />
-      <SectionLabel className="pt-1">Project intelligence</SectionLabel>
-      <div className="grid gap-3">
-        {ATLAS_TASK_CARDS.map((card) => (
-          // No taskId: on the landing page the card has nowhere to open.
-          <IntelligenceCard key={card.id} card={{ ...card, taskId: undefined }} />
-        ))}
+          <span className="ml-auto flex items-center gap-1.5">
+            <span className="size-5 rounded-full bg-neutral-200" />
+            <span className="h-2.5 w-14 rounded-full bg-neutral-200" />
+          </span>
+        </div>
       </div>
     </div>
   );

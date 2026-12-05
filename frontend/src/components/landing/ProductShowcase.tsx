@@ -1,28 +1,29 @@
 import { useState } from "react";
-import { LayoutDashboard, Table2 } from "lucide-react";
+import { Radar, Table2 } from "lucide-react";
 
-import overviewShot from "@/assets/atlas-overview.webp";
+import insightsShot from "@/assets/atlas-insights.webp";
 import tasksShot from "@/assets/atlas-tasks.webp";
 import { cn } from "@/lib/utils";
 
-// Captured at 2x from the running app (1440x900 CSS px viewport).
+// Captured at 2x from the running demo (1440x900 CSS px viewport) with
+// headless Chromium, then saved as WebP.
 const SHOT_WIDTH = 2880;
 const SHOT_HEIGHT = 1800;
 
 const VIEWS = [
   {
-    id: "overview",
-    label: "Project overview",
-    icon: LayoutDashboard,
-    src: overviewShot,
-    alt: "Flowsight's overview of the Atlas Mobile Launch Project: Project Health rated Critical, with its reasons: Tasks that are Waiting or Blocked, Overdue Tasks and Tasks with Open Dependencies. Beside it, 25% Progress and a breakdown of Tasks by Status.",
+    id: "insights",
+    label: "Insights",
+    icon: Radar,
+    src: insightsShot,
+    alt: "The Atlas Mobile Launch overview's Project intelligence cards: a Handoff Insight and a Waiting Insight on the Task Resolve payment-service integration, and a Focus Insight on the visitor's own Member, each with its figures. Below them, Workflow signals totals for Idle Time, Handoffs and Focus.",
   },
   {
     id: "tasks",
     label: "Task table",
     icon: Table2,
     src: tasksShot,
-    alt: "The Engineering Section of Atlas Mobile Launch as a task table: Tasks with Assignees, Priority, Status badges such as Waiting, In Progress and Blocked, Due Dates and Dependency counts.",
+    alt: "The Engineering Section of Atlas Mobile Launch as a task table: Tasks with Assignees, Priority, Status badges such as Waiting, In Progress and Blocked, Overdue Due Dates and Dependency counts.",
   },
 ] as const;
 
@@ -31,11 +32,11 @@ type ViewId = (typeof VIEWS)[number]["id"];
 /**
  * Real screenshots of the Atlas Mobile Launch demo in a minimal browser
  * frame (ticket 16). Two buttons above the frame cross-fade between the
- * overview and the task table; both images share a size, so the frame never
- * changes height.
+ * overview's Insights and the task table; both images share a size, so the
+ * frame never changes height.
  */
 export function ProductShowcase() {
-  const [active, setActive] = useState<ViewId>("overview");
+  const [active, setActive] = useState<ViewId>("insights");
 
   return (
     <figure className="relative mx-auto w-full">

@@ -14,7 +14,6 @@ import {
 
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
-import { InsightsBand } from "@/components/landing/InsightsBand";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { SectionIntro } from "@/components/landing/SectionIntro";
 import { CONTAINER, FOCUS_RING_ON_DARK } from "@/components/landing/styles";
@@ -119,7 +118,7 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* The burgundy opening: the pitch, one real Atlas Task, and what Insights look for. */}
+        {/* The burgundy hero: the pitch, and what Flowsight shows that a status board doesn't. */}
         <div className="landing-burgundy landing-grain relative isolate overflow-hidden text-white">
           <div aria-hidden className="landing-band-aurora pointer-events-none absolute inset-0 -z-10" />
 
@@ -127,7 +126,7 @@ export function LandingPage() {
             aria-label="Flowsight"
             className={cn(
               CONTAINER,
-              "grid items-center gap-12 pt-28 pb-16 sm:pt-32 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-20",
+              "grid items-center gap-12 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:pb-24",
             )}
           >
             <div className="flex flex-col items-start">
@@ -202,10 +201,6 @@ export function LandingPage() {
               <TaskLens />
             </div>
           </section>
-
-          <div className={cn(CONTAINER, "pb-16 sm:pb-20")}>
-            <InsightsBand />
-          </div>
         </div>
 
         {/* What it does: the intro beside a real screen from the demo, then the four features. */}
