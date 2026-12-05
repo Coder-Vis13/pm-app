@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**17 — [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md)** (no blockers). 18 can also start now; 16 waits for 17.
+**18 — [Minimal responsive layout](issues/18-minimal-responsive-layout.md)** (no blockers). 16 is now unblocked too.
 
 ## Sequence
 
@@ -30,7 +30,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 14 | [Subtask changes show stale data on the parent Task](issues/14-fix-stale-subtasks-after-delete.md) | 12 | Done |
 | 15 | [Activity history is wiped when moving to an uncached task](issues/15-fix-activity-wiped-on-task-switch.md) | 12 | Done |
 | 16 | [Redesign the landing page for recruiters](issues/16-landing-page-redesign.md) | 17 | Not Started |
-| 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | In Progress |
+| 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | Done |
 | 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
 
@@ -43,5 +43,5 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 19
-- **Remaining:** 16, 17, 18
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 17, 19
+- **Remaining:** 16, 18

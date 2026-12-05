@@ -49,7 +49,7 @@ Findings from reading the code (2026-12-05):
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Primary colour is `#7E273A` (brand-600), with the brand-50 … brand-900 scale above defined once in the theme; button hover uses `#6A1D2E`; small text meets WCAG AA contrast
 - [x] The `neutral` scale has a subtle warm tint at the brand hue, applied app-wide from the theme rather than by editing each file
