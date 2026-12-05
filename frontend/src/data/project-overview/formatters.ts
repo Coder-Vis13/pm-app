@@ -1,4 +1,5 @@
 import type { HealthStatus, StatusType } from "@/types/database";
+import { formatDuration, formatDurationWords } from "@/lib/duration";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
   STATUS_LABELS,
@@ -176,7 +177,7 @@ function formatInsightMetric(
       "currentIdleHours" in metrics ||
       "idleSegmentCount" in metrics
     ) {
-      return `${hours.toFixed(1)}h waiting · ${segments} idle period${
+      return `${formatDuration(hours)} waiting · ${segments} idle period${
         segments === 1 ? "" : "s"
       }`;
     }
@@ -190,7 +191,7 @@ function formatInsightMetric(
     if (handoffs > 0) {
       return `${handoffs} ownership change${handoffs === 1 ? "" : "s"}`;
     }
-    if (gap > 0) return `${gap.toFixed(1)}h without owner`;
+    if (gap > 0) return `${formatDuration(gap)} without owner`;
     return "Ownership changed";
   }
 
@@ -218,11 +219,11 @@ function formatWaitingExplanation(
     "idleSegmentCount" in metrics
   ) {
     const explanation =
-      `Spent ${totalHours.toFixed(1)} hours waiting across ` +
+      `Spent ${formatDurationWords(totalHours)} waiting across ` +
       `${segments} ${periodLabel}.`;
 
     if (currentIdle > 0) {
-      return `${explanation} Currently idle for ${currentIdle.toFixed(1)} hours.`;
+      return `${explanation} Currently idle for ${formatDurationWords(currentIdle)}.`;
     }
 
     return explanation;
@@ -238,11 +239,11 @@ function formatHandoffExplanation(metrics: Record<string, unknown>): string {
   const delay = Number(metrics.statusTransitionDelayHours ?? 0);
 
   if (handoffs > 1 && maxGap > 0) {
-    return `Changed ownership ${handoffs} times, with the longest recorded gap between owners lasting ${maxGap.toFixed(1)} hours.`;
+    return `Changed ownership ${handoffs} times, with the longest recorded gap between owners lasting ${formatDurationWords(maxGap)}.`;
   }
 
   if (handoffs > 0 && maxGap > 0) {
-    return `Changed ownership ${handoffs} time${handoffs === 1 ? "" : "s"}, with a ${maxGap.toFixed(1)} hour gap between owners.`;
+    return `Changed ownership ${handoffs} time${handoffs === 1 ? "" : "s"}, with a gap of ${formatDurationWords(maxGap)} between owners.`;
   }
 
   if (handoffs > 0) {
@@ -250,11 +251,11 @@ function formatHandoffExplanation(metrics: Record<string, unknown>): string {
   }
 
   if (avgGap > 0) {
-    return `Recorded an average gap of ${avgGap.toFixed(1)} hours without an assignee between ownership periods.`;
+    return `Recorded an average gap of ${formatDurationWords(avgGap)} without an assignee between ownership periods.`;
   }
 
   if (delay > 0) {
-    return `Recorded approximately ${delay.toFixed(1)} hours between an ownership change and the related status transition.`;
+    return `Recorded approximately ${formatDurationWords(delay)} between an ownership change and the related status transition.`;
   }
 
   return "The workflow history contains an ownership transition for this task.";
@@ -324,7 +325,7 @@ export function formatWorkflowSignals(
 ): WorkflowSignalsViewModel {
   const { workflowMetrics } = raw;
   return {
-    waitingHours: `${workflowMetrics.totalIdleHours.toFixed(1)}h`,
+    waitingHours: formatDuration(workflowMetrics.totalIdleHours),
     handoffCount: workflowMetrics.handoffCount,
     focusPeopleCount: workflowMetrics.overloadedMemberCount,
   };
