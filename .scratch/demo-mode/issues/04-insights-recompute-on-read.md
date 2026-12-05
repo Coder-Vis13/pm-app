@@ -8,10 +8,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A Project with no stored Insights: the first `GET` computes and returns them, and they are stored
-- [ ] A second `GET` within 15 minutes returns the same rows (same `computed_at`)
-- [ ] After backdating the newest row's `computed_at` by ≥ 15 minutes, a Task edit that should change an Insight shows up in the next `GET`
-- [ ] `POST …/compute` still works
-- [ ] A Viewer of the Project can read Insights
+- [x] A Project with no stored Insights: the first `GET` computes and returns them, and they are stored
+- [x] A second `GET` within 15 minutes returns the same rows (same `computed_at`)
+- [x] After backdating the newest row's `computed_at` by ≥ 15 minutes, a Task edit that should change an Insight shows up in the next `GET`
+- [x] `POST …/compute` still works
+- [x] A Viewer of the Project can read Insights

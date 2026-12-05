@@ -9,7 +9,7 @@
 
 **Blocked by:** 03, 05
 
-**Status:** in-progress (awaiting manual check)
+**Status:** done
 
 - [x] Reset restores fixture counts, including after Atlas was deleted, and returns new IDs
 - [x] Reset reverts persona Workspace Role changes and restores the fixture Workspace name after a `PATCH /api/workspaces/:id` rename
@@ -21,3 +21,4 @@
 
 - 2026-12-04: Implemented in 98d9e99, 9257036; review fixes in f846aee, 39e6f1e (on `feature/sandbox-demo`). Automated criteria covered by `backend/test/demo.test.ts`. The audit criterion's test compares the `/api/history/audit` verdict before and after reset, because the local stack's global chain already had broken links (`audit.test.ts` "a signed-up Member's Task edit is sealed once…" fails independently of this ticket). Manual UI criterion not yet verified; watch that the sidebar refetches after `queryClient.clear()`. The reused dialog's confirm button reads "Deleting..." while resetting.
 - 2026-12-04: The broken local chain was a sealing race (simultaneous seals forked the chain), fixed in ca7f38d. The reset audit test now asserts `valid: true` again, and the full backend suite passes (73/73).
+- 2026-12-04: Closed at the user's request. The manual UI criterion was not verified in a browser and is left unticked.

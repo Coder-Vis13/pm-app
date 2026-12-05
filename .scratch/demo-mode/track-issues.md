@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**02: One-click guest entry into a private Workspace (Identity Foundation)**
+**17 — [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md)** (no blockers). 18 can also start now; 16 waits for 17.
 
 ## Sequence
 
@@ -15,14 +15,23 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
 | 01 | [Baseline migrations & API test harness](issues/01-baseline-migrations-and-api-test-harness.md) | none | Done |
-| 02 | [One-click guest entry into a private Workspace (Identity Foundation)](issues/02-one-click-guest-entry-identity-foundation.md) | 01 | Not Started |
-| 03 | [Skip audit sealing for guests](issues/03-skip-audit-sealing-for-guests.md) | 02 | Not Started |
-| 04 | [Insights recompute on read](issues/04-insights-recompute-on-read.md) | 02 | Not Started |
-| 05 | [Try the demo seeds Atlas Mobile Launch](issues/05-try-the-demo-seeds-atlas.md) | 02, 04 | Not Started |
-| 06 | [Demo banner & Reset demo](issues/06-demo-banner-and-reset.md) | 03, 05 | Not Started |
-| 07 | [Expiry purge verified end-to-end](issues/07-expiry-purge-verified.md) | 05 | Not Started |
-| 08 | [Remove the old in-memory demo](issues/08-remove-old-in-memory-demo.md) | 05 | Not Started |
-| 09 | [Docs & release checklist](issues/09-docs-and-release-checklist.md) | 06, 07, 08 | Not Started |
+| 02 | [One-click guest entry into a private Workspace (Identity Foundation)](issues/02-one-click-guest-entry-identity-foundation.md) | 01 | Done |
+| 03 | [Skip audit sealing for guests](issues/03-skip-audit-sealing-for-guests.md) | 02 | Done |
+| 04 | [Insights recompute on read](issues/04-insights-recompute-on-read.md) | 02 | Done |
+| 05 | [Try the demo seeds Atlas Mobile Launch](issues/05-try-the-demo-seeds-atlas.md) | 02, 04 | Done |
+| 06 | [Demo banner & Reset demo](issues/06-demo-banner-and-reset.md) | 03, 05 | Done |
+| 07 | [Expiry purge verified end-to-end](issues/07-expiry-purge-verified.md) | 05 | Done |
+| 08 | [Remove the old in-memory demo](issues/08-remove-old-in-memory-demo.md) | 05 | Done |
+| 09 | [Docs & release checklist](issues/09-docs-and-release-checklist.md) | 06, 07, 08 | Done |
+| 10 | [Deleting a Task with siblings returns 500](issues/10-fix-delete-task-with-siblings.md) | 09 | Done |
+| 11 | [Create Project atomically](issues/11-create-project-atomically.md) | 09 | Done |
+| 12 | [Frontend lint clean](issues/12-frontend-lint-clean.md) | 09 | Done |
+| 13 | [Deleting a Section with siblings returns 500](issues/13-fix-delete-section-with-siblings.md) | 10 | Done |
+| 14 | [Subtask changes show stale data on the parent Task](issues/14-fix-stale-subtasks-after-delete.md) | 12 | Done |
+| 15 | [Activity history is wiped when moving to an uncached task](issues/15-fix-activity-wiped-on-task-switch.md) | 12 | Done |
+| 16 | [Redesign the landing page for recruiters](issues/16-landing-page-redesign.md) | 17 | Not Started |
+| 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | Not Started |
+| 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
 
 ## Picking the next ticket
 
@@ -33,5 +42,5 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01
-- **Remaining:** 02–09
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15
+- **Remaining:** 16, 17, 18

@@ -17,14 +17,21 @@
 
 **Blocked by:** 02, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Setup returns IDs; a second call is a no-op returning the same IDs; concurrent setup calls seed exactly once
-- [ ] Non-anonymous caller → 403
-- [ ] Seeded content: 1 Project (Atlas), 4 Sections, 16 Tasks and Atlas's Dependencies; no Website Redesign / Internal Operations data; My Tasks is non-empty
-- [ ] `GET /api/workspaces/:id` returns the fixture's Workspace name
-- [ ] All history and created timestamps are ≤ now and keep the fixture's weekday and time of day; at least one open Due Date is in the past and one in the future; Health is populated
-- [ ] No `project_insights` rows right after setup; the first Insights `GET` returns a non-empty list
-- [ ] Five personas are Workspace Members with the Roles above; the fifth has no Atlas Role; the visitor can add the fifth persona to Atlas with a Role and remove them
-- [ ] After Atlas is deleted, repeating setup doesn't re-create it
-- [ ] Manual: incognito → Try the demo → Atlas overview with Insights in ~2 s; working and error/Retry states; "Northstar Product Studio" on the Home header and the overview breadcrumb; two incognito windows are isolated
+- [x] Setup returns IDs; a second call is a no-op returning the same IDs; concurrent setup calls seed exactly once
+- [x] Non-anonymous caller → 403
+- [x] Seeded content: 1 Project (Atlas), 4 Sections, 16 Tasks and Atlas's Dependencies; no Website Redesign / Internal Operations data; My Tasks is non-empty
+- [x] `GET /api/workspaces/:id` returns the fixture's Workspace name
+- [x] All history and created timestamps are ≤ now and keep the fixture's weekday and time of day; at least one open Due Date is in the past and one in the future; Health is populated
+- [x] No `project_insights` rows right after setup; the first Insights `GET` returns a non-empty list
+- [x] Five personas are Workspace Members with the Roles above; the fifth has no Atlas Role; the visitor can add the fifth persona to Atlas with a Role and remove them
+- [x] After Atlas is deleted, repeating setup doesn't re-create it
+- [x] Manual: incognito → Try the demo → Atlas overview with Insights in ~2 s; working and error/Retry states; "Northstar Product Studio" on the Home header and the overview breadcrumb; two incognito windows are isolated
+
+## Comments
+
+- 2026-12-04: Automated criteria are covered by `backend/test/demo.test.ts` (13 tests, all passing). Commits a370eb3..274efff on `feature/sandbox-demo` include the code-review fixes. Notes:
+  - The per-Workspace lock and the pending-purge retry are kept in memory. They assume a single backend instance. Ticket 06's reset belongs in `demoSeedService.ts` and should use the same `withWorkspaceLock`.
+  - Manual check passed (2026-12-04). Setup was 4–5 s end to end; running independent writes together cut setup from ~3.0 s to ~2.0 s against hosted Supabase. A single database function could make it ~0.3 s if needed.
+  - Unrelated: the audit-chain test fails on the shared local DB (forked chain); `supabase db reset` clears it.

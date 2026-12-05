@@ -11,12 +11,12 @@ Note: the old in-memory demo may stop working once `X-User-Id` is gone. That is 
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] No token, a forged token, or an expired token → 401 on any `/api/*` route; `X-User-Id` alone → 401; a valid anonymous token → 200
 - [x] `/health` needs no token
 - [x] An anon-key-only REST request to the database returns no rows (DM-21)
 - [x] Isolation: visitor B gets 403/404 on visitor A's Project, Task and Workspace (DM-8)
-- [ ] Manual: incognito → `/` → Try the demo → `/app` with the visitor's own Workspace; reload keeps the session; returning shows Continue your demo
-- [ ] Manual: `/app` without a session redirects to `/`; refreshing on `/app` works; an unknown path redirects to `/`
-- [ ] Manual: a backend 4xx shows its real message, not "Request failed with status code …"
+- [x] Manual: incognito → `/` → Try the demo → `/app` with the visitor's own Workspace; reload keeps the session; returning shows Continue your demo
+- [x] Manual: `/app` without a session redirects to `/`; refreshing on `/app` works; an unknown path redirects to `/`
+- [x] Manual: a backend 4xx shows its real message, not "Request failed with status code …"

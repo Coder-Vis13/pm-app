@@ -22,7 +22,7 @@ Recruiters must reach a populated, interactive Workspace in one click from the l
 | Overdue, Health and Insights drift daily | Fixtures use absolute Jul–Oct 2026 dates |
 | Demo doesn't prove the real system works | ~2,000 lines re-implement the backend (52 `isDemoMode` branches, `demoDataService.ts`) |
 
-**Solution (DD §6.2, decided):** **Try the demo** signs the visitor in as a **Supabase anonymous user**; the backend seeds a **private Workspace in the real database** from the existing fixtures, with fresh IDs and dates shifted to "now". The visitor then uses the same routes, services, triggers and Insight pipeline as a real user. The old in-memory demo is deleted.
+**Solution (DD §6.2, decided):** **Try the demo** signs the visitor in as a **Supabase anonymous user**; the backend seeds a **private Workspace in the real database** from the existing fixtures, with fresh IDs and dates shifted to "now". The visitor then uses the same routes, services, triggers and Insight pipeline as a registered user. The old in-memory demo is deleted.
 
 ## 2. Terms
 
@@ -73,7 +73,7 @@ IDs are referenced by the tests (§10).
 - **DM-9** After setup the Workspace contains exactly one Project, the fixture's **Atlas Mobile Launch**, with all its Sections, Tasks (incl. Subtasks), Assignees, Dependencies and curated Task History / assignee events. The other fixture Projects (Website Redesign, Internal Operations) and their data are **not** seeded. The visitor is mapped onto the fixture's own user, so My Tasks is populated (CS story 12). The Workspace is renamed from the default "My Workspace" to the fixture's Workspace name, "Northstar Product Studio" (Q11).
 - **DM-10** Dates are relative to setup time (§5.4 step 1): history and created timestamps are in the past, later Start/Due Dates stay in the future, and Overdue, Health and Insights look current on any day.
 - **DM-11** Insights and Workflow Signals come from the **real** Insight pipeline on the seeded data; fixture `projectInsights` are never inserted. Reading Insights recomputes them when missing or ≥ 15 minutes old (§5.9), so the visitor's edits show up in them.
-- **DM-12** Five personas are Workspace Members of every Demo Workspace, with mixed Workspace Roles: the four fixture teammates (all Atlas Project Members and Assignees) plus a **fifth persona** with no Project Role, assignments or history, so the visitor has someone to add to Atlas (§5.4).
+- **DM-12** Five personas are Workspace Members of every Demo Workspace, with mixed Workspace Roles: the four fixture personas (all Atlas Project Members and Assignees) plus a **fifth persona** with no Project Role, assignments or history, so the visitor has someone to add to Atlas (§5.4).
 
 ### Using the demo
 - **DM-13** All normal features work unchanged through the normal API: CRUD on Projects, Sections, Tasks, Subtasks, Dependencies, Assignees; Status, Priority, dates; Date Conflicts; Health; Insights; My Tasks; managing persona Project membership and Roles.
@@ -193,7 +193,7 @@ New deep module `backend/src/services/demoSeedService.ts` replaces `demoDataServ
 - Visitor (Owner/Admin) + one more Admin + three Editors + one Viewer covers every Workspace Role. Noah, a Workspace Viewer who can still be added to Atlas as an Editor, demonstrates that Workspace and Project Roles are independent (Glossary).
 - Noah never appears in fixture Tasks, assignments or history.
 - `app_user` has no FK to `auth.users`, so personas need no auth accounts.
-- Personas are only ever Members; nobody views their My Tasks (which would aggregate across all sandboxes).
+- Personas are only ever Members; nobody views their My Tasks (which would aggregate across all Demo Workspaces).
 - **Live DB note (2026-12-04):** IDs `1111…`–`5555…` pre-existed as dev data with other names (Aarav Mehta, Sara Iyer, Rohan Das, Meera Nair, "New member") and `@demo.com` emails, a real registered domain that violates DM-22. The upsert overwrote `2222…`–`5555…`; these are also Members of the dev Workspace "Backend Test WS", so their names changed there too. `1111…` (the old demo user) is untouched.
 
 ### 5.5 Purge and expiry (database functions; applied 2026-12-04)
@@ -260,7 +260,7 @@ New dependency: `@supabase/supabase-js` (frontend).
 
 Rationale: the audit log proves *real* history wasn't altered; sandbox data is fictional and scheduled for deletion, so sealing it protects nothing. No UI displays the audit log (`/api/history/audit*` are wrapped in `frontend/src/api/history.ts` but unused).
 
-**Detection** uses the caller (`isAnonymous(req)`, a JWT claim; no DB query), whereas purge uses the Workspace owner (§5.5). They agree because an anonymous user owns exactly one Workspace and can't be invited elsewhere (Invitations returns 403). If an Admin directly adds a guest as a Member of a real Workspace, the guest's edits there go unsealed; accepted as harmless.
+**Detection** uses the caller (`isAnonymous(req)`, a JWT claim; no DB query), whereas purge uses the Workspace owner (§5.5). They agree because an anonymous user owns exactly one Workspace and can't be invited elsewhere (Invitations returns 403). If an Admin directly adds a Demo Visitor as a Member of a registered user's Workspace, the visitor's edits there go unsealed; accepted as harmless.
 
 **Code change:**
 - `backend/src/services/taskService.ts`: every function that calls `taskHistoryEntry` (currently around lines 160, 551, 592, 646) calls it only when `audit` is true. `createTask` gets `audit?: boolean` in `CreateTaskInput`; `createSubtask` (which calls `createTask`) takes and forwards it; the update, status-update and delete functions take an optional trailing `audit = true`. Defaulting to `true` keeps every existing caller's behaviour.
@@ -324,7 +324,7 @@ How each later feature plugs in **without changing Demo Mode code**:
 
 | Integration point | State after Demo Mode | Authentication adds | Invitations / Membership adds |
 |---|---|---|---|
-| `requireUser`, `getUserId`, `isAnonymous` | JWT-verified; anonymous and real tokens accepted | Nothing (real users are non-anonymous tokens) | `isAnonymous` → 403 on invite create/accept |
+| `requireUser`, `getUserId`, `isAnonymous` | JWT-verified; anonymous and registered users' tokens accepted | Nothing (registered users have non-anonymous tokens) | `isAnonymous` → 403 on invite create/accept |
 | `AuthProvider` / `useSession` | Session + `isAnonymous`; anonymous sign-in, sign-out | `signUp` / `signIn` with email + password | — |
 | Router | `/`, `/app/*`, fallback, `RequireSession` | `/login`, `/signup`, `RedirectIfSignedIn` (real session on `/` → `/app`); "or try the demo" link calling `startDemo()` | `/invite/:token` (anonymous session treated as signed out: "Leave the demo to accept") |
 | Landing page | Try / Continue the demo only | Sign up / Sign in; from an anonymous session, they sign out first | — |
@@ -332,7 +332,7 @@ How each later feature plugs in **without changing Demo Mode code**:
 | `handle_new_user` | Full name chain; Workspace creation | Passes `options.data.name` at sign-up | — |
 | Personas | Workspace Members with mixed Roles; one without a Project Role | — | Members page and Project Members dialog make them manageable in the UI; Workspace Role enforcement treats the anonymous Owner as Admin; Invite button disabled with tooltip "Create an account to invite teammates" when `isAnonymous` |
 | Anonymous detection in data | "Workspace owner is anonymous" (purge) | A future upgrade (deferred) flips `is_anonymous`, exempting the Workspace from purge with no Demo Mode change | — |
-| Audit log sealing | Skipped for anonymous callers (§5.8); real users unchanged | Nothing (real users are sealed by default) | — (a future anonymous→permanent upgrade seals edits from then on; earlier sandbox history stays unsealed) |
+| Audit log sealing | Skipped for anonymous callers (§5.8); registered users unchanged | Nothing (registered users are sealed by default) | — (a future anonymous→permanent upgrade seals edits from then on; earlier Demo Workspace history stays unsealed) |
 | Insight freshness | `GET` Insights recomputes when missing or ≥ 15 min old (§5.9), for every Project, demo or real | Nothing | — |
 | RLS | Locked down, no policies | — | `workspace_invitation` created with RLS on, no policies |
 | Test harness | HTTP-seam harness on a local Supabase stack; helpers for anonymous and admin-created users | Email/password user helpers | Mailpit / Copy-link helpers |
@@ -383,7 +383,7 @@ All resolved 2026-12-04; none open. Each entry gives the decision, where it is s
 11. **Workspace name** → every seed (setup and reset) renames the caller's Workspace to the fixture's name, read from the fixture, under the step-6 failure rule (§5.4 step 2); `handle_new_user` unchanged. Rejected:
     - Keeping "My Workspace": reads as an empty personal account on the recruiter's first screen.
     - "Demo Workspace" or "… (Demo)": the banner already says it's a demo.
-    - Naming it in `handle_new_user`: a migration on a trigger real users share, and demo knowledge in the database.
+    - Naming it in `handle_new_user`: a migration on a trigger registered users share, and demo knowledge in the database.
 12. **Audit hash chain vs purge (C7)** → Demo Workspaces write no audit rows: `taskService` skips `taskHistoryEntry` when the route passes `audit: !isAnonymous(req)`; detection by caller, not Workspace owner; purge step 4 kept as a no-op safety net; the audit feature itself is unchanged and its future is out of scope (§5.8). Rejected:
     - (a) One chain per Project: needs a column, a migration and a chain/verify rewrite to protect data that's deleted anyway.
     - (b) Accept a reported break after every purge: makes the check meaningless.
