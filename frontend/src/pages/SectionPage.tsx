@@ -12,7 +12,7 @@ import {
   ProgressTrack,
   ProgressIndicator,
 } from "@/components/ui/progress";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs } from "@/components/ui/tabs";
 
 import {
   getSectionTaskSummary,
@@ -25,7 +25,12 @@ import { queryKeys } from "@/lib/query-keys";
 import type { StatusType } from "@/types/database";
 
 import { TaskTable } from "./TaskTable";
-import { ErrorState, SummarySkeleton } from "./section-task-ui";
+import {
+  ErrorState,
+  StatusTab,
+  StatusTabsList,
+  SummarySkeleton,
+} from "./section-task-ui";
 
 import { CreateTaskDialog } from "../components/task/CreateTaskDialog";
 
@@ -203,33 +208,20 @@ export function SectionPage({
               setSelectedTab(value as TaskTab)
             }
           >
-            <TabsList
-              variant="line"
-              className="h-auto w-full justify-start gap-0 overflow-x-auto border-b border-neutral-200 pb-0"
-            >
-              {TABS.map((tab) => {
-                const count =
-                  tab.value === "all"
-                    ? summary?.total
-                    : summary?.byStatus[tab.value];
-
-                return (
-                  <TabsTrigger
-                    key={tab.value}
-                    value={tab.value}
-                    className="shrink-0 gap-1.5 rounded-none px-3 pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground after:bg-brand-600 data-active:text-brand-700 data-active:hover:text-brand-700"
-                  >
-                    {tab.label}
-
-                    {count !== undefined && (
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {count}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+            <StatusTabsList>
+              {TABS.map((tab) => (
+                <StatusTab
+                  key={tab.value}
+                  value={tab.value}
+                  label={tab.label}
+                  count={
+                    tab.value === "all"
+                      ? summary?.total
+                      : summary?.byStatus[tab.value]
+                  }
+                />
+              ))}
+            </StatusTabsList>
           </Tabs>
 
           <TaskTable

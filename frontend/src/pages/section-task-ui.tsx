@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   AlertCircle,
   ArrowDown,
@@ -14,9 +15,51 @@ import {
 import { PriorityBadge, StatusBadge } from "@/components/task/ToneBadges";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { PriorityLevel, StatusType, TaskAssignee } from "@/types/database";
 
 import { formatDueDate, getInitials } from "@/lib/task-format";
+
+/**
+ * The status tab strip on the Section page and My Tasks (ticket 21). Goes
+ * inside a `Tabs`; the active tab has a brand-600 underline and a brand-700
+ * label.
+ */
+export function StatusTabsList({ children }: { children: ReactNode }) {
+  return (
+    <TabsList
+      variant="line"
+      className="h-auto w-full justify-start gap-0 overflow-x-auto border-b border-neutral-200 pb-0"
+    >
+      {children}
+    </TabsList>
+  );
+}
+
+export function StatusTab({
+  value,
+  label,
+  count,
+}: {
+  value: string;
+  label: string;
+  count?: number;
+}) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="shrink-0 gap-1.5 rounded-none px-3 pb-2.5 pt-1.5 text-sm font-medium text-muted-foreground after:bg-brand-600 data-active:text-brand-700 data-active:hover:text-brand-700"
+    >
+      {label}
+
+      {count !== undefined && (
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {count}
+        </span>
+      )}
+    </TabsTrigger>
+  );
+}
 
 export function SubtaskIndicator({
   count,

@@ -7,7 +7,8 @@ import { queryKeys } from "@/lib/query-keys";
 import type { StatusType } from "@/types/database";
 
 import { TaskTable } from "./TaskTable";
-import { ErrorState } from "./section-task-ui";
+import { Tabs } from "@/components/ui/tabs";
+import { ErrorState, StatusTab, StatusTabsList } from "./section-task-ui";
 
 const TABS: {
   value: "all" | StatusType;
@@ -81,38 +82,28 @@ export function MyTasksPage() {
         </header>
 
         <section className="space-y-3">
-          <div className="flex w-full overflow-x-auto border-b border-neutral-200">
-            {TABS.map((tab) => {
-              const count =
-                tab.value === "all"
-                  ? tasks.length
-                  : tasks.filter(
-                      (task) => task.status === tab.value
-                    ).length;
-
-              const active = selectedTab === tab.value;
-
-              return (
-                <button
+          <Tabs
+            value={selectedTab}
+            onValueChange={(value) =>
+              setSelectedTab(value as "all" | StatusType)
+            }
+          >
+            <StatusTabsList>
+              {TABS.map((tab) => (
+                <StatusTab
                   key={tab.value}
-                  type="button"
-                  onClick={() => setSelectedTab(tab.value)}
-                  className={[
-                    "shrink-0 border-b-2 px-3 pb-2.5 pt-1.5 text-sm font-medium transition-colors",
-                    active
-                      ? "border-brand-600 text-brand-700"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  ].join(" ")}
-                >
-                  {tab.label}
-
-                  <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  value={tab.value}
+                  label={tab.label}
+                  count={
+                    tab.value === "all"
+                      ? tasks.length
+                      : tasks.filter((task) => task.status === tab.value)
+                          .length
+                  }
+                />
+              ))}
+            </StatusTabsList>
+          </Tabs>
 
           <TaskTable
             tasks={filteredTasks}
