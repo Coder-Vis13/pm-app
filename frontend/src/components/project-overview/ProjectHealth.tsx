@@ -6,7 +6,6 @@ interface ProjectHealthProps {
   health: ProjectOverviewViewModel["health"];
 }
 
-
 export function ProjectHealth({ health }: ProjectHealthProps) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-6 sm:p-8">

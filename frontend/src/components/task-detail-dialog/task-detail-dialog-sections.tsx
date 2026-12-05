@@ -45,6 +45,7 @@ import {
 
 import { StatusBadge } from "@/components/task/ToneBadges";
 import { statusTone } from "@/lib/tones";
+import { cn } from "@/lib/utils";
 
 interface TaskDetailDialogSectionsProps {
   task: Task;
@@ -158,7 +159,7 @@ export function TaskDetailDialogSections({
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {subtask.status === "done" ? (
                   <CheckCircle2
-                    className={`size-4 shrink-0 ${statusTone("done").text}`}
+                    className={cn("size-4 shrink-0", statusTone("done").text)}
                     strokeWidth={1.8}
                   />
                 ) : (
