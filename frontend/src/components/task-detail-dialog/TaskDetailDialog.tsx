@@ -119,13 +119,26 @@ export function TaskDetailDialog({
   const [assigneeLoading, setAssigneeLoading] = useState(false);
   const currentTaskIdRef = useRef<string | null>(currentTaskId);
 
-  function notifyTaskUpdated(updatedTask?: Task | null) {
+  // Returns the parent Task's refetch when the task is a Subtask, so a caller
+  // that is about to show the parent can wait for its fresh Subtasks list.
+  function notifyTaskUpdated(updatedTask?: Task | null): Promise<void> {
     const source = updatedTask ?? task;
     invalidateAfterTaskChange(queryClient, {
       projectId: source?.project_id ?? undefined,
       taskId: source?.id,
     });
     onUpdated?.();
+
+    if (!source?.parent_task_id) {
+      return Promise.resolve();
+    }
+
+    // The parent's bundle is not on screen, so force the refetch rather
+    // than only marking it stale.
+    return queryClient.invalidateQueries({
+      queryKey: queryKeys.taskDetailBundle(source.parent_task_id),
+      refetchType: "all",
+    });
   }
 
   const taskQueriesEnabled = open && !!currentTaskId;
@@ -153,7 +166,10 @@ export function TaskDetailDialog({
 
   // When a new task bundle arrives, copy it into the editable state during
   // render (React's "adjust state when a prop changes" pattern), then fetch
-  // its impact in an effect.
+  // its impact in an effect. Activity and members are not reset here: they
+  // are keyed by task id (activityLoadedForTaskId, membersLoadedForTaskId),
+  // so a task switch reloads them, and a bundle arriving after their fetch
+  // has started (or a refetch after a save) must not wipe them.
   const bundle =
     taskQueriesEnabled && !taskDetailQuery.error && !loading
       ? taskDetailQuery.data
@@ -168,8 +184,6 @@ export function TaskDetailDialog({
     setSaved(false);
 
     setTask(taskData);
-    setMembers([]);
-    setMembersLoadedForTaskId(null);
     setAvailableTasks([]);
     setAvailableTasksLoadedForTaskId(null);
     setDependencyTaskId("");
@@ -178,9 +192,6 @@ export function TaskDetailDialog({
     setImpact(null);
     setImpactLoading(true);
     setAssignees(bundle.assignees);
-    setHistory([]);
-    setAssigneeEvents([]);
-    setActivityLoadedForTaskId(null);
 
     setTitle(taskData.title);
     setDescription(taskData.description ?? "");
@@ -347,14 +358,14 @@ export function TaskDetailDialog({
         task.updated_at
       );
 
-      if (parentTaskId) {
-        const updatedSubtasks = await getSubtasks(parentTaskId);
+      // Wait for the parent's fresh bundle so it shows without the
+      // deleted Subtask.
+      await notifyTaskUpdated(task);
 
+      if (parentTaskId) {
         setCurrentTaskId(parentTaskId);
         setParentTaskId(null);
-        setSubtasks(updatedSubtasks);
       } else {
-        notifyTaskUpdated(task);
         onClose();
       }
     } catch (err) {
@@ -392,11 +403,6 @@ export function TaskDetailDialog({
       });
 
       setTask(updated);
-
-      if (parentTaskId) {
-        const updatedSubtasks = await getSubtasks(parentTaskId);
-        setSubtasks(updatedSubtasks);
-      }
 
       setTitle(updated.title);
       setDescription(updated.description ?? "");
