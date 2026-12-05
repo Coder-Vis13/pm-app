@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Calendar,
   CheckCircle2,
-  Circle,
   Flag,
   Loader2,
   Save,
@@ -18,8 +17,6 @@ import {
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { statusTone } from "@/lib/tones";
-import { cn } from "@/lib/utils";
 
 import {
   Select,
@@ -317,21 +314,7 @@ export function TaskDetailDialogFields({
     <>
     {/* Title */}
     <section>
-      <div className="flex items-start gap-3">
-        <div className="mt-1 shrink-0 text-muted-foreground">
-          {task.status === "done" ? (
-            <CheckCircle2
-              className={cn("size-5", statusTone("done").text)}
-              strokeWidth={1.8}
-            />
-          ) : (
-            <Circle
-              className="size-5"
-              strokeWidth={1.6}
-            />
-          )}
-        </div>
-
+      <div>
         <input
           value={title}
           onChange={(event) =>
@@ -383,7 +366,7 @@ export function TaskDetailDialogFields({
                     className="inline-flex items-center gap-2 rounded-md bg-neutral-50 px-2 py-1"
                   >
                     <Avatar size="sm">
-                      <AvatarFallback userId={assignee.user_id} className="text-[10px] font-medium">
+                      <AvatarFallback userId={assignee.user_id} className="font-medium">
                         {getInitials(name)}
                       </AvatarFallback>
                     </Avatar>

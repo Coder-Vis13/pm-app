@@ -35,7 +35,7 @@ export function ProjectHealth({ health }: ProjectHealthProps) {
             <p className="text-xs text-neutral-500">Tasks</p>
             <p className="text-2xl font-semibold tabular-nums text-neutral-900">
               {health.completedTasks}
-              <span className="text-base font-normal text-neutral-400">
+              <span className="text-base font-normal text-neutral-500">
                 {" "}
                 / {health.totalTasks}
               </span>

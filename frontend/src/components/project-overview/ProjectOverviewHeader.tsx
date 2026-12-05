@@ -30,7 +30,7 @@ export function ProjectOverviewHeader({ data, onEditTeam }: ProjectOverviewHeade
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <ProjectMark projectId={data.projectId} size="md" />
+            <ProjectMark projectId={data.projectId} />
             <h1 className="text-2xl font-semibold tracking-tight text-foreground opacity-100">
               {data.projectName}
             </h1>

@@ -11,7 +11,7 @@ export function ProjectsSectionHeader({
 }: ProjectsSectionHeaderProps) {
   return (
     <div className="mb-2 flex items-center justify-between px-2">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+      <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
         Projects
       </span>
       <button

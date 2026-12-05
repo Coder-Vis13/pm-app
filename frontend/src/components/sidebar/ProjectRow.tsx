@@ -1,5 +1,4 @@
 import { ChevronRight, MoreHorizontal } from "lucide-react";
-import { ProjectMark } from "@/components/project/ProjectMark";
 import type { ProjectWithSections, OpenMenu } from "./types";
 import { SectionRow } from "./SectionRow";
 import {
@@ -85,16 +84,12 @@ export function ProjectRow({
           type="button"
           onClick={onSelectProject}
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-0.5 pr-1 text-left text-sm transition-colors",
+            "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-1.5 pr-1 text-left text-sm transition-colors",
             isSelected && selected.type === "project"
               ? "font-medium text-brand-600"
               : "text-neutral-700 group-hover/project:text-neutral-900"
           )}
         >
-          <ProjectMark
-            projectId={project.id}
-            selected={isSelected && selected.type === "project"}
-          />
           <span className="truncate">{project.name}</span>
         </button>
 

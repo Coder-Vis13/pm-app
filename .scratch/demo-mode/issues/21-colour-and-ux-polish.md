@@ -19,7 +19,8 @@ Findings from looking at the running app (2026-12-05, Home, project overview, th
 2. **Coloured avatars.** Each Member gets a soft avatar colour from a fixed palette of about 8 muted hues (pale background, darker text that meets AA), picked by hashing the user id. The same person has the same colour everywhere. Change it in `ui/avatar.tsx` (the fallback), with no database change.
    - *Looks like:* in the Assignee column, Priya is always a pale teal "PN" and Guest a pale violet "GU".
 3. **Project colour marks.** Each Project gets a colour, picked by hashing its id from the same kind of palette, and shown as a small rounded tile with a white icon. The tile replaces the grey folder in the sidebar (`ProjectRow`), on the Home project card, and beside the project overview title (about 32px there). No migration and no colour picker; letting people choose a Project colour is left for later.
-   - *Looks like:* "Atlas Mobile Launch" has, say, an indigo square in the sidebar, the same tile at a larger size on its Home card, and beside its overview heading. With several Projects, the sidebar is easy to scan by colour.
+   - *Looks like:* "Atlas Mobile Launch" has, say, an indigo tile on its Home card and beside its overview heading.
+   - **Revised (2026-12-05, user):** no tile in the sidebar. Sidebar Project rows show the name only.
 4. **Logo tile.** The sidebar header's grey `Layers` icon (`SidebarChrome.tsx`) becomes the landing page's logo: a burgundy (brand-600) rounded square with a white icon.
 5. **Header blush.** Each main view (Home, project overview, Section, My Tasks) gets a very faint burgundy-to-transparent wash behind its header, fading to white by about 200px. Reuse the landing page's `.landing-features` radial gradient at the same strength (as a shared class, not a `landing-` one). It's decoration only, with no change to text contrast.
 6. **Status-coloured progress bars.** In **Project progress**, each bar takes its Status's colour from the shared tones mapping (To Do grey, In Progress blue, Waiting amber, Blocked red, Done green). Burgundy stays on overall Progress bars: the Home card, the Section header and Section progress.
@@ -47,7 +48,7 @@ Findings from looking at the running app (2026-12-05, Home, project overview, th
 **Status:** implemented, browser check pending (branch `ticket-21`). Notes: the landing screenshot alt text in `ProductShowcase.tsx` now says "Insights panel"; the screenshot itself still shows the old overview, so re-capture it after the browser check. Handoff keeps the landing page's `UserRoundX` icon so the three places match. The My Tasks active tab got the same brand underline as the Section page.
 
 - [x] Avatars use a per-Member colour from a fixed muted palette, picked by hashing the user id, and text on them meets AA
-- [x] Each Project shows a colour tile (picked by hashing its id) in the sidebar, on its Home card and beside the overview title
+- [x] Each Project shows a colour tile (picked by hashing its id) on its Home card and beside the overview title; the sidebar shows no tile (revised)
 - [x] The sidebar logo is a burgundy tile with a white icon
 - [x] Home, the project overview, the Section page and My Tasks have the faint header blush
 - [x] Project progress bars use their Status's colour from the shared tones mapping; overall Progress bars stay burgundy
@@ -59,4 +60,13 @@ Findings from looking at the running app (2026-12-05, Home, project overview, th
 - [x] The Section page's active status tab has a brand-600 underline and brand-700 label
 - [x] Animations still respect `prefers-reduced-motion`; no layout changes beyond the above
 - [x] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
+- [x] No checkbox-look circles beside Task names (Home list, task title, subtasks); Status shows only as its badge or field
+- [x] App text is at least 12px (no 10/11px text) and text greys meet AA (no neutral-400 text on white)
 - [ ] Checked in the browser on Home, the project overview, a Section's task table, My Tasks and the task detail dialog, with before and after screenshots compared
+
+## Comments
+
+**2026-12-05, added scope (user request):**
+- The outline circle / green check beside Task names read as a checkbox but wasn't one. It also repeated the Status shown right next to it (the badge on Home and in subtask rows, the Status field in the task dialog), so it's removed in all three places.
+- Readability pass: avatar initials 10px → 12px; task table headers 11px → 12px; sidebar "Projects" label 11px → 12px and neutral-400 → neutral-500; the "/ N" on Project health and the sidebar loading text neutral-400 → neutral-500 (neutral-400 on white is about 2.5:1, below AA's 4.5:1). Landing page left as is.
+- Decision 3 revised: the Project colour tile is removed from the sidebar.

@@ -5,8 +5,6 @@ import type {
 
 import {
   AlertTriangle,
-  CheckCircle2,
-  Circle,
   GitBranch,
   History,
   ListTree,
@@ -44,8 +42,6 @@ import {
 } from "./task-detail-dialog-utils";
 
 import { StatusBadge } from "@/components/task/ToneBadges";
-import { statusTone } from "@/lib/tones";
-import { cn } from "@/lib/utils";
 
 interface TaskDetailDialogSectionsProps {
   task: Task;
@@ -157,18 +153,6 @@ export function TaskDetailDialogSections({
               className="flex items-center gap-4 border-b border-neutral-100 px-4 py-3 last:border-b-0 hover:bg-neutral-50/60"
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                {subtask.status === "done" ? (
-                  <CheckCircle2
-                    className={cn("size-4 shrink-0", statusTone("done").text)}
-                    strokeWidth={1.8}
-                  />
-                ) : (
-                  <Circle
-                    className="size-4 shrink-0 text-muted-foreground"
-                    strokeWidth={1.6}
-                  />
-                )}
-
                 <button
                   type="button"
                   onClick={() => {

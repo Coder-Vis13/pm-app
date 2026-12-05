@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import {
   ArrowRight,
   CheckCircle2,
-  Circle,
   FolderKanban,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -246,7 +245,7 @@ export function HomePage({
                   >
                     <div className="flex items-start justify-between gap-5">
                       <div className="flex min-w-0 items-start gap-3">
-                        <ProjectMark projectId={project.id} size="md" />
+                        <ProjectMark projectId={project.id} />
 
                         <div className="min-w-0">
                           <h3 className="truncate text-sm font-semibold text-foreground">
@@ -365,8 +364,6 @@ export function HomePage({
   onClick={() => openTask(task.id)}
   className="flex w-full items-center gap-4 border-b border-neutral-100 px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-neutral-50/60"
 >
-                  <Circle className="size-4 shrink-0 text-muted-foreground" />
-
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">
                       {task.title}

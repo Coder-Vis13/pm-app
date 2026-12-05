@@ -106,7 +106,7 @@ export function Sidebar({
             />
 
             {isLoading && (
-              <p className="px-2 py-2 text-xs text-neutral-400">
+              <p className="px-2 py-2 text-xs text-neutral-500">
                 Loading projects...
               </p>
             )}
