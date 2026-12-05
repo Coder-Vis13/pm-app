@@ -1,12 +1,14 @@
-import type { CSSProperties } from "react";
-
+import { revealDelay } from "@/lib/reveal";
 import { TECH_STACK } from "@/lib/tech-stack";
 
 /**
- * The "Built with" icons (ticket 16). Each icon is grey until hovered or
- * focused, then cross-fades to its brand colour and shows its name. The
+ * The "Built with" icons (ticket 16). Each icon is grey until hovered, then
+ * cross-fades to its brand colour and shows its name. The
  * colour change is an opacity fade between two stacked paths, so only
  * opacity and transform animate.
+ *
+ * The icons aren't focusable: they do nothing, so ten empty tab stops would
+ * only slow keyboard users down. Screen readers get each name from its label.
  */
 export function TechStackStrip() {
   return (
@@ -18,18 +20,17 @@ export function TechStackStrip() {
         <li
           key={tool.id}
           data-reveal
-          style={{ "--reveal-delay": `${i * 45}ms` } as CSSProperties}
+          style={revealDelay(i * 45)}
         >
           <span
             role="img"
             aria-label={tool.name}
-            tabIndex={0}
-            className="group/tool relative grid size-12 place-items-center rounded-xl text-neutral-500 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="group/tool relative grid size-12 place-items-center rounded-xl text-neutral-500"
           >
             <svg
               viewBox="0 0 24 24"
               aria-hidden
-              className="landing-tool size-7 transition-transform duration-500 ease-(--ease-out-expo) group-hover/tool:-translate-y-0.5 group-focus-visible/tool:-translate-y-0.5"
+              className="landing-tool size-7 transition-transform duration-500 ease-(--ease-out-expo) group-hover/tool:-translate-y-0.5"
             >
               <path d={tool.path} fill="currentColor" className="landing-tool-mono" />
               <path d={tool.path} fill={tool.color} className="landing-tool-color" />

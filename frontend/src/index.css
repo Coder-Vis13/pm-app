@@ -65,22 +65,28 @@
  * Everything that starts hidden is hidden inside `no-preference`, so with
  * reduced motion the page is fully visible from the first paint.
  */
+:root {
+  /* The brand's darkest ink as RGB channels, for tinted shadows:
+     rgb(var(--brand-shadow) / <alpha>). */
+  --brand-shadow: 51 14 22;
+}
+
 .landing-tool-color,
 .landing-tooltip {
   opacity: 0;
 }
-.group\/tool:is(:hover, :focus-visible) .landing-tool-mono {
+.group\/tool:hover .landing-tool-mono {
   opacity: 0;
 }
-.group\/tool:is(:hover, :focus-visible) .landing-tool-color,
-.group\/tool:is(:hover, :focus-visible) .landing-tooltip {
+.group\/tool:hover .landing-tool-color,
+.group\/tool:hover .landing-tooltip {
   opacity: 1;
 }
 .landing-tooltip {
-  translate: -50% 4px;
+  transform: translate(-50%, 4px);
 }
-.group\/tool:is(:hover, :focus-visible) .landing-tooltip {
-  translate: -50% 0;
+.group\/tool:hover .landing-tooltip {
+  transform: translate(-50%, 0);
 }
 
 /* Feature cards lift on hover; the deeper shadow fades in on a layer
@@ -92,8 +98,8 @@
   z-index: -1;
   border-radius: inherit;
   box-shadow:
-    0 2px 4px rgb(51 14 22 / 0.03),
-    0 16px 32px -12px rgb(51 14 22 / 0.14);
+    0 2px 4px rgb(var(--brand-shadow) / 0.03),
+    0 16px 32px -12px rgb(var(--brand-shadow) / 0.14);
   opacity: 0;
 }
 .landing-card {
@@ -134,12 +140,15 @@
     }
   }
 
+  /* `backwards`, not `both`: hidden through the delay, but nothing left
+     behind once done. A filled transform or filter would trap
+     `position: fixed` descendants (see useViewEntrance). */
   .landing-enter {
-    animation: landing-rise 1000ms var(--ease-out-expo) var(--delay, 0ms) both;
+    animation: landing-rise 1000ms var(--ease-out-expo) var(--delay, 0ms) backwards;
   }
   .landing-settle {
     transform-origin: 50% 0;
-    animation: landing-settle 1600ms var(--ease-out-expo) var(--delay, 0ms) both;
+    animation: landing-settle 1600ms var(--ease-out-expo) var(--delay, 0ms) backwards;
   }
 
   [data-reveal] {
@@ -174,7 +183,7 @@
   .landing-tooltip {
     transition:
       opacity 200ms ease,
-      translate 300ms var(--ease-out-expo);
+      transform 300ms var(--ease-out-expo);
   }
 
   .landing-cta:hover::before {

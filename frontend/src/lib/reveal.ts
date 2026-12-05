@@ -1,3 +1,13 @@
+import type { CSSProperties } from "react";
+
+/**
+ * Staggers a `[data-reveal]` block: index.css delays its reveal transition
+ * by `--reveal-delay`. Pass the result as the element's `style`.
+ */
+export function revealDelay(ms: number): CSSProperties {
+  return { "--reveal-delay": `${ms}ms` } as CSSProperties;
+}
+
 /** The part of an element the reveal needs: its `data-*` attributes. */
 export type RevealTarget = Pick<HTMLElement, "dataset">;
 

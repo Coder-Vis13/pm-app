@@ -1,60 +1,44 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { useNavigate } from "react-router";
-import { ArrowRight, HeartPulse, History, Layers, Loader2, Mail, Radar, Waypoints } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import {
+  ArrowRight,
+  HeartPulse,
+  History,
+  Layers,
+  Loader2,
+  Mail,
+  Radar,
+  Waypoints,
+  type LucideIcon,
+} from "lucide-react";
 
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
-import { GITHUB_PATH, LINKEDIN_PATH } from "@/components/landing/brand-paths";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
+import { SectionIntro } from "@/components/landing/SectionIntro";
+import { CONTAINER, FOCUS_RING } from "@/components/landing/styles";
 import { TechStackStrip } from "@/components/landing/TechStackStrip";
 import { useReveal } from "@/components/landing/useReveal";
 import { Button } from "@/components/ui/button";
 import { APP_PATH, type AppRouteState } from "@/lib/app-route";
+import { BRAND_GLYPHS, type BrandGlyph } from "@/lib/brand-glyphs";
+import { CONTACT_LINKS } from "@/lib/contact-links";
 import { startDemo } from "@/lib/demo";
+import { FEATURES, type Feature } from "@/lib/landing-copy";
+import { revealDelay } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const SOURCE_REPO_URL = "https://github.com/Coder-Vis13/pm-app";
 
-const CONTACT_LINKS = [
-  { label: "GitHub", href: "https://github.com/Coder-Vis13", path: GITHUB_PATH },
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/vismayagowda-cse450612bb",
-    path: LINKEDIN_PATH,
-  },
-  { label: "Email", href: "mailto:vismaya013@gmail.com" },
-] as const;
+const FEATURE_ICONS: Record<Feature["id"], LucideIcon> = {
+  plan: Waypoints,
+  health: HeartPulse,
+  insights: Radar,
+  history: History,
+};
 
-const FEATURES = [
-  {
-    icon: Waypoints,
-    title: "Projects, Sections & Dependencies",
-    description:
-      "Break a Project into Sections and Tasks with Assignees, Priority, Start and Due Dates. Link the Tasks that depend on each other, and Flowsight flags Date Conflicts before they turn into a slipped launch.",
-  },
-  {
-    icon: HeartPulse,
-    title: "Project Health",
-    description:
-      "Every Project is rated Healthy, At Risk or Critical from its Overdue, Waiting and Blocked Tasks, with the reasons written out. Triage starts from facts, not from whoever spoke last in stand-up.",
-  },
-  {
-    icon: Radar,
-    title: "Insights",
-    description:
-      "Waiting, Handoff and Focus Insights read Task History and compare each Task and Member with the rest of the Project: work idling far longer than its peers, Tasks left unassigned between owners, or someone juggling too much In Progress at once.",
-  },
-  {
-    icon: History,
-    title: "Task History & Activity",
-    description:
-      "Every Status change, reassignment and edit is recorded, so each Task carries its own audit trail. Open one and its activity tells you what happened, when, and who moved it.",
-  },
-];
-
-/** Stagger for the hero's entrance and the scroll reveals. */
+/** Stagger for the hero's entrance. */
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
-const revealDelay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 /**
  * `settingUp`: signing in and setting up the Demo Workspace.
@@ -98,45 +82,49 @@ export function LandingPage() {
   };
 
   const primaryClass =
-    "landing-cta group/cta relative h-11 overflow-hidden rounded-xl px-5 text-[15px] shadow-[0_1px_2px_rgb(51_14_22/0.2),inset_0_1px_0_rgb(255_255_255/0.12)]";
+    "landing-cta group/cta relative h-11 overflow-hidden rounded-xl px-5 text-[15px] shadow-[0_1px_2px_rgb(var(--brand-shadow)/0.2),inset_0_1px_0_rgb(255_255_255/0.12)]";
 
   return (
     <div ref={pageRef} className="relative isolate min-h-screen overflow-x-clip bg-white text-neutral-950">
       {/* A barely-there warm wash at the top of the page. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[640px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--color-brand-50)_0%,transparent_100%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--color-brand-50)_0%,transparent_100%)]"
       />
 
-      <header className="relative mx-auto flex max-w-[1120px] items-center justify-between px-5 py-5 sm:px-8">
-        <a
-          href="/"
-          className="flex items-center gap-2 rounded-md text-[15px] font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+      <header className={cn(CONTAINER, "relative flex items-center justify-between py-5")}>
+        <Link
+          to="/"
+          className={cn(
+            "flex items-center gap-2 rounded-md text-[15px] font-semibold tracking-tight",
+            FOCUS_RING,
+          )}
         >
           <Layers className="size-[18px] text-brand-600" strokeWidth={2} aria-hidden />
           Flowsight
-        </a>
+        </Link>
         <a
           href={SOURCE_REPO_URL}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-2 rounded-md px-2 py-1 text-sm text-neutral-600 outline-none hover:text-neutral-950 focus-visible:ring-3 focus-visible:ring-ring/40"
+          className={cn(
+            "flex items-center gap-2 rounded-md px-2 py-1 text-sm text-neutral-600 hover:text-brand-600",
+            FOCUS_RING,
+          )}
         >
-          <BrandGlyph path={GITHUB_PATH} className="size-4" />
+          <BrandIcon icon="github" className="size-4" />
           Source
         </a>
       </header>
 
       <main className="relative">
         {/* Hero */}
-        <section className="mx-auto flex max-w-[1120px] flex-col items-center px-5 pt-12 text-center sm:px-8 sm:pt-16">
+        <section className={cn(CONTAINER, "flex flex-col items-center pt-12 text-center sm:pt-16")}>
           <p
             className="landing-enter inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white/70 py-1 pr-3 pl-2.5 text-[13px] text-neutral-600 shadow-[0_1px_2px_rgb(0_0_0/0.03)] backdrop-blur-sm"
             style={delay(0)}
           >
-            <span className="relative flex size-1.5" aria-hidden>
-              <span className="size-1.5 rounded-full bg-brand-500" />
-            </span>
+            <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
             A portfolio project by Vismaya Gowda
           </p>
 
@@ -156,8 +144,8 @@ export function LandingPage() {
           >
             <strong className="font-medium text-neutral-900">Flowsight</strong> plans Projects,
             Sections, Tasks and Dependencies like the tools you know, then reads each
-            Task&rsquo;s history to show where work is waiting, changing hands, or spreading people
-            thin.
+            Task&rsquo;s history to show where work is waiting, changing hands, or splitting someone&rsquo;s
+            focus.
           </p>
 
           <div
@@ -190,9 +178,12 @@ export function LandingPage() {
                 href={SOURCE_REPO_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-[15px] font-medium text-neutral-800 shadow-[0_1px_2px_rgb(0_0_0/0.04)] outline-none hover:bg-neutral-50 focus-visible:ring-3 focus-visible:ring-ring/40"
+                className={cn(
+                  "inline-flex h-11 items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-[15px] font-medium text-neutral-800 shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-neutral-50 hover:text-brand-600",
+                  FOCUS_RING,
+                )}
               >
-                <BrandGlyph path={GITHUB_PATH} className="size-4" />
+                <BrandIcon icon="github" className="size-4" />
                 View the source
               </a>
             </div>
@@ -218,66 +209,53 @@ export function LandingPage() {
         </section>
 
         {/* What it does */}
-        <section
-          aria-labelledby="features-heading"
-          className="mx-auto max-w-[1120px] px-5 pt-24 sm:px-8 sm:pt-28"
-        >
-          <div data-reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-medium text-brand-600">What it does</p>
-            <h2
-              id="features-heading"
-              className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-            >
-              Plan the work. Then see how it actually flows.
-            </h2>
-            <p className="mt-4 text-pretty text-neutral-600">
-              Four pieces, all live in the demo, on a Project with weeks of Task History behind
-              it.
-            </p>
-          </div>
+        <section aria-labelledby="features-heading" className={cn(CONTAINER, "pt-24 sm:pt-28")}>
+          <SectionIntro
+            id="features-heading"
+            eyebrow="What it does"
+            title="Plan the work. Then see how it actually flows."
+          >
+            Four pieces, all live in the demo, on a Project with weeks of Task History behind it.
+          </SectionIntro>
 
           <ul className="mt-12 grid gap-4 sm:grid-cols-2">
-            {FEATURES.map(({ icon: Icon, title, description }, i) => (
-              <li key={title} data-reveal style={revealDelay((i % 2) * 90)}>
-                <div className="landing-card relative h-full rounded-2xl border border-neutral-200/80 bg-white p-6 sm:p-7">
-                  <span className="grid size-9 place-items-center rounded-lg border border-brand-100 bg-brand-50 text-brand-600">
-                    <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                  </span>
-                  <h3 className="mt-5 text-[17px] font-semibold tracking-tight">{title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-pretty text-neutral-600">
-                    {description}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {FEATURES.map(({ id, title, description }, i) => {
+              const Icon = FEATURE_ICONS[id];
+              return (
+                <li key={title} data-reveal style={revealDelay((i % 2) * 90)}>
+                  <div className="landing-card relative h-full rounded-2xl border border-neutral-200/80 bg-white p-6 sm:p-7">
+                    <span className="grid size-9 place-items-center rounded-lg border border-brand-100 bg-brand-50 text-brand-600">
+                      <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <h3 className="mt-5 text-[17px] font-semibold tracking-tight">{title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-pretty text-neutral-600">
+                      {description}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
         {/* Built with */}
-        <section
-          aria-labelledby="stack-heading"
-          className="mx-auto max-w-[1120px] px-5 pt-24 sm:px-8 sm:pt-28"
-        >
-          <div data-reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-medium text-brand-600">Built with</p>
-            <h2
-              id="stack-heading"
-              className="mt-3 text-3xl font-semibold tracking-[-0.025em] text-balance sm:text-4xl"
-            >
-              Typed from the database to the button.
-            </h2>
-            <p className="mt-4 text-pretty text-neutral-600">
-              React talks only to an Express API, which owns auth, business logic and every query
-              to Supabase Postgres. The browser never touches the database directly.
-            </p>
-          </div>
+        <section aria-labelledby="stack-heading" className={cn(CONTAINER, "pt-24 sm:pt-28")}>
+          <SectionIntro
+            id="stack-heading"
+            eyebrow="Built with"
+            title="Typed from the database to the button."
+          >
+            React signs in through Supabase Auth and does everything else through an Express API,
+            which checks every request and owns the business logic and every query to Supabase
+            Postgres. The browser never touches the database directly.
+          </SectionIntro>
           <div className="mt-10">
             <TechStackStrip />
           </div>
         </section>
       </main>
 
-      <footer className="relative mx-auto mt-24 max-w-[1120px] px-5 pb-10 sm:mt-28 sm:px-8">
+      <footer className={cn(CONTAINER, "relative mt-24 pb-10 sm:mt-28")}>
         <div
           data-reveal
           className="flex flex-col items-center gap-6 border-t border-neutral-200 pt-10 text-center"
@@ -286,26 +264,26 @@ export function LandingPage() {
             Built by Vismaya Gowda — open to opportunities, and I&rsquo;d love to hear from you.
           </p>
           <ul className="flex items-center gap-2">
-            {CONTACT_LINKS.map((link) => {
-              const external = link.href.startsWith("http");
-              return (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
-                    aria-label={link.label}
-                    title={link.label}
-                    {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-                    className="landing-social grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 outline-none hover:text-brand-600 focus-visible:ring-3 focus-visible:ring-ring/40"
-                  >
-                    {"path" in link ? (
-                      <BrandGlyph path={link.path} className="size-[17px]" />
-                    ) : (
-                      <Mail className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                    )}
-                  </a>
-                </li>
-              );
-            })}
+            {CONTACT_LINKS.map((link) => (
+              <li key={link.label}>
+                <a
+                  href={link.href}
+                  aria-label={link.label}
+                  title={link.label}
+                  {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                  className={cn(
+                    "landing-social grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-600 hover:text-brand-600",
+                    FOCUS_RING,
+                  )}
+                >
+                  {link.icon === "mail" ? (
+                    <Mail className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <BrandIcon icon={link.icon} className="size-[17px]" />
+                  )}
+                </a>
+              </li>
+            ))}
           </ul>
           <p className="text-xs text-neutral-500">
             Flowsight is a portfolio project. Schema, API, UI and demo by one person, with
@@ -317,10 +295,10 @@ export function LandingPage() {
   );
 }
 
-function BrandGlyph({ path, className }: { path: string; className?: string }) {
+function BrandIcon({ icon, className }: { icon: BrandGlyph; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={cn("shrink-0", className)}>
-      <path d={path} fill="currentColor" />
+      <path d={BRAND_GLYPHS[icon]} fill="currentColor" />
     </svg>
   );
 }

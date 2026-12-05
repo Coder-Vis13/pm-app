@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { observeReveals, type RevealTarget } from "../src/lib/reveal.ts";
+import { observeReveals, revealDelay, type RevealTarget } from "../src/lib/reveal.ts";
 
 // Ticket 16: landing-page blocks reveal as they scroll into view. Reduced
 // motion, or a browser without IntersectionObserver, shows everything at once.
@@ -82,4 +82,8 @@ test("cleanup stops watching", () => {
   });
   stop();
   assert.ok(FakeObserver.last!.disconnected);
+});
+
+test("revealDelay staggers a block through --reveal-delay, in ms", () => {
+  assert.deepEqual(revealDelay(90), { "--reveal-delay": "90ms" });
 });
