@@ -169,7 +169,7 @@ function createHistory(
   };
 }
 
-// Creates an assignee event used to demonstrate ownership gaps.
+// Creates an assignee event used to demonstrate Unassigned Gaps.
 function createAssigneeEvent(
   id: string,
   taskId: string,
