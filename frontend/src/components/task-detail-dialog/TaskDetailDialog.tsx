@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -54,6 +55,8 @@ import {
   type DependencyDetails,
 } from "./task-detail-dialog-utils";
 interface TaskDetailDialogProps {
+  // Read only on mount. Callers pass a new `key` each time the dialog opens
+  // so it starts fresh.
   taskId: string | null;
   open: boolean;
   onClose: () => void;
@@ -94,7 +97,6 @@ export function TaskDetailDialog({
   const [dueDate, setDueDate] = useState("");
 
   const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -112,7 +114,6 @@ export function TaskDetailDialog({
   const [availableTasksLoadedForTaskId, setAvailableTasksLoadedForTaskId] =
     useState<string | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
-  const [activityLoading, setActivityLoading] = useState(false);
   const [activityLoadedForTaskId, setActivityLoadedForTaskId] =
     useState<string | null>(null);
   const [assigneeLoading, setAssigneeLoading] = useState(false);
@@ -127,15 +128,6 @@ export function TaskDetailDialog({
     onUpdated?.();
   }
 
-  useEffect(() => {
-    if (open) {
-      setCurrentTaskId(taskId);
-      setParentTaskId(null);
-      setActivityOpen(false);
-      setDependencyTaskId("");
-    }
-  }, [open, taskId]);
-
   const taskQueriesEnabled = open && !!currentTaskId;
 
   const taskDetailQuery = useQuery({
@@ -145,40 +137,30 @@ export function TaskDetailDialog({
   });
 
   const loading = taskQueriesEnabled && taskDetailQuery.isPending;
+  const loadError =
+    taskQueriesEnabled && taskDetailQuery.error
+      ? taskDetailQuery.error instanceof Error
+        ? taskDetailQuery.error.message
+        : "Failed to load task."
+      : null;
 
   useEffect(() => {
     currentTaskIdRef.current = currentTaskId;
   }, [currentTaskId]);
 
-  useEffect(() => {
-    if (!taskQueriesEnabled) {
-      return;
-    }
+  // When a new task bundle arrives, copy it into the editable state during
+  // render (React's "adjust state when a prop changes" pattern), then fetch
+  // its impact in an effect.
+  const bundle =
+    taskQueriesEnabled && !taskDetailQuery.error && !loading
+      ? taskDetailQuery.data
+      : undefined;
+  const [syncedBundle, setSyncedBundle] = useState<typeof bundle>(undefined);
 
-    const queryError = taskDetailQuery.error;
-
-    if (queryError) {
-      setLoadError(
-        queryError instanceof Error
-          ? queryError.message
-          : "Failed to load task."
-      );
-      return;
-    }
-
-    if (loading) {
-      setLoadError(null);
-      return;
-    }
-
-    const bundle = taskDetailQuery.data;
-    if (!bundle) {
-      return;
-    }
-
+  if (bundle && bundle !== syncedBundle) {
     const taskData = bundle.task;
 
-    setLoadError(null);
+    setSyncedBundle(bundle);
     setSaveError(null);
     setSaved(false);
 
@@ -191,6 +173,7 @@ export function TaskDetailDialog({
     setSubtasks(bundle.subtasks);
     setDependencies(bundle.dependencyDetails);
     setImpact(null);
+    setImpactLoading(true);
     setAssignees(bundle.assignees);
     setHistory([]);
     setAssigneeEvents([]);
@@ -201,10 +184,15 @@ export function TaskDetailDialog({
     setPriority(taskData.priority);
     setStartDate(toInputDate(taskData.start_date));
     setDueDate(toInputDate(taskData.due_date));
+  }
+
+  useEffect(() => {
+    if (!syncedBundle) {
+      return;
+    }
 
     let cancelled = false;
-    setImpactLoading(true);
-    void getTaskImpact(taskData.id)
+    void getTaskImpact(syncedBundle.task.id)
       .then((impactData) => {
         if (!cancelled) {
           setImpact(impactData);
@@ -224,59 +212,7 @@ export function TaskDetailDialog({
     return () => {
       cancelled = true;
     };
-  }, [
-    taskQueriesEnabled,
-    loading,
-    currentTaskId,
-    taskDetailQuery.data,
-    taskDetailQuery.error,
-  ]);
-
-  useEffect(() => {
-    if (
-      !open ||
-      !currentTaskId ||
-      !activityOpen ||
-      activityLoadedForTaskId === currentTaskId
-    ) {
-      return;
-    }
-
-    const taskIdToLoad = currentTaskId;
-    let cancelled = false;
-    setActivityLoading(true);
-
-    async function loadActivity() {
-      try {
-        await loadMembers();
-
-        const [historyData, assigneeEventData] = await Promise.all([
-          getTaskHistory(taskIdToLoad),
-          getTaskAssigneeEvents(taskIdToLoad),
-        ]);
-
-        if (!cancelled) {
-          setHistory(historyData);
-          setAssigneeEvents(assigneeEventData);
-          setActivityLoadedForTaskId(taskIdToLoad);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("Failed to load task activity:", err);
-        }
-      } finally {
-        if (!cancelled) {
-          setActivityLoading(false);
-        }
-      }
-    }
-
-    void loadActivity();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, currentTaskId, activityOpen, activityLoadedForTaskId]);
+  }, [syncedBundle]);
 
   // Load project members when an assignee selector needs them.
   async function loadMembers() {
@@ -304,6 +240,57 @@ export function TaskDetailDialog({
       setMembersLoading(false);
     }
   }
+
+  // An Effect Event, so the activity effect below always calls the latest
+  // loadMembers without re-running (and refetching) each time it changes.
+  const loadMembersForActivity = useEffectEvent(loadMembers);
+
+  const activityLoading =
+    open &&
+    !!currentTaskId &&
+    activityOpen &&
+    activityLoadedForTaskId !== currentTaskId;
+
+  useEffect(() => {
+    if (!activityLoading) {
+      return;
+    }
+
+    const taskIdToLoad = currentTaskId!;
+    let cancelled = false;
+
+    async function loadActivity() {
+      try {
+        await loadMembersForActivity();
+
+        const [historyData, assigneeEventData] = await Promise.all([
+          getTaskHistory(taskIdToLoad),
+          getTaskAssigneeEvents(taskIdToLoad),
+        ]);
+
+        if (!cancelled) {
+          setHistory(historyData);
+          setAssigneeEvents(assigneeEventData);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Failed to load task activity:", err);
+        }
+      } finally {
+        // Mark it loaded even on failure so the spinner stops; the list
+        // stays empty, as before.
+        if (!cancelled) {
+          setActivityLoadedForTaskId(taskIdToLoad);
+        }
+      }
+    }
+
+    void loadActivity();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activityLoading, currentTaskId]);
 
   // Load project tasks when the dependency selector needs them.
   async function loadAvailableTasks() {

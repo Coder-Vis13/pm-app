@@ -56,6 +56,13 @@ export function HomePage({
 }: HomePageProps) {
   const queryClient = useQueryClient();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  // Bumped on every open so TaskDetailDialog remounts with fresh state.
+  const [taskDialogKey, setTaskDialogKey] = useState(0);
+
+  function openTask(taskId: string) {
+    setSelectedTaskId(taskId);
+    setTaskDialogKey((key) => key + 1);
+  }
 
   const workspacesQuery = useQuery({
     queryKey: queryKeys.workspaces(),
@@ -392,7 +399,7 @@ export function HomePage({
 <button
   key={task.id}
   type="button"
-  onClick={() => setSelectedTaskId(task.id)}
+  onClick={() => openTask(task.id)}
   className="flex w-full items-center gap-4 border-b border-neutral-100 px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-neutral-50/60"
 >
                   <Circle className="size-4 shrink-0 text-muted-foreground" />
@@ -427,6 +434,7 @@ export function HomePage({
         
       </div>
       <TaskDetailDialog
+  key={taskDialogKey}
   taskId={selectedTaskId}
   open={selectedTaskId !== null}
   onClose={() => setSelectedTaskId(null)}

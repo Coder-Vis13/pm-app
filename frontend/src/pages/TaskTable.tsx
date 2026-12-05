@@ -88,13 +88,20 @@ export function TaskTable({
   );
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  // Bumped on every open so TaskDetailDialog remounts with fresh state.
+  const [taskDialogKey, setTaskDialogKey] = useState(0);
+
+  const openTask = useCallback((taskId: string) => {
+    setSelectedTaskId(taskId);
+    setTaskDialogKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     if (!taskToOpen) return;
 
-    setSelectedTaskId(taskToOpen);
+    openTask(taskToOpen);
     onTaskOpened?.();
-  }, [taskToOpen, onTaskOpened]);
+  }, [taskToOpen, onTaskOpened, openTask]);
 
   const toggleSubtasks = useCallback(
     async (task: TaskRow) => {
@@ -161,7 +168,7 @@ export function TaskTable({
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedTaskId(row.original.id)}
+              onClick={() => openTask(row.original.id)}
               className="min-w-0 truncate text-left text-sm font-medium text-foreground transition-colors hover:text-neutral-600"
             >
               {row.original.title}
@@ -301,7 +308,7 @@ export function TaskTable({
     );
 
     return columns;
-  }, [expandedTaskIds, toggleSubtasks, showProjectContext]);
+  }, [expandedTaskIds, toggleSubtasks, showProjectContext, openTask]);
 
   const table = useReactTable({
     data: tasks,
@@ -475,6 +482,7 @@ export function TaskTable({
       </section>
 
       <TaskDetailDialog
+        key={taskDialogKey}
         taskId={selectedTaskId}
         open={selectedTaskId !== null}
         onClose={() => setSelectedTaskId(null)}

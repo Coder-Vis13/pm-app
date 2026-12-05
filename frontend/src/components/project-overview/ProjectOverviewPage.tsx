@@ -77,6 +77,13 @@ export function ProjectOverviewPage({
   onSectionSelect,
 }: ProjectOverviewPageProps) {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  // Bumped on every open so TaskDetailDialog remounts with fresh state.
+  const [taskDialogKey, setTaskDialogKey] = useState(0);
+
+  function openTask(taskId: string) {
+    setSelectedTaskId(taskId);
+    setTaskDialogKey((key) => key + 1);
+  }
 
   const {
     data: coreData,
@@ -189,7 +196,7 @@ export function ProjectOverviewPage({
             <ProjectIntelligence
               cards={data.intelligence}
               totalCount={data.intelligenceTotal}
-              onTaskSelect={setSelectedTaskId}
+              onTaskSelect={openTask}
             />
           )}
         </section>
@@ -213,6 +220,7 @@ export function ProjectOverviewPage({
       </div>
 
       <TaskDetailDialog
+        key={taskDialogKey}
         taskId={selectedTaskId}
         open={selectedTaskId !== null}
         onClose={() => setSelectedTaskId(null)}
