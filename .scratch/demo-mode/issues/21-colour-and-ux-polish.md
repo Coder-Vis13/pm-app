@@ -44,19 +44,19 @@ Findings from looking at the running app (2026-12-05, Home, project overview, th
 
 **Blocked by:** none
 
-**Status:** not started
+**Status:** implemented, browser check pending (branch `ticket-21`). Notes: the landing screenshot alt text in `ProductShowcase.tsx` still says "Project intelligence" because it describes the existing screenshot; re-capture the screenshot and update the alt together. Handoff keeps the landing page's `UserRoundX` icon so the three places match. The My Tasks active tab got the same brand underline as the Section page.
 
-- [ ] Avatars use a per-Member colour from a fixed muted palette, picked by hashing the user id, and text on them meets AA
-- [ ] Each Project shows a colour tile (picked by hashing its id) in the sidebar, on its Home card and beside the overview title
-- [ ] The sidebar logo is a burgundy tile with a white icon
-- [ ] Home, the project overview, the Section page and My Tasks have the faint header blush
-- [ ] Project progress bars use their Status's colour from the shared tones mapping; overall Progress bars stay burgundy
-- [ ] Insight cards and Workflow Signals totals show the Waiting / Handoff / Focus icons in brand-50 tiles
-- [ ] User-facing text says "Insights", not "intelligence" or "signals detected"
-- [ ] Only one "Project health" label; "Assignee" header not in all caps; durations readable with no ".0"; filler subtitles gone; `tabular-nums` on figures
-- [ ] Demo banner is brand-50 with brand-700 text
-- [ ] Selected Insight chip uses the brand-50 / brand-200 / brand-700 tint with `aria-pressed`; chips show counts, and zero-count chips are disabled
-- [ ] The Section page's active status tab has a brand-600 underline and brand-700 label
-- [ ] Animations still respect `prefers-reduced-motion`; no layout changes beyond the above
-- [ ] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
+- [x] Avatars use a per-Member colour from a fixed muted palette, picked by hashing the user id, and text on them meets AA
+- [x] Each Project shows a colour tile (picked by hashing its id) in the sidebar, on its Home card and beside the overview title
+- [x] The sidebar logo is a burgundy tile with a white icon
+- [x] Home, the project overview, the Section page and My Tasks have the faint header blush
+- [x] Project progress bars use their Status's colour from the shared tones mapping; overall Progress bars stay burgundy
+- [x] Insight cards and Workflow Signals totals show the Waiting / Handoff / Focus icons in brand-50 tiles
+- [x] User-facing text says "Insights", not "intelligence" or "signals detected"
+- [x] Only one "Project health" label; "Assignee" header not in all caps; durations readable with no ".0"; filler subtitles gone; `tabular-nums` on figures
+- [x] Demo banner is brand-50 with brand-700 text
+- [x] Selected Insight chip uses the brand-50 / brand-200 / brand-700 tint with `aria-pressed`; chips show counts, and zero-count chips are disabled
+- [x] The Section page's active status tab has a brand-600 underline and brand-700 label
+- [x] Animations still respect `prefers-reduced-motion`; no layout changes beyond the above
+- [x] `npm run lint` (0 errors, 0 warnings) and `npm run build` pass
 - [ ] Checked in the browser on Home, the project overview, a Section's task table, My Tasks and the task detail dialog, with before and after screenshots compared
