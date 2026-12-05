@@ -50,7 +50,7 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
   return (
     <>
       <div className="flex shrink-0 items-center justify-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs text-amber-900">
-        <span>Demo workspace · your changes are private and deleted after 7 days ·</span>
+        <span>Demo workspace · your changes are private ·</span>
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}

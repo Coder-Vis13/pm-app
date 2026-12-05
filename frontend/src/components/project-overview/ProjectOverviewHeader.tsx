@@ -9,9 +9,10 @@ interface ProjectOverviewHeaderProps {
     /** Null while the Project Members are loading; the count is then hidden. */
     memberCount: number | null;
   };
+  onEditTeam: () => void;
 }
 
-export function ProjectOverviewHeader({ data }: ProjectOverviewHeaderProps) {
+export function ProjectOverviewHeader({ data, onEditTeam }: ProjectOverviewHeaderProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -56,7 +57,12 @@ export function ProjectOverviewHeader({ data }: ProjectOverviewHeaderProps) {
           </p>
         </div>
 
-        <Button variant="outline" size="sm" className="shrink-0">
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0"
+          onClick={onEditTeam}
+        >
           Edit team
         </Button>
       </div>

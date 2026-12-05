@@ -185,7 +185,7 @@ export function LandingPage() {
                 ) : (
                   !showContinue && (
                     <p className="text-sm text-white/80">
-                      Your own private Demo Workspace with sample data. Deleted after 7 days.
+                      Your own private Demo Workspace with sample data.
                     </p>
                   )
                 )}

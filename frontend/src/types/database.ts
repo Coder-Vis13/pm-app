@@ -31,6 +31,12 @@ export interface WorkspaceMember {
   created_at: string;
 }
 
+/** A row of `GET /api/workspaces/:workspaceId/members`. */
+export interface WorkspaceMemberWithUser
+  extends Omit<WorkspaceMember, "created_at"> {
+  app_user?: AppUser | null;
+}
+
 export interface Project {
   id: string;
   name: string;

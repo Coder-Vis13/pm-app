@@ -10,6 +10,9 @@ export const queryKeys = {
   projectMembers: (projectId: string) =>
     ["project-members", projectId] as const,
 
+  workspaceMembers: (workspaceId: string) =>
+    ["workspace-members", workspaceId] as const,
+
   sidebarTree: () => ["sidebar-tree"] as const,
 
   myTasks: () => ["my-tasks"] as const,

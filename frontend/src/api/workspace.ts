@@ -1,5 +1,5 @@
 import { get, post, patch, del } from "../lib/api-client";
-import type { Workspace } from "../types/database";
+import type { Workspace, WorkspaceMemberWithUser } from "../types/database";
 
 const getWorkspaces = (): Promise<Workspace[]> =>
   get("/api/workspaces");
@@ -19,10 +19,16 @@ const updateWorkspace = (
 const deleteWorkspace = (workspaceId: string) =>
   del(`/api/workspaces/${workspaceId}`);
 
+const getWorkspaceMembers = (
+  workspaceId: string
+): Promise<WorkspaceMemberWithUser[]> =>
+  get(`/api/workspaces/${workspaceId}/members`);
+
 export {
   getWorkspaces,
   createWorkspace,
   getWorkspace,
   updateWorkspace,
   deleteWorkspace,
+  getWorkspaceMembers,
 };

@@ -1,6 +1,12 @@
 import { supabase } from "../lib/supabaseClient";
-import { AppError } from "../lib/errors";
-import { requireProjectAccess, requireProjectManager } from "./accessService";
+import { AppError, assertFound } from "../lib/errors";
+import {
+  getProject,
+  requireProjectAccess,
+  requireProjectManager,
+} from "./accessService";
+
+const PROJECT_ROLES: readonly string[] = ["admin", "editor", "viewer"];
 
 //Deletes member row + cleans task_assignees for all project tasks
 export async function removeUserFromProject(userId: string, projectId: string) {
@@ -41,6 +47,24 @@ export async function addProjectMember(
   role: "admin" | "editor" | "viewer"
 ) {
   await requireProjectManager(actorId, projectId);
+
+  if (!PROJECT_ROLES.includes(role)) {
+    throw new AppError("Role must be admin, editor or viewer", 400);
+  }
+
+  // The DB trigger check_project_member_workspace also blocks this, but as a 500.
+  const project = assertFound(await getProject(projectId), "Project");
+  const { data: workspaceMember, error: workspaceMemberError } = await supabase
+    .from("workspace_members")
+    .select("id")
+    .eq("workspace_id", project.workspace_id ?? "")
+    .eq("user_id", newUserId)
+    .maybeSingle();
+
+  if (workspaceMemberError) throw new AppError(workspaceMemberError.message, 500);
+  if (!project.workspace_id || !workspaceMember) {
+    throw new AppError("Only Workspace Members can be added to a Project", 400);
+  }
 
   const { data, error } = await supabase
     .from("project_members")

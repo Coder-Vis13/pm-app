@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**18 — [Minimal responsive layout](issues/18-minimal-responsive-layout.md)** (no blockers). It is the only ticket left.
+**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)** (no blockers). Ticket 18 (responsive layout) is deliberately deferred until after 21.
 
 ## Sequence
 
@@ -33,6 +33,8 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | Done |
 | 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
+| 20 | ["Edit team" on the project overview does nothing](issues/20-edit-team-dialog.md) | none | Done |
+| 21 | [Colour and UI/UX polish: identity colours, Insight icons and clearer selection](issues/21-colour-and-ux-polish.md) | none | In Progress |
 
 ## Picking the next ticket
 
@@ -43,5 +45,5 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19
-- **Remaining:** 18
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20
+- **Remaining:** 21, then 18 (deferred)

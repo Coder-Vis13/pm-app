@@ -4,6 +4,7 @@ import {
   createWorkspace,
   deleteWorkspace,
   getWorkspaceById,
+  listWorkspaceMembers,
   listWorkspaces,
   updateWorkspace,
 } from "../services/workspaceService";
@@ -35,6 +36,16 @@ router.get("/:workspaceId", async (req, res, next) => {
     const userId = getUserId(req);
     const workspace = await getWorkspaceById(req.params.workspaceId, userId);
     res.json(workspace);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/:workspaceId/members", async (req, res, next) => {
+  try {
+    const userId = getUserId(req);
+    const members = await listWorkspaceMembers(req.params.workspaceId, userId);
+    res.json(members);
   } catch (err) {
     next(err);
   }

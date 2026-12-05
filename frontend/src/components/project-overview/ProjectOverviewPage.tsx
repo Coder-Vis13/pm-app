@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
 import { ProjectIntelligence } from "./ProjectIntelligence";
+import { ProjectMembersDialog } from "./ProjectMembersDialog";
 import { ProjectOverviewHeader } from "./ProjectOverviewHeader";
 import { ProjectProgress } from "./ProjectProgress";
 import { SectionProgress } from "./SectionProgress";
@@ -78,6 +79,7 @@ export function ProjectOverviewPage({
   onSectionSelect,
 }: ProjectOverviewPageProps) {
   const { openTask, dialogKey, dialogProps } = useTaskDetailDialog();
+  const [teamDialogOpen, setTeamDialogOpen] = useState(false);
 
   const {
     data: coreData,
@@ -159,7 +161,10 @@ export function ProjectOverviewPage({
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="space-y-10">
-        <ProjectOverviewHeader data={headerData} />
+        <ProjectOverviewHeader
+          data={headerData}
+          onEditTeam={() => setTeamDialogOpen(true)}
+        />
 
         <section className="space-y-4">
           <SectionLabel>Project health</SectionLabel>
@@ -222,6 +227,13 @@ export function ProjectOverviewPage({
       <TaskDetailDialog
         key={dialogKey}
         {...dialogProps}
+      />
+
+      <ProjectMembersDialog
+        open={teamDialogOpen}
+        onOpenChange={setTeamDialogOpen}
+        projectId={projectId}
+        workspaceId={workspaceId}
       />
     </div>
   );

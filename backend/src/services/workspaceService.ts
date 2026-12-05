@@ -92,6 +92,19 @@ export async function getWorkspaceById(workspaceId: string, userId: string) {
   return data;
 }
 
+/** The Workspace's Members with their Workspace Roles; any Member may read them. */
+export async function listWorkspaceMembers(workspaceId: string, userId: string) {
+  await requireWorkspaceAccess(userId, workspaceId);
+
+  const { data, error } = await supabase
+    .from("workspace_members")
+    .select("id, workspace_id, user_id, role, app_user(id, name, email, job_role_id)")
+    .eq("workspace_id", workspaceId);
+
+  if (error) throw new AppError(error.message, 500);
+  return data ?? [];
+}
+
 export async function createWorkspace(userId: string, name: string) {
   const { data: workspace, error } = await supabase
     .from("workspace")
