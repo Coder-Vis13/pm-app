@@ -27,6 +27,8 @@
 Built test-first; the browser check is still to do.
 
 - With no Attention Items, both Healthy summaries are unchanged.
-- "See the evidence" compares the stored figures, not their rounded wording, so a figure only just above its Baseline could read the same on both sides. A fresh seeded demo had no such pair.
+- "See the evidence" shows a pair only when the stored figure is above its Baseline and the two sides also read differently (17h against 15h, both "2 working days", is left out). No pair left means no button.
 - A total of no Idle Time reads "None", as a Baseline does. The compact `formatDuration` had no other use and is removed.
 - The fallback sentence for an Insight stored without Baselines uses the new Focus wording too. Spec IC-5 and IC-12 are updated to match.
+- Every Focus sentence capitalises "Task"/"Tasks", and the "started N Tasks in this Project" wording is built in one place (`focus-explanation.ts`).
+- The Healthy summaries are tested through the HTTP API (`backend/test/metrics.test.ts`).

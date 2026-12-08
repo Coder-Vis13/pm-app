@@ -19,7 +19,7 @@ export interface EvidencePair {
 export interface InsightEvidence {
   subjectLabel: string;
   typicalLabel: string;
-  /** One for each measure above its Baseline. */
+  /** One for each measure above its Baseline that also reads differently from it. */
   barPairs: EvidencePair[];
 }
 
@@ -37,6 +37,8 @@ function toBarPairs(type: InsightType, metrics: Record<string, unknown>): Eviden
     // A figure at or below the typical one is no evidence (ticket 36).
     if (!read || read.value <= read.baseline) return [];
     const { value, baseline } = read;
+    // Nor is one that rounds to the same words as the typical one.
+    if (format(value) === format(baseline)) return [];
 
     const bar = (amount: number): EvidenceBar => ({
       value: format(amount),
@@ -47,8 +49,8 @@ function toBarPairs(type: InsightType, metrics: Record<string, unknown>): Eviden
 }
 
 /**
- * What "See the evidence" shows for an Insight (IC-5). Null when no measure is
- * above its Baseline, or none has one stored, so the card has no button.
+ * What "See the evidence" shows for an Insight (IC-5). Null when there is no
+ * pair to show, including when no Baseline is stored, so the card has no button.
  */
 export function insightEvidence(
   type: InsightType,

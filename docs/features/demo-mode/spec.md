@@ -526,7 +526,7 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 - The card face shows **no method name, score or cutoff**.
 
 **IC-5 "See the evidence ▾".** Each card has a small, labelled text button **"See the evidence ▾"** (not an icon) that expands an inline panel on the card. Closed by default; uses `aria-expanded`; no hover-only content. The panel contains:
-- **Comparison bars**: this Task (or Member) against the Baseline for each measure where it is above it; with none, the card has no button (revised 2026-12-08, ticket 36).
+- **Comparison bars**: this Task (or Member) against the Baseline for each measure where it is above it and the two don't read as the same words; with none, the card has no button (revised 2026-12-08, ticket 36).
 - **Status timeline** (Waiting and Handoff Insights): a thin strip coloured by Status from Task History, so the Idle stretch is visible (e.g. a long red Blocked segment). For Focus Insights, the Member's In Progress Tasks instead.
 - **No method, score or cutoff.** The panel never says how the Insight was found (owner decision, 2026-12-08). Avoid "anomaly" in user-facing text (glossary).
 - Backend, **minimal ML change**: the detection algorithm (IQR and Isolation Forest) is not changed. `anomalyDetectionService` only adds two fields to each result, the method used and the sample size. The Baselines (medians) are computed in `insightsService`, where Insights are stored, from the already-extracted metrics. All three are stored in the Insight's `metrics` JSON.
