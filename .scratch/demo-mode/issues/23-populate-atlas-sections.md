@@ -66,7 +66,7 @@ Handoff already used the Isolation Forest before this change, so its result was 
 
 **Blocked by:** 22 (Demo Subtasks sit in their parent's Section)
 
-**Status:** in-progress (built and reviewed on `feature/demo-atlas-sections`; browser check pending)
+**Status:** wontfix (dropped by the owner 2026-12-08; its changes were already built on `feature/demo-atlas-sections` and later branches include them)
 
 - [x] The 14 Tasks above are in the fixture with exactly these Sections, positions, Statuses, Priorities, Assignees and dates, plus a description each, and the history, assignee-event and assignee rows the per-Task rules describe
 - [x] After setup, each Section's task table (top-level Tasks) shows Discovery 5, Design 7, Engineering 8, Launch 6
