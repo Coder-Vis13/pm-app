@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 // Captured at 2x from the running demo (1440x900 CSS px viewport) with
 // headless Chromium, then cropped to just the content that matters (the
 // Insights and Workflow Signals panels; the Section heading and
-// task table) at one shared size, and saved as WebP.
+// task table) at one shared size, and saved as WebP. To fit that size, the
+// Insights shot leaves out two of the four cards the overview lists first.
 const SHOT_WIDTH = 2288;
-const SHOT_HEIGHT = 1360;
+const SHOT_HEIGHT = 1724;
 
 const VIEWS = [
   {
@@ -18,14 +19,14 @@ const VIEWS = [
     label: "Insights",
     icon: Radar,
     src: insightsShot,
-    alt: "The Atlas Mobile Launch overview's Insights panel: a Handoff Insight and a Waiting Insight on the Task Resolve payment-service integration, and a Focus Insight on the visitor's own Member, each with its figures. Below them, Workflow Signals totals for Idle Time, Handoffs and Focus.",
+    alt: "Insights from the Atlas Mobile Launch overview, 9 in all. A Waiting Insight: Finalize API contract has been Idle for 10 working days, against a typical 5 hours, and holds up 3 Tasks. A Handoff Insight: Resolve payment-service integration waited 37 working days for a new Assignee and holds up 2 Tasks. Each has a Status timeline. Below, Workflow signals: 125 working days of idle time, 8 Handoffs and 2 people with a Focus Insight.",
   },
   {
     id: "tasks",
     label: "Task table",
     icon: Table2,
     src: tasksShot,
-    alt: "The Engineering Section of Atlas Mobile Launch as a task table: Tasks with Assignees, Priority, Status badges such as Waiting, In Progress and Blocked, Overdue Due Dates and Dependency counts.",
+    alt: "The Build & Test Section of Atlas Mobile Launch as a task table: 14 Tasks, 3 of them Done. Each row shows its Assignee, Priority, Status such as Waiting, Blocked, In Progress or Done, Due Date with Overdue ones in red, and Dependency count; one Task is expanded to show its Subtask.",
   },
 ] as const;
 
