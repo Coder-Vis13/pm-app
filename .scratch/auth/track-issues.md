@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**03: [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md)** (04 and 05 are also unblocked; 05 is an owner ticket).
+**03: [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md)**: built, reviewed and merged into `feature/auth`; waiting on its manual browser checks. 04 and 05 are also unblocked (05 is an owner ticket).
 
 ## Sequence
 
@@ -38,3 +38,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 02 code and review fixes merged into `feature/auth`; still In Progress until the manual browser checks pass.
 - 2026-12-08: Ticket 02 done; owner confirmed all manual checks. Ticket 03 not started, at the owner's request.
 - 2026-12-08: Ticket 03 In Progress on `feature/auth`.
+- 2026-12-08: Ticket 03 code and review cleanups merged into `feature/auth`; still In Progress until the manual browser checks pass.
