@@ -44,3 +44,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 04 code and review fixes merged into `feature/auth`; still In Progress until the manual browser checks pass.
 - 2026-12-08: Ticket 04 done; owner confirmed all manual checks.
 - 2026-12-08: Ticket 05 In Progress on `feature/auth`.
+- 2026-12-08: Ticket 05 wizard written (`scripts/auth-production-email-wizard.sh`); still In Progress until the owner runs it and the production checks pass.
