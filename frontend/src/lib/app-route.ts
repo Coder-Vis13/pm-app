@@ -7,7 +7,7 @@ export const APP_PATH = "/app";
 /** Public sign-up page. */
 export const SIGN_UP_PATH = "/signup";
 
-/** Public sign-in page (auth ticket 02). */
+/** Public sign-in page. */
 export const SIGN_IN_PATH = "/login";
 
 /** Router state accepted when navigating to `APP_PATH`. */
