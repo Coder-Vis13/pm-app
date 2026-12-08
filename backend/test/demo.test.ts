@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { createDemoData } from "../src/demo/demoData";
 import { resetDemoWorkspace, seedDemoWorkspace, seedSteps } from "../src/services/demoSeedService";
 import { AppError } from "../src/lib/errors";
-import type { Task } from "../src/types/database";
+import {
+  IQR_THRESHOLD,
+  ISOLATION_FOREST_MIN_SAMPLES,
+  ISOLATION_FOREST_THRESHOLD,
+  type AnomalyType,
+} from "../src/services/anomalyDetectionService";
+import type { ProjectInsight, Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
 import { JORDAN, LINA, MATEO, NOAH, PRIYA, setUpDemo, type DemoSetup } from "./support/demo";
@@ -302,40 +308,44 @@ test("setup stores no Insights; the first read computes them from the seeded his
   assert.ifError(error);
   assert.equal(count, 0);
 
-  const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
+  const insights = await readInsights(api, demoVisitor, projectId!);
   assert.ok(insights.length > 0);
 });
 
-interface SeededInsight {
-  insight_type: "waiting" | "handoff" | "focus";
-  entity_id: string;
-  metrics: { threshold: number };
+/** The Project's Insights, as `GET /api/insights/projects/:id` returns them. */
+async function readInsights(api: TestApi, user: TestUser, projectId: string): Promise<ProjectInsight[]> {
+  return json(await api.requestAs(user, `/api/insights/projects/${projectId}`), 200);
+}
+
+/** Sets up the demo for a new Demo Visitor and reads Atlas's Insights. */
+async function setUpDemoAndReadInsights(api: TestApi) {
+  const demoVisitor = await createAnonymousUser();
+  const { projectId } = await setUpDemo(api, demoVisitor);
+  const insights = await readInsights(api, demoVisitor, projectId!);
+  return { demoVisitor, projectId: projectId!, insights };
 }
 
 // Isolation Forest is random, so these assert a margin, never an exact list (IC-2).
 test("the seeded Project shows 8–12 Insights of every kind, always including the curated ones", async (t) => {
   const api = await startApi();
   t.after(api.close);
-  const demoVisitor = await createAnonymousUser();
 
-  const { projectId } = await setUpDemo(api, demoVisitor);
+  const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
 
-  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const tasks = await listTasks(api, demoVisitor, projectId);
   const taskId = (title: string) => tasks.find((task) => task.title === title)!.id;
-  const insights: SeededInsight[] = await json(
-    await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`),
-    200
-  );
 
   assert.ok(insights.length >= 8 && insights.length <= 12, `${insights.length} Insights`);
-  for (const kind of ["waiting", "handoff", "focus"] as const) {
+  const kinds: AnomalyType[] = ["waiting", "handoff", "focus"];
+  for (const kind of kinds) {
     const count = insights.filter((insight) => insight.insight_type === kind).length;
     assert.ok(count >= 2, `${count} ${kind} Insights`);
   }
 
   const keys = new Set(insights.map((insight) => `${insight.insight_type}:${insight.entity_id}`));
-  // The story: payments work is stuck and holds up the API contract and QA; it and
-  // the onboarding and analytics work sat unowned; the visitor and Lina are spread thin.
+  // The story: the payments work, the API contract and the regression suite have long or
+  // repeated Idle Time; the payments and onboarding work had long Unassigned Gaps and
+  // release analytics had several Handoffs; the Demo Visitor and Lina are spread thin.
   for (const expected of [
     `waiting:${taskId("Resolve payment-service integration")}`,
     `waiting:${taskId("Finalize API contract")}`,
@@ -351,12 +361,12 @@ test("the seeded Project shows 8–12 Insights of every kind, always including t
   }
 
   const flaggedTaskIds = new Set(
-    insights.filter((insight) => insight.insight_type !== "focus").map((insight) => insight.entity_id)
+    insights.filter((insight) => insight.insight_type !== "focus").map((insight) => insight.entity_id!)
   );
   assert.ok(flaggedTaskIds.size >= 6, `${flaggedTaskIds.size} distinct Tasks`);
 
   const members = new Set(
-    insights.filter((insight) => insight.insight_type === "focus").map((insight) => insight.entity_id)
+    insights.filter((insight) => insight.insight_type === "focus").map((insight) => insight.entity_id!)
   );
   for (const id of flaggedTaskIds) {
     const assignees = await json(await api.requestAs(demoVisitor, `/api/tasks/${id}/assignees`), 200);
@@ -368,11 +378,10 @@ test("the seeded Project shows 8–12 Insights of every kind, always including t
 test("enough seeded Tasks have Idle Time that Waiting Insights come from Isolation Forest", async (t) => {
   const api = await startApi();
   t.after(api.close);
-  const demoVisitor = await createAnonymousUser();
 
-  const { projectId } = await setUpDemo(api, demoVisitor);
+  const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
 
-  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const tasks = await listTasks(api, demoVisitor, projectId);
   let idleTaskCount = 0;
   for (const task of tasks) {
     const segments = await json(await api.requestAs(demoVisitor, `/api/history/tasks/${task.id}/segments`), 200);
@@ -380,17 +389,40 @@ test("enough seeded Tasks have Idle Time that Waiting Insights come from Isolati
       idleTaskCount++;
     }
   }
-  // Detection switches from the IQR rule to Isolation Forest at 15 Tasks with Idle evidence.
-  assert.ok(idleTaskCount >= 15, `only ${idleTaskCount} Tasks have Idle Time`);
+  assert.ok(idleTaskCount >= ISOLATION_FOREST_MIN_SAMPLES, `only ${idleTaskCount} Tasks have Idle Time`);
 
-  const insights: SeededInsight[] = await json(
-    await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`),
-    200
-  );
   const waiting = insights.filter((insight) => insight.insight_type === "waiting");
   assert.ok(waiting.length > 0);
-  // The IQR rule flags above 0.5; Isolation Forest above its 0.65 cutoff.
-  assert.ok(waiting.every((insight) => insight.metrics.threshold === 0.65), JSON.stringify(waiting));
+  // An Insight records only its cutoff, not the method or sample count, so the cutoff
+  // tells the two apart: IQR flags above IQR_THRESHOLD, Isolation Forest at its own.
+  assert.notEqual(ISOLATION_FOREST_THRESHOLD, IQR_THRESHOLD);
+  assert.ok(
+    waiting.every((insight) => insight.metrics?.threshold === ISOLATION_FOREST_THRESHOLD),
+    JSON.stringify(waiting)
+  );
+});
+
+// Ticket 24 must leave Atlas's Health no worse than before it (90edafd): Healthy, score 81,
+// 40% Progress, 12 Attention Items (4 Idle, 5 Overdue, 3 with an Open Dependency). The
+// Overdue count changes over the seed week, but 5 is the most it reaches.
+test("the seeded Project's Health is no worse than before ticket 24", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const { health } = await json(
+    await api.requestAs(demoVisitor, `/api/metrics/projects/${projectId}/overview`),
+    200
+  );
+  assert.equal(health.status, "healthy", health.summary);
+  assert.ok(health.score >= 81, `score ${health.score}`);
+  assert.ok(health.supportingMetrics.completionRate >= 0.4, `completion ${health.supportingMetrics.completionRate}`);
+  const { stalledCount, overdueCount, dependencyBlockedCount } = health.supportingMetrics;
+  assert.ok(stalledCount <= 4, `${stalledCount} Idle`);
+  assert.ok(overdueCount <= 5, `${overdueCount} Overdue`);
+  assert.ok(dependencyBlockedCount <= 3, `${dependencyBlockedCount} with an Open Dependency`);
 });
 
 test("the five Personas are Workspace Members; the fifth can be added to Atlas and removed", async (t) => {

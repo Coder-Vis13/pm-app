@@ -71,9 +71,16 @@ interface ResolvedConfig {
   isolationForestTrees: number;
 }
 
+/** Samples (rows with evidence) at which detection switches from IQR to Isolation Forest. */
+export const ISOLATION_FOREST_MIN_SAMPLES = 15;
+/** Default Isolation Forest score cutoff: a row scoring at or above it is flagged. */
+export const ISOLATION_FOREST_THRESHOLD = 0.65;
+/** IQR score cutoff: above it, a value is past its upper fence. */
+export const IQR_THRESHOLD = 0.5;
+
 const DEFAULT_CONFIG: ResolvedConfig = {
-  iqrSampleLimit: 15,
-  isolationForestThreshold: 0.65,
+  iqrSampleLimit: ISOLATION_FOREST_MIN_SAMPLES,
+  isolationForestThreshold: ISOLATION_FOREST_THRESHOLD,
   isolationForestTrees: 100,
 };
 
@@ -349,8 +356,8 @@ function detectWithIqr<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>
       anomalyType,
       score,
       // score > 0.5 is equivalent to value > upper fence because score = (value / fence) / (1 + value / fence)
-      isAnomaly: score > 0.5,
-      threshold: 0.5,
+      isAnomaly: score > IQR_THRESHOLD,
+      threshold: IQR_THRESHOLD,
       metrics: row.metrics,
       dominantFeature,
     });
