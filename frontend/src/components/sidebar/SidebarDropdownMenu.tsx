@@ -7,6 +7,8 @@ interface SidebarDropdownMenuProps {
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "end";
+  /** Which side of the trigger the menu opens on. */
+  side?: "top" | "bottom";
 }
 
 export function SidebarDropdownMenu({
@@ -15,6 +17,7 @@ export function SidebarDropdownMenu({
   trigger,
   children,
   align = "end",
+  side = "bottom",
 }: SidebarDropdownMenuProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -51,7 +54,8 @@ export function SidebarDropdownMenu({
         <div
           role="menu"
           className={cn(
-            "absolute top-full z-50 mt-1 min-w-[168px] rounded-md border border-neutral-200 bg-white py-1 shadow-lg",
+            "absolute z-50 min-w-[168px] rounded-md border border-neutral-200 bg-white py-1 shadow-lg",
+            side === "top" ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0"
           )}
         >

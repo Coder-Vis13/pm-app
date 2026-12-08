@@ -1,6 +1,7 @@
 import { Home, ListTodo } from "lucide-react";
 import type { SidebarState } from "./useSidebarState";
 import type { ProjectWithSections } from "./types";
+import { AccountMenu } from "./AccountMenu";
 import { SidebarHeader } from "./SidebarChrome";
 import { SidebarNavItem } from "./SidebarNavItem";
 import { ProjectsSectionHeader } from "./ProjectsSectionHeader";
@@ -190,6 +191,10 @@ export function Sidebar({
             )}
           </nav>
 
+          {/* Inert while collapsed, so Sign out can't be reached unseen by keyboard. */}
+          <div inert={!isOpen} className="shrink-0">
+            <AccountMenu />
+          </div>
         </div>
       </aside>
     </>
