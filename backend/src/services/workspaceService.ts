@@ -106,17 +106,31 @@ export async function getWorkspaceById(workspaceId: string, userId: string) {
   return data;
 }
 
-/** The Workspace's Members with their Workspace Roles; any Member may read them. */
+/**
+ * The Workspace's Members with their Workspace Roles; any Member may read them.
+ * `is_owner` marks the Workspace Owner, whose `role` is always Admin.
+ */
 export async function listWorkspaceMembers(workspaceId: string, userId: string) {
   await requireWorkspaceAccess(userId, workspaceId);
 
-  const { data, error } = await supabase
-    .from("workspace_members")
-    .select("id, workspace_id, user_id, role, app_user(id, name, email, job_role_id)")
-    .eq("workspace_id", workspaceId);
+  const [members, workspace] = await Promise.all([
+    supabase
+      .from("workspace_members")
+      .select("id, workspace_id, user_id, role, app_user(id, name, email, job_role_id)")
+      .eq("workspace_id", workspaceId),
+    supabase.from("workspace").select("owner_user_id").eq("id", workspaceId).maybeSingle(),
+  ]);
 
-  if (error) throw new AppError(error.message, 500);
-  return data ?? [];
+  if (members.error) throw new AppError(members.error.message, 500);
+  if (workspace.error) throw new AppError(workspace.error.message, 500);
+  const ownerUserId = assertFound(workspace.data, "Workspace").owner_user_id;
+
+  return (members.data ?? []).map((member) => ({
+    ...member,
+    // Non-null: every row is a Workspace Member with a Role.
+    role: effectiveWorkspaceRole(member.user_id, ownerUserId, member.role as RoleType)!,
+    is_owner: member.user_id === ownerUserId,
+  }));
 }
 
 export async function createWorkspace(userId: string, name: string) {
