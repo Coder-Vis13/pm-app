@@ -311,6 +311,10 @@ test("a Task Insight says how many unfinished Tasks its Task holds up, directly 
   const stored = await readInsights(api, owner, projectId);
   assert.equal(waitingInsightFor(stored, idleTask.id).tasks_held_up, 0);
 
+  // A Blocking Task of its own doesn't make the Task hold anything up.
+  await addDependency(api, owner, await createTaskIn(api, owner, project, "Upstream"), idleTask);
+  assert.equal(waitingInsightFor(await readInsights(api, owner, projectId), idleTask.id).tasks_held_up, 0);
+
   const direct = await createTaskIn(api, owner, project, "Direct");
   const indirect = await createTaskIn(api, owner, project, "Indirect");
   const finished = await setStatuses(api, owner, await createTaskIn(api, owner, project, "Finished"), ["done"]);
@@ -320,6 +324,31 @@ test("a Task Insight says how many unfinished Tasks its Task holds up, directly 
 
   const insights = await readInsights(api, owner, projectId);
   assert.equal(waitingInsightFor(insights, idleTask.id).tasks_held_up, 2);
+});
+
+// IC-6: the count follows every chain, including past a Done Task.
+test("a Task reachable through two chains is counted once, and still counts when the Tasks between are Done", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProjectWithIdleTask(api, owner);
+  const { projectId, idleTask } = project;
+  const heldUp = async () =>
+    waitingInsightFor(await readInsights(api, owner, projectId), idleTask.id).tasks_held_up;
+
+  const left = await createTaskIn(api, owner, project, "Left");
+  const right = await createTaskIn(api, owner, project, "Right");
+  const join = await createTaskIn(api, owner, project, "Join");
+  for (const between of [left, right]) {
+    await addDependency(api, owner, idleTask, between);
+    await addDependency(api, owner, between, join);
+  }
+  assert.equal(await heldUp(), 3);
+
+  await setStatuses(api, owner, left, ["done"]);
+  await setStatuses(api, owner, right, ["done"]);
+
+  assert.equal(await heldUp(), 1);
 });
 
 /**

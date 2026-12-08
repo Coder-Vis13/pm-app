@@ -34,15 +34,19 @@ export function getTransitiveDependents(
 
 /**
  * How many Tasks `taskId` holds up (IC-6): its Dependent Tasks, direct or
- * indirect, that aren't Done, each counted once. A Done Task partway down a
- * chain isn't counted, but the Tasks beyond it still are. `tasks` is the
- * Project's Tasks.
+ * indirect, that aren't Done, each counted once. A Done Task holds up none. A
+ * Done Task partway down a chain isn't counted, but the Tasks beyond it still
+ * are. Callers pass only the Project's non-deleted Tasks, and the Dependencies
+ * between them.
  */
 export function countTasksHeldUp(
   taskId: string,
   deps: TaskDep[],
   tasks: Pick<Task, "id" | "status">[]
 ): number {
+  if (tasks.some((task) => task.id === taskId && task.status === "done")) {
+    return 0;
+  }
   const unfinished = new Set(
     tasks.filter((task) => task.status !== "done").map((task) => task.id)
   );

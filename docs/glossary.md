@@ -115,6 +115,10 @@ _Avoid_: Blocked task, successor, child
 A **Dependency** whose **Blocking Task** is not yet **Done**.
 _Avoid_: Incomplete dependency, active dependency, blocked by dependency
 
+**Tasks Held Up**:
+The number of **Dependent Tasks**, direct or indirect, of a **Task** that are not **Done**, each counted once; a Done Task holds up none. An **Insight** shows it as "Holds up N Tasks". It follows the whole chain, unlike an **Open Dependency**, which looks only at one **Blocking Task**: if B depends on A, C depends on B and B is Done, C's Dependency on B is not open, yet A still holds up C.
+_Avoid_: Blocked tasks, blocking count, impact
+
 **Date Conflict**:
 An **Open Dependency** where the **Dependent Task**'s **Start Date** or **Due Date** falls before the **Blocking Task**'s Due Date.
 _Avoid_: Scheduling conflict, violated dependency
@@ -227,7 +231,7 @@ _Avoid_: Fake user, teammate, demo user, bot
 
 These are the places where terms look alike or were previously used interchangeably. Resolved as follows:
 
-- **Blocked vs Dependent Task vs Open Dependency.** "Blocked" is only ever a **Status** someone sets. A Task held up by another Task is a **Dependent Task** with an **Open Dependency**, whatever its Status. A Task can be Blocked with no Dependencies, or have an Open Dependency while In Progress. Never say "blocked task" or "blocked by dependencies"; it is unclear which one is meant.
+- **Blocked vs Dependent Task vs Open Dependency.** "Blocked" is only ever a **Status** someone sets. A Task held up by another Task is a **Dependent Task** with an **Open Dependency**, whatever its Status (the **Tasks Held Up** count also reaches further down a chain). A Task can be Blocked with no Dependencies, or have an Open Dependency while In Progress. Never say "blocked task" or "blocked by dependencies"; it is unclear which one is meant.
 - **Waiting vs Blocked.** Waiting means paused until an outside response arrives, so work resumes once it does. Blocked means an impediment has to be removed first. The two are treated the same when measuring **Idle Time**; the distinction is for the people reading the Task.
 - **Idle vs inactive/stale.** **Idle** is decided by Status (Waiting or Blocked), never by how recently anyone touched the Task. A Task In Progress that nobody has touched for weeks is not Idle.
 - **Waiting (Status) vs Waiting Insight.** The **Waiting** Status is one of the two Statuses that make a Task **Idle**. A **Waiting Insight** is about a Task's **Idle Time**, so it covers time spent **Blocked** as well as Waiting.
