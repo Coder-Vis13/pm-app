@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import {
   ArrowRight,
   HeartPulse,
   History,
-  Layers,
   Loader2,
   Mail,
   Radar,
@@ -14,6 +13,7 @@ import {
 
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
+import { LogoLink } from "@/components/brand/LogoLink";
 import { HeroExplainer } from "@/components/landing/HeroExplainer";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { SectionIntro } from "@/components/landing/SectionIntro";
@@ -88,18 +88,7 @@ export function LandingPage() {
       <header
         className={cn(CONTAINER, "absolute inset-x-0 top-0 z-10 flex items-center justify-between py-5 text-white")}
       >
-        <Link
-          to="/"
-          className={cn(
-            "flex items-center gap-2.5 rounded-md text-[16px] font-semibold tracking-tight",
-            FOCUS_RING_ON_DARK,
-          )}
-        >
-          <span className="grid size-7 place-items-center rounded-lg bg-white text-brand-700 shadow-sm">
-            <Layers className="size-4" strokeWidth={2} aria-hidden />
-          </span>
-          Flowsight
-        </Link>
+        <LogoLink tone="onDark" className={FOCUS_RING_ON_DARK} />
         <a
           href={SOURCE_REPO_URL}
           target="_blank"

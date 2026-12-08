@@ -1,14 +1,14 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Layers, Loader2, MailCheck } from "lucide-react";
+import { Loader2, MailCheck } from "lucide-react";
 
+import { LogoLink } from "@/components/brand/LogoLink";
+import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { APP_PATH, LANDING_PATH, SIGN_IN_PATH } from "@/lib/app-route";
+import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
 import { signUpInputError, signUpOutcome, type SignUpOutcome } from "@/lib/sign-up";
 import { supabase } from "@/lib/supabase";
-
-const LINK_CLASS = "font-medium text-brand-700 underline-offset-4 hover:underline";
 
 /** Public sign-up page at `/signup` (auth ticket 01). */
 export function SignUpPage() {
@@ -54,15 +54,7 @@ export function SignUpPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-neutral-50 px-5 py-10 text-neutral-950">
-      <Link
-        to={LANDING_PATH}
-        className="flex items-center gap-2.5 rounded-md text-[16px] font-semibold tracking-tight"
-      >
-        <span className="grid size-7 place-items-center rounded-lg bg-brand-700 text-white shadow-sm">
-          <Layers className="size-4" strokeWidth={2} aria-hidden />
-        </span>
-        Flowsight
-      </Link>
+      <LogoLink tone="onLight" />
 
       <main className="mt-12 w-full max-w-sm rounded-3xl border border-neutral-200/80 bg-white p-7 shadow-sm">
         {outcome?.kind === "checkEmail" ? (
@@ -110,7 +102,7 @@ export function SignUpPage() {
               {outcome?.kind === "alreadyRegistered" && (
                 <p role="alert" className="text-sm text-destructive">
                   An account with this email already exists.{" "}
-                  <Link to={SIGN_IN_PATH} className={LINK_CLASS}>
+                  <Link to={SIGN_IN_PATH} className={INLINE_LINK_CLASS}>
                     Sign in instead
                   </Link>
                   .
@@ -133,7 +125,7 @@ export function SignUpPage() {
 
       <p className="mt-6 text-sm text-neutral-700">
         Already have an account?{" "}
-        <Link to={SIGN_IN_PATH} className={LINK_CLASS}>
+        <Link to={SIGN_IN_PATH} className={INLINE_LINK_CLASS}>
           Sign in
         </Link>
       </p>

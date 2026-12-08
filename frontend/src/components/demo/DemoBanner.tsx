@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { resetDemoWorkspace } from "@/api/demo";
 import { useSession } from "@/auth/useSession";
+import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
 import { getErrorMessage } from "@/components/sidebar/sidebar-errors";
 
@@ -54,7 +55,7 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+          className={INLINE_LINK_CLASS}
         >
           Reset demo
         </button>
