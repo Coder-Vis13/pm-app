@@ -48,15 +48,31 @@ test("a positive value over a Baseline of 0 counts as furthest above", () => {
   assert.equal(line, "Currently Idle 4 h · typical here: 0 h");
 });
 
-test("hours are rounded to whole hours, and a value that rounds to 0 is not shown", () => {
+test("hours are rounded to whole hours", () => {
   const line = formatBaselineComparison("waiting", {
     idleHours: 45.6,
     idleSegmentCount: 1,
-    currentIdleHours: 0.2,
+    currentIdleHours: 0,
     baselines: { idleHours: 5.5, idleSegmentCount: 1, currentIdleHours: 0 },
   });
 
   assert.equal(line, "Idle 46 h · typical here: 6 h");
+});
+
+test("a positive value that rounds to 0 h is still compared, and reads under 1 h", () => {
+  const overZero = formatBaselineComparison("waiting", {
+    idleHours: 45.6,
+    currentIdleHours: 0.2,
+    baselines: { idleHours: 5.5, currentIdleHours: 0 },
+  });
+  const onlySlivers = formatBaselineComparison("handoff", {
+    handoffCount: 0,
+    statusTransitionDelayHours: 0.3,
+    baselines: { handoffCount: 0, statusTransitionDelayHours: 0.1 },
+  });
+
+  assert.equal(overZero, "Currently Idle under 1 h · typical here: 0 h");
+  assert.equal(onlySlivers, "Average Status Interval under 1 h · typical here: under 1 h");
 });
 
 // Each measure on its own: every other value is 0, so it can't be chosen.

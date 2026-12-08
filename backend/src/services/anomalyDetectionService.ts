@@ -69,7 +69,10 @@ interface IndexedMetric<T> {
   metrics: T;
 }
 
-/** A method's verdict on one row, before the method and sample size are added. */
+/**
+ * One row's score and flag. The method and sample size are the same for every row
+ * compared together, so they are added once, when the results are assembled.
+ */
 type Verdict = Omit<AnomalyDetectionResult, "method" | "sampleSize">;
 
 interface ResolvedConfig {
@@ -328,11 +331,12 @@ function scoreAgainstUpperFences(
 //   return rawScores.map((score) => (score - min) / (max - min));
 // }
 
-function buildRes<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>(
+/** The verdict on a row that was not compared: never flagged. */
+function notCompared<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>(
   entityId: string,
   anomalyType: AnomalyType,
   metrics: T
-): AnomalyDetectionResult {
+): Verdict {
   return {
     entityId,
     anomalyType,
@@ -341,8 +345,6 @@ function buildRes<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>(
     threshold: 0,
     metrics,
     dominantFeature: null,
-    method: null,
-    sampleSize: 0,
   };
 }
 
@@ -462,10 +464,6 @@ function detectGroupAnomalies<
 ): AnomalyDetectionResult[] {
   if (items.length === 0) return [];
 
-  const output: AnomalyDetectionResult[] = items.map((item) =>
-    buildRes(getEntityId(item), anomalyType, item)
-  );
-
   const validRows: IndexedMetric<T>[] = [];
 
   for (let index = 0; index < items.length; index++) {
@@ -487,10 +485,6 @@ if (!hasAnomalyEvidence(anomalyType, item)) continue;
   }
 
   const sampleSize = validRows.length;
-  for (const result of output) result.sampleSize = sampleSize;
-
-  if (sampleSize === 0) return output;
-
   // IQR is used for small samples where a tree-based model has limited
   // observations; Isolation Forest is used once enough observations exist for multivariate isolation to provide a more useful signal.
   const method: DetectionMethod =
@@ -500,11 +494,16 @@ if (!hasAnomalyEvidence(anomalyType, item)) continue;
       ? detectWithIqr(validRows, anomalyType)
       : detectWithIsolationForest(validRows, anomalyType, config);
 
-  for (const [index, verdict] of detected) {
-    output[index] = { ...verdict, method, sampleSize };
-  }
-
-  return output;
+  return items.map((item, index) => {
+    const verdict = detected.get(index);
+    return verdict
+      ? { ...verdict, method, sampleSize }
+      : {
+          ...notCompared(getEntityId(item), anomalyType, item),
+          method: null,
+          sampleSize,
+        };
+  });
 }
 
 /** Detect waiting-time bottlenecks from idle-status feature vectors. */

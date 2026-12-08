@@ -3,9 +3,7 @@
  * people read "18d 8h" or "12 days", not "440.0h".
  */
 
-function plural(n: number, unit: string): string {
-  return `${n} ${unit}${n === 1 ? "" : "s"}`;
-}
+import { plural } from "./plural.ts";
 
 /** A compact figure: "18d 8h", "2d", "5h", "30m", "<1m". */
 export function formatDuration(hours: number): string {

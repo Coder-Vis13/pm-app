@@ -1,24 +1,31 @@
 import type { InsightType } from "@/data/project-overview/formatters";
+import { plural } from "./plural.ts";
 
 interface Measure {
   /** The field's name in the Insight's `metrics`. */
   key: string;
-  /** Working Hours, shown rounded to whole hours; otherwise a count. */
-  isHours: boolean;
   /** The measure with its value, in words. */
   describe: (value: number) => string;
+  /** The Baseline on its own, as it follows "typical". */
+  formatBaseline: (baseline: number) => string;
+}
+
+/** Working Hours, to the whole hour; a sliver reads "under 1 h", never "0 h". */
+function formatHours(hours: number): string {
+  const rounded = Math.round(hours);
+  return hours > 0 && rounded === 0 ? "under 1 h" : `${rounded} h`;
 }
 
 function hours(key: string, label: string): Measure {
-  return { key, isHours: true, describe: (value) => `${label} ${value} h` };
+  return {
+    key,
+    describe: (value) => `${label} ${formatHours(value)}`,
+    formatBaseline: formatHours,
+  };
 }
 
 function count(key: string, describe: (value: number) => string): Measure {
-  return { key, isHours: false, describe };
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
+  return { key, describe, formatBaseline: String };
 }
 
 /** Each type's measures. On a tie, the one listed first is shown. */
@@ -53,22 +60,19 @@ export function formatBaselineComparison(
   const baselines = (metrics.baselines ?? {}) as Record<string, unknown>;
   let furthest: { line: string; ratio: number } | null = null;
 
-  for (const { key, isHours, describe } of MEASURES[type]) {
+  for (const { key, describe, formatBaseline } of MEASURES[type]) {
     const value = metrics[key];
     const baseline = baselines[key];
     if (typeof value !== "number" || typeof baseline !== "number") continue;
-
-    const rounded = (n: number) => (isHours ? Math.round(n) : n);
     // Nothing to point at, even over a Baseline of 0.
-    if (rounded(value) <= 0) continue;
+    if (value <= 0) continue;
 
     const ratio = baseline > 0 ? value / baseline : Infinity;
     if (furthest && ratio <= furthest.ratio) continue;
 
     const typical = type === "focus" ? "typical" : "typical here";
-    const unit = isHours ? " h" : "";
     furthest = {
-      line: `${describe(rounded(value))} · ${typical}: ${rounded(baseline)}${unit}`,
+      line: `${describe(value)} · ${typical}: ${formatBaseline(baseline)}`,
       ratio,
     };
   }

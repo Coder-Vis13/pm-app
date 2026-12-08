@@ -27,10 +27,16 @@ such as `auth.users`, `cron.job` and the purge's `WARNING` messages.
 
 `npm run typecheck` type-checks `src/` and `test/`.
 
-One exception to testing over HTTP: `test/anomalyDetection.test.ts` calls
-`anomalyDetectionService` directly, because the order the model receives its
-rows in, and restoring `Math.random` when the model throws, can't be observed
-through the API. Don't add other tests below the HTTP seam on its precedent.
+Two exceptions to testing over HTTP:
+
+- `test/anomalyDetection.test.ts` calls `anomalyDetectionService` directly,
+  because the order the model receives its rows in, and restoring `Math.random`
+  when the model throws, can't be observed through the API. It also holds the
+  unit tests ticket 26 asks for: both methods report their name and sample size.
+- `test/insights.test.ts` has one unit test of `computeBaselines` (the median
+  Baseline), also asked for by ticket 26.
+
+Don't add other tests below the HTTP seam on their precedent.
 
 Test users get `@test.invalid` emails, so they never collide with the
 personas' `@example.invalid` accounts.
