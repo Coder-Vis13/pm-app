@@ -121,6 +121,27 @@ export async function getWorkspaceRole(
 }
 
 /**
+ * Throws 403 unless the user's Workspace Role is at least `minRole`.
+ * The Workspace Owner always counts as Admin.
+ */
+export async function requireWorkspaceRole(
+  userId: string,
+  workspaceId: string,
+  minRole: RoleType
+) {
+  const role = await getWorkspaceRole(userId, workspaceId);
+  if (!role) {
+    throw new AppError("You do not have access to this workspace", 403);
+  }
+  if (ROLE_RANK[role] < ROLE_RANK[minRole]) {
+    throw new AppError(
+      `This action needs the Workspace ${minRole} role or higher`,
+      403
+    );
+  }
+}
+
+/**
  * Allows managing a project's members and deleting the project.
  * Granted to the project's Admin, or to an Admin (incl. the Owner) of its workspace.
  * This does NOT grant Editor rights over the project's work.

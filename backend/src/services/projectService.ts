@@ -5,6 +5,7 @@ import {
   requireProjectAccess,
   requireProjectManager,
   requireWorkspaceAccess,
+  requireWorkspaceRole,
 } from "./accessService";
 
 interface CreateProjectInput {
@@ -14,11 +15,11 @@ interface CreateProjectInput {
   description?: string;
 }
 
-//Workspace check → insert project and its creator as admin member, in one transaction
+//Workspace Editor check → insert project and its creator as admin member, in one transaction
 export async function createProject(input: CreateProjectInput) {
   const { name, workspaceId, userId, description } = input;
 
-  await requireWorkspaceAccess(userId, workspaceId);
+  await requireWorkspaceRole(userId, workspaceId, "editor");
 
   const { data: project, error } = await supabase
     .rpc("create_project", {

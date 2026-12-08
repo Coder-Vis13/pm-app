@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { requireProjectAccess, validateTaskAccess } from "./accessService";
+import { getProjectRole, requireProjectAccess, validateTaskAccess } from "./accessService";
 
 
 // Fetch assignees for a task (caller must verify access).
@@ -54,6 +54,12 @@ export async function addAssignee(
 ) {
   const task = await validateTaskAccess(userId, taskId);
   await requireProjectAccess(userId, task.project_id!, "editor");
+
+  // The DB trigger check_task_assignee_project also blocks this, but as a 500,
+  // and only after the Task's updated_at has been claimed below.
+  if (!(await getProjectRole(assigneeId, task.project_id!))) {
+    throw new AppError("Only Project Members can be Assignees", 400);
+  }
 
   // Make sure nobody changed the task since the client last read it.
   if (task.updated_at !== expectedUpdatedAt) {
