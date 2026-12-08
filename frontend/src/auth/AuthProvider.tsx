@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/query-client";
+import { isAnonymousSession } from "@/lib/session-kind";
 import { leavesUserBehind } from "@/lib/user-change";
 import { SessionContext, type SessionState } from "./session-context";
 
@@ -30,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SessionState>(
     () => ({
       session,
-      isAnonymous: session?.user.is_anonymous === true,
+      isAnonymous: isAnonymousSession(session),
       isLoading,
     }),
     [session, isLoading]

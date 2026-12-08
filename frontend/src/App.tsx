@@ -31,30 +31,11 @@ function AppShell() {
 function App() {
   return (
     <Routes>
-      <Route
-        path={LANDING_PATH}
-        element={
-          <RedirectIfSignedIn>
-            <LandingPage />
-          </RedirectIfSignedIn>
-        }
-      />
-      <Route
-        path={SIGN_IN_PATH}
-        element={
-          <RedirectIfSignedIn>
-            <SignInPage />
-          </RedirectIfSignedIn>
-        }
-      />
-      <Route
-        path={SIGN_UP_PATH}
-        element={
-          <RedirectIfSignedIn>
-            <SignUpPage />
-          </RedirectIfSignedIn>
-        }
-      />
+      <Route element={<RedirectIfSignedIn />}>
+        <Route path={LANDING_PATH} element={<LandingPage />} />
+        <Route path={SIGN_IN_PATH} element={<SignInPage />} />
+        <Route path={SIGN_UP_PATH} element={<SignUpPage />} />
+      </Route>
       <Route
         path={`${APP_PATH}/*`}
         element={

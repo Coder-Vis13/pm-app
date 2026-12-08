@@ -1,4 +1,5 @@
 import { setUpDemoWorkspace, type DemoWorkspaceSetup } from "@/api/demo";
+import { isAnonymousSession } from "./session-kind";
 import { supabase } from "./supabase";
 
 /**
@@ -8,7 +9,7 @@ import { supabase } from "./supabase";
  */
 export async function startDemo(): Promise<DemoWorkspaceSetup> {
   const { data } = await supabase.auth.getSession();
-  if (!data.session?.user.is_anonymous) {
+  if (!isAnonymousSession(data.session)) {
     const { error } = await supabase.auth.signInAnonymously();
     if (error) throw error;
   }
