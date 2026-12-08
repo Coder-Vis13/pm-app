@@ -8,6 +8,7 @@ import {
 } from "@/lib/insight-comparison";
 import { isAboutDoneTask } from "@/lib/insight-done";
 import { insightEvidence, type InsightEvidence } from "@/lib/insight-evidence";
+import { markIfYou } from "@/lib/insight-title";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
   STATUS_LABELS,
@@ -247,7 +248,8 @@ function formatInsightExplanation(
 }
 
 export function formatInsightCards(
-  raw: ProjectOverviewRawData
+  raw: ProjectOverviewRawData,
+  currentUserId: string | null
 ): InsightCardViewModel[] {
   const { insights, projectMeta } = raw;
 
@@ -266,7 +268,7 @@ export function formatInsightCards(
       id: insight.id,
       type,
       typeLabel: INSIGHT_TYPE_LABELS[type],
-      title,
+      title: markIfYou(title, insight, currentUserId),
       explanation: comparison
         ? formatComparisonContext(type, metrics, comparison)
         : formatInsightExplanation(type, metrics, insight.narrative),
@@ -290,9 +292,10 @@ export function formatWorkflowSignals(
 }
 
 export function buildProjectOverviewViewModel(
-  raw: ProjectOverviewRawData
+  raw: ProjectOverviewRawData,
+  currentUserId: string | null
 ): ProjectOverviewViewModel {
-  const insights = formatInsightCards(raw);
+  const insights = formatInsightCards(raw, currentUserId);
 
   return {
     projectId: raw.overview.projectId,

@@ -14,6 +14,7 @@ import {
 } from "@/data/project-overview/mockData";
 import { getWorkspaces } from "@/api/workspace";
 import { getProjectMembers } from "@/api/user";
+import { useSession } from "@/auth/useSession";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
@@ -80,6 +81,8 @@ export function ProjectOverviewPage({
 }: ProjectOverviewPageProps) {
   const { openTask, dialogKey, dialogProps } = useTaskDetailDialog();
   const [teamDialogOpen, setTeamDialogOpen] = useState(false);
+  const { session } = useSession();
+  const currentUserId = session?.user.id ?? null;
 
   const {
     data: coreData,
@@ -124,8 +127,11 @@ export function ProjectOverviewPage({
     }
 
     const secondary = secondaryData ?? EMPTY_SECONDARY_DATA;
-    return buildProjectOverviewViewModel(buildRawData(coreData, secondary));
-  }, [coreData, secondaryData]);
+    return buildProjectOverviewViewModel(
+      buildRawData(coreData, secondary),
+      currentUserId
+    );
+  }, [coreData, secondaryData, currentUserId]);
 
   if (loading) {
     return (
