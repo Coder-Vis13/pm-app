@@ -1,11 +1,13 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { Loader2, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 
-import { AuthField } from "@/components/auth/AuthField";
+import { AuthError } from "@/components/auth/AuthError";
+import { AuthField, EmailField, PasswordField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
+import { useSubmitGuard } from "@/components/auth/useSubmitGuard";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
 import { confirmationLinkError } from "@/lib/confirmation-link";
@@ -21,15 +23,13 @@ export function SignUpPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<SignUpOutcome | null>(null);
-  // State updates are async, so a ref guards against a double submit.
-  const inFlight = useRef(false);
+  const { isSubmitting, isInFlight, start, finish } = useSubmitGuard();
   const linkError = confirmationLinkError(useLocation().hash);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (inFlight.current) return;
+    if (isInFlight()) return;
 
     const inputError = signUpInputError({ name, email, password });
     if (inputError) {
@@ -37,8 +37,7 @@ export function SignUpPage() {
       return;
     }
 
-    inFlight.current = true;
-    setIsSubmitting(true);
+    start();
     setOutcome(null);
     try {
       const reply = await supabase.auth.signUp({
@@ -54,8 +53,7 @@ export function SignUpPage() {
     } catch {
       setOutcome({ kind: "error", message: "Couldn't reach the server. Please try again." });
     } finally {
-      inFlight.current = false;
-      setIsSubmitting(false);
+      finish();
     }
   };
 
@@ -85,9 +83,7 @@ export function SignUpPage() {
         <>
           <h1 className="text-xl font-semibold tracking-tight">Create your account</h1>
           {outcome === null && linkError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {linkError}
-            </p>
+            <AuthError className="mt-3">{linkError}</AuthError>
           )}
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
             <AuthField label="Name" htmlFor="signup-name">
@@ -98,44 +94,30 @@ export function SignUpPage() {
                 onChange={(event) => setName(event.target.value)}
               />
             </AuthField>
-            <AuthField label="Email" htmlFor="signup-email">
-              <Input
-                id="signup-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </AuthField>
-            <AuthField label="Password" htmlFor="signup-password">
-              <Input
-                id="signup-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </AuthField>
+            <EmailField id="signup-email" value={email} onChange={setEmail} />
+            <PasswordField
+              id="signup-password"
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+            />
 
             {outcome?.kind === "alreadyRegistered" && (
-              <p role="alert" className="text-sm text-destructive">
+              <AuthError>
                 An account with this email already exists.{" "}
                 <Link to={SIGN_IN_PATH} className={INLINE_LINK_CLASS}>
                   Sign in instead
                 </Link>
                 .
-              </p>
+              </AuthError>
             )}
-            {outcome?.kind === "error" && (
-              <p role="alert" className="text-sm text-destructive">
-                {outcome.message}
-              </p>
-            )}
+            {outcome?.kind === "error" && <AuthError>{outcome.message}</AuthError>}
 
-            <Button type="submit" size="lg" className="mt-1 h-10" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
-              {isSubmitting ? "Creating account…" : "Create account"}
-            </Button>
+            <AuthSubmitButton
+              isSubmitting={isSubmitting}
+              label="Create account"
+              busyLabel="Creating account…"
+            />
           </form>
         </>
       )}

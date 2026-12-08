@@ -1,3 +1,5 @@
+import { MISSING_EMAIL_MESSAGE } from "./auth-messages.ts";
+
 /** What the sign-up page shows once Supabase has answered (auth ticket 01). */
 export type SignUpOutcome =
   | { kind: "checkEmail" }
@@ -36,7 +38,7 @@ export interface SignUpInput {
  */
 export function signUpInputError({ name, email, password }: SignUpInput): string | null {
   if (!name.trim()) return "Enter your name.";
-  if (!email.trim()) return "Enter your email address.";
+  if (!email.trim()) return MISSING_EMAIL_MESSAGE;
   if (!password) return "Choose a password.";
   return null;
 }

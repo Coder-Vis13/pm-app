@@ -1,3 +1,5 @@
+import { MISSING_EMAIL_MESSAGE } from "./auth-messages.ts";
+
 /** The part of Supabase's `signInWithPassword` error the message depends on. */
 export interface SignInError {
   code?: string;
@@ -18,7 +20,7 @@ export interface SignInInput {
 
 /** The first empty field's message, or `null`; the rest is Supabase's to judge. */
 export function signInInputError({ email, password }: SignInInput): string | null {
-  if (!email.trim()) return "Enter your email address.";
+  if (!email.trim()) return MISSING_EMAIL_MESSAGE;
   if (!password) return "Enter your password.";
   return null;
 }
