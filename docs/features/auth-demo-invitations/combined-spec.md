@@ -5,7 +5,7 @@ Labels: ready-for-agent
 Source: `docs/features/auth-demo-invitations/design.md` (design doc)
 Related: `docs/features/demo-mode/spec.md` specifies Demo Workspaces in implementation detail and records later owner decisions for that feature (Demo Mode ships first; Atlas-only seeding; a fifth persona).
 
-> **Phases are provisional.** Problem, Solution, User Stories and Implementation Decisions follow the design doc's settled design (§1–§7). The phases follow its §8, which is pending owner revision; update them when it lands.
+> **Phases revised 2026-12-08 (owner decisions).** Problem, Solution, User Stories and Implementation Decisions follow the design doc's settled design (§1–§7), except email delivery: there is no sending domain, so Brevo's free plan replaces Resend (see Invitations → Email delivery). Demo Mode has shipped and delivered the Identity Foundation; the remaining work is Authentication → Membership & Roles → Invitations (see Implementation Phases). Design doc §8 and §11.3/§11.10 are superseded where they differ.
 
 ## Problem Statement
 
@@ -146,7 +146,7 @@ Outside the demo:
 
 ### Authentication
 - **Supabase Auth, email + password**, is the only sign-in method for the MVP (plus anonymous sign-in for the demo).
-- **Email confirmation on.** Email-bound Invitations need proven emails; with confirmation off, Supabase lets anyone sign up with an address they don't own. Anonymous sign-in sends no email, so the demo is unaffected.
+- **Email confirmation on.** Email-bound Invitations need proven emails; with confirmation off, Supabase lets anyone sign up with an address they don't own. Anonymous sign-in sends no email, so the demo is unaffected. Confirmation emails go out through Brevo, set as Supabase Auth's custom SMTP (see Invitations → Email delivery); Supabase's built-in sender only reaches the project's team addresses.
 - **Session:** the frontend owns it via the Supabase client (publishable/anon key); the API client sends the access token as `Authorization: Bearer`.
 - **Verification:** backend middleware verifies the JWT locally with Supabase claims verification and asymmetric signing keys, setting the request's user ID (`sub`) and `isAnonymous` (`is_anonymous`). Missing/invalid token → 401. The `X-User-Id` path is removed entirely.
 - The user-ID accessor keeps its interface (no service signature changes); a sibling accessor exposes `isAnonymous`.
@@ -245,7 +245,7 @@ Outside the demo:
 
   The two no-auth endpoints are mounted before the global auth middleware.
   Errors: 404 unknown token · 410 expired / cancelled / used · 403 wrong account / anonymous / non-Admin · 409 already a Member or account exists · 429 send limits.
-- **Limits and hygiene:** ≤ 20 emails per request; ≤ 50 sends per Workspace per day; Resend ≤ 1/min per Invitation; tokens never logged; the invite page sends `Referrer-Policy: no-referrer`.
+- **Limits and hygiene:** ≤ 20 emails per request; ≤ 50 sends per Workspace per day; Resend ≤ 1/min per Invitation; tokens never logged; the invite page sends `Referrer-Policy: no-referrer`. Brevo's free plan caps the whole app at 300 emails per day (confirmations and Invitations together); a send refused by Brevo is treated as `not_delivered`.
 - **Technology choices** (design doc §11.10):
 
   | Need | Choice | Not chosen, and why |
@@ -253,12 +253,15 @@ Outside the demo:
   | Authentication | Supabase Auth (email + password, confirmation on, anonymous for demo) | Own auth / Auth0 / Clerk: more code and another vendor; Supabase is already wired into the DB. |
   | Invitation management | Express backend + `workspace_invitation` table | Supabase `inviteUserByEmail`: see above. |
   | Secure tokens | Node `crypto` (32 random bytes, sha256 stored) | Signed JWT links still need a table to cancel/rotate; UUIDs aren't designed to be secrets. |
-  | Email provider | Resend over SMTP on a verified domain, also configured as Supabase Auth's SMTP | Supabase built-in sender: team addresses only. Postmark/SES/SendGrid: more setup, same result. |
-  | Backend email transport | Nodemailer | Resend HTTP SDK can't send to Mailpit (second code path); Supabase Send-Email hook covers only Auth emails. |
+  | Email provider | Brevo free plan (300 emails/day), no domain: a sender address made just for the app is verified with Brevo. Also configured as Supabase Auth's custom SMTP. (Decided 2026-12-08.) | Resend (original choice): sends to other people only from a verified domain, and no domain will be bought. Gmail (SMTP for Supabase + Gmail API for the backend): better inbox placement, but needs a Google Cloud project and an OAuth app published to production, or its refresh token expires after 7 days. Supabase built-in sender: team addresses only. No email at all (Copy link only, confirmation off): loses email-bound security and real Invitations. |
+  | Backend email transport | Brevo's transactional HTTP API in production; SMTP to local Mailpit in development. One small mailer module, adapter chosen by env var. | SMTP from the backend in production: Render's free web services block outbound ports 25, 465 and 587 (since Sept 2025). Supabase Send-Email hook: covers only Auth emails. |
   | Local email testing | Mailpit from the Supabase CLI stack (expose SMTP port 54325) | MailHog/Ethereal: an extra tool; Mailpit already runs and catches Supabase's emails too. |
   | Abuse limits | `express-rate-limit` + per-Workspace daily send cap | CAPTCHA: deferred until abuse appears. |
 
-- **Email delivery:** a small Nodemailer mailer sends Invitation emails over SMTP — Resend in production, Mailpit locally; only env vars differ. Supabase Auth uses the same SMTP (Resend in production, Mailpit locally) for confirmation emails. Send happens after the DB write; on failure the Invitation is kept and marked not delivered.
+- **Email delivery** (revised 2026-12-08: no domain, Brevo instead of Resend):
+  - **Invitation emails:** a small mailer module with one `send` function and two adapters, picked by env var: Brevo's transactional HTTP API in production (the backend runs on Render's free tier, which blocks outbound SMTP ports), SMTP to Mailpit locally. Send happens after the DB write; on failure (including Brevo's daily cap) the Invitation is kept and marked not delivered.
+  - **Confirmation emails:** Supabase Auth uses Brevo's SMTP relay as its custom SMTP in production (Supabase's servers send these, so Render's block doesn't apply), and Mailpit locally.
+  - **Sender:** a new address made just for the app, verified as a Brevo sender; the owner's personal address never appears in email config. Brevo replaces a free-mailbox sender with its own address (like `name@<number>.t-sender-sib.com`); the display name stays "Flowsight". Some emails may land in spam; **Copy link** is the fallback.
 - **Edge cases** (full table in design doc §11.7): existing vs new account · wrong account signed in · anonymous demo session opening a link · invitee already a Member · duplicate or expired open Invitation · mixed-case or duplicate input · expired / cancelled / used links · double-click and concurrent accept · token rotation on resend · delivery failure · inviter removed before accept (Invitation stays valid) · existing but unconfirmed account · new Member with no Project Roles · Workspace deleted · spam · enumeration (only the token holder learns `accountExists`) · the invitee's own "My Workspace" still being created at sign-up.
 - **Frontend:**
   - Invite members dialog: multi-email chips, Role select, per-email results.
@@ -293,21 +296,36 @@ Outside the demo:
 ### Data, migrations and configuration
 - **First**, capture the live schema as a baseline migration; local migrations lag the live DB.
 - **New migrations:** signup-trigger name · policy lockdown · persona users · purge functions + pg_cron job · Project-Admin backfill · invitation table.
-- **Supabase project configuration** (prerequisites before Phase 3 / Phase 8):
-  - asymmetric JWT signing keys (otherwise claims verification costs a network call per request);
-  - a sending domain bought and verified with the email provider, set as custom SMTP (without it, real Invitation and confirmation emails can't be delivered; Copy link and Mailpit cover development);
+- **Supabase project configuration** (prerequisites before the Authentication phase ships):
+  - asymmetric JWT signing keys (otherwise claims verification costs a network call per request; done with Demo Mode);
+  - a Brevo account on the free plan with a verified sender address made just for the app, set as Supabase Auth's custom SMTP (Brevo SMTP relay), and a Brevo API key in the backend's env for Invitation emails. No domain is needed. Without it, confirmation and Invitation emails can't reach anyone outside the Supabase team; Mailpit covers development;
   - email confirmation on.
 
 ### Documentation
 - **Glossary, updated 2026-12-02:** Project creator becomes Project Admin; Workspace Admins (and Owner) manage every Project's Members and can delete Projects, but work rights follow the Project Role; Workspace Role capabilities; joining a Workspace grants no Project Role.
 - **Glossary, add when shipped:** **Invitation**, **Demo Workspace**.
 - **ADR-0002:** "Demo via anonymous-auth Demo Workspaces; backend as the sole authorization layer".
-- **ADR-0003:** "Workspace Invitations in our own table, not Supabase `inviteUserByEmail`".
+- **ADR-0003:** "Workspace Invitations in our own table, not Supabase `inviteUserByEmail`". Also records the email choice: Brevo's free plan with no domain, sent over its HTTP API because Render's free tier blocks SMTP, and the alternatives rejected (see Technology choices).
 - Refresh the schema doc and README ("Try the demo" link, short GIF, architecture note).
 
-## Implementation Phases (provisional)
+## Implementation Phases
 
-Each phase ends in a working, mergeable state. Issue files under `issues/` will be cut from these. The owner has since decided Demo Mode ships first; `docs/features/demo-mode/spec.md` §3 describes the resulting reordering.
+### Remaining work (decided 2026-12-08)
+
+Demo Mode has shipped (`.scratch/demo-mode/track-issues.md`; ticket 18 is on hold until the phases below are done). It delivered the original phases 1, 2, 4, 5 and 6, the Identity Foundation parts of phase 3 (Supabase client, session provider, `/app` guard, Bearer interceptor, sign-out on 401, signup-trigger name chain, DB lockdown, SPA fallback), and part of phase 7. Each phase below ends in a working, mergeable state; tickets go under `.scratch/<feature>/`.
+
+**Before starting:** the Demo Mode branch stack is pushed and merged into `main` (after checking which branch Render deploys from).
+
+1. **Authentication.** `/login` and `/signup` pages (sign-up passes the name; "check your email" after sign-up; clear errors for wrong password / registered email), `RedirectIfSignedIn`, **Sign up** and **Sign in** added to the current landing page (an anonymous session signs out first), a sign-out action in the app, **Create account** in the demo banner, "or try the demo" link on the auth pages. Config: Brevo as Supabase Auth's custom SMTP, email confirmation on; Mailpit locally. Tests: email/password user helpers; registered users' tokens accepted and not treated as anonymous; `/api/demo/*` refuses them.
+2. **Membership & Roles.** Workspace Role enforcement (`requireWorkspaceRole`; e.g. Workspace Viewer can't create Projects); workspace member endpoints (change Role, remove, leave; Owner protected; removal cascades); Workspace settings → Members page; Project Members dialog wired to the rules above; workspace switcher that remembers the current Workspace (the sidebar currently always uses the first one). Works on Personas in Demo Workspaces. Tests: see Testing Decisions → Membership.
+3. **Invitations.** `workspace_invitation` table, mailer (Brevo HTTP API / Mailpit adapters), service, endpoints (invite, list, resend, link, cancel, preview, signup, accept), Invite members dialog, pending list, `/invite/:token` page; anonymous callers blocked. Config: Brevo API key in the backend env. Tests: see Testing Decisions → Invitations.
+4. **Docs.** Glossary (**Invitation**), ADR-0003 (incl. the email choice), schema doc, README.
+
+**Finished** means these four phases have shipped. OAuth and upgrading a Demo Workspace to a permanent account stay out of scope; password reset is the first follow-up.
+
+### Original phases (historical)
+
+The original provisional plan, kept for reference; superseded by the list above.
 
 1. **Baseline & test harness.** Baseline migration from the live schema. API test harness: test runner + HTTP client against `createApp()` and a local Supabase stack, with helpers to create users and get tokens.
 2. **Backend authentication.** Bearer-JWT middleware with `isAnonymous`; `X-User-Id` removed; demo branches temporarily hard-wired off so the code compiles. Tests: missing/forged/valid tokens.
