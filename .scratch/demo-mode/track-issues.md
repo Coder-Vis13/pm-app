@@ -6,7 +6,10 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21.
+**27 — ["See the evidence" panel](issues/27-see-the-evidence-panel.md)**: Not Started. 26 is Done on `feature/insight-baseline-comparison`, which is based on 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main). 26's card wording, units and layout were revised after owner feedback and approved (see its Comments); the revisions are committed (c925f78), not pushed. 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
+
+Previously:
+**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch); only its browser check after Reset demo is left.
 
 ## Sequence
 
@@ -35,6 +38,20 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
 | 20 | ["Edit team" on the project overview does nothing](issues/20-edit-team-dialog.md) | none | Done |
 | 21 | [Colour and UI/UX polish: identity colours, Insight icons and clearer selection](issues/21-colour-and-ux-polish.md) | none | In Progress |
+| 22 | [Demo Subtasks sit in their parent's Section](issues/22-demo-subtasks-in-parent-section.md) | none | Done |
+| 23 | [Every Atlas Section shows 5–8 Tasks](issues/23-populate-atlas-sections.md) | 22 | In Progress |
+| 24 | [Demo shows 8–12 Insights, with Waiting ones from Isolation Forest](issues/24-demo-shows-more-insights.md) | none | Done |
+| 25 | [Insights update straight after a change](issues/25-insights-update-after-change.md) | none | Done |
+| 33 | [Identical data gives identical Insights](issues/33-same-data-same-insights.md) | none | Done |
+| 34 | [Insight cards show when their Task is Done](issues/34-done-marker-on-insight-cards.md) | none | Done |
+| 35 | [Focus card no longer says "recently"](issues/35-focus-card-wording.md) | none | Done |
+| 26 | [Each Insight card compares with the Project's typical value](issues/26-insight-baseline-comparison.md) | none | Done |
+| 27 | ["See the evidence" panel: comparison bars and how it was found](issues/27-see-the-evidence-panel.md) | 26 | Not Started |
+| 28 | [Status timeline inside "See the evidence"](issues/28-evidence-status-timeline.md) | 27 | Not Started |
+| 29 | ["Holds up N Tasks" and most-blocking Insights first](issues/29-holds-up-n-tasks.md) | 34 | Not Started |
+| 30 | ["Finish these first"](issues/30-finish-these-first.md) | 29 | Not Started |
+| 31 | [Atlas has three fuller Sections that tell the launch story](issues/31-three-fuller-atlas-sections.md) | 24 | Done |
+| 32 | [Landing page screenshots match the current demo](issues/32-refresh-landing-screenshots.md) | 25–31, 33–35 | Not Started |
 
 ## Picking the next ticket
 
@@ -45,5 +62,5 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20
-- **Remaining:** 21, then 18 (deferred)
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 24, 25, 26, 31, 33, 34, 35
+- **Remaining:** 27–30 (Insight credibility upgrade); 32 (landing page, after 25–31 and 33–35); 21 and 23 (browser checks, set aside); then 18 (deferred)

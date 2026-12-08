@@ -158,7 +158,7 @@ The **Working Hours** between a **Task** losing its last **Assignee** and the **
 _Avoid_: Ownership gap, handoff gap, owner gap
 
 **Insight**:
-A finding that one **Task** or **Member** is unusual compared with the rest of its **Project**, based on workflow history; each Insight is a **Waiting Insight**, **Handoff Insight**, or **Focus Insight**.
+A finding that one **Task** or **Member** is unusual compared with the rest of its **Project**, based on workflow history; each Insight is a **Waiting Insight**, **Handoff Insight**, or **Focus Insight**. Because it describes history, a Waiting or Handoff Insight can be about a **Done** Task; finishing a Task does not withdraw what happened to it.
 _Avoid_: Anomaly, pattern, bottleneck, alert, intelligence
 
 **Waiting Insight**:
@@ -177,6 +177,10 @@ _Avoid_: Overload, workload, capacity, context switching, concurrency
 The plain-language explanation attached to an **Insight**, stating what was unusual and the numbers behind it.
 _Avoid_: Description, summary, message
 
+**Baseline**:
+The typical value of a measure in a **Project**: its median across the Project's **Tasks** (or **Members**, for a **Focus Insight**). An **Insight** is shown against the Baseline to make clear how unusual it is.
+_Avoid_: Average, norm, benchmark
+
 **Workflow Signals**:
 Project-wide totals shown alongside **Insights**: total **Idle Time**, number of **Handoffs**, and number of Members with a **Focus Insight**; they are totals, not Insights themselves.
 _Avoid_: Metrics, KPIs, intelligence
@@ -190,6 +194,10 @@ _Avoid_: Project status, on track / off track, risk
 **Health Score**:
 A 0 to 100 number summarising a **Project**'s condition, lowered by how many unfinished **Tasks** are **Idle**, **Overdue**, or have an **Open Dependency**, and by low **Progress**.
 _Avoid_: Risk score, health index
+
+**Attention Item**:
+One reason an unfinished **Task** needs attention: it is **Idle**, it is **Overdue**, or it has an **Open Dependency**; one Task can have several. These are the problems **Project Health** is based on.
+_Avoid_: Issue, problem, risk, flag
 
 ### Demo
 

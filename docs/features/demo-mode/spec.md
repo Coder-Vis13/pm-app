@@ -72,7 +72,7 @@ IDs are referenced by the tests (§10).
 ### Seeded content
 - **DM-9** After setup the Workspace contains exactly one Project, the fixture's **Atlas Mobile Launch**, with all its Sections, Tasks (incl. Subtasks), Assignees, Dependencies and curated Task History / assignee events. The other fixture Projects (Website Redesign, Internal Operations) and their data are **not** seeded. The visitor is mapped onto the fixture's own user, so My Tasks is populated (CS story 12). The Workspace is renamed from the default "My Workspace" to the fixture's Workspace name, "Northstar Product Studio" (Q11).
 - **DM-10** Dates are relative to setup time (§5.4 step 1): history and created timestamps are in the past, later Start/Due Dates stay in the future, and Overdue, Health and Insights look current on any day.
-- **DM-11** Insights and Workflow Signals come from the **real** Insight pipeline on the seeded data; fixture `projectInsights` are never inserted. Reading Insights recomputes them when missing or ≥ 15 minutes old (§5.9), so the visitor's edits show up in them.
+- **DM-11** Insights and Workflow Signals come from the **real** Insight pipeline on the seeded data; fixture `projectInsights` are never inserted. Reading Insights recomputes them when missing, ≥ 15 minutes old, or older than the latest Task change (§5.9, IC-7), so the visitor's edits show up in them.
 - **DM-12** Five personas are Workspace Members of every Demo Workspace, with mixed Workspace Roles: the four fixture personas (all Atlas Project Members and Assignees) plus a **fifth persona** with no Project Role, assignments or history, so the visitor has someone to add to Atlas (§5.4).
 
 ### Using the demo
@@ -277,7 +277,7 @@ Rationale: the audit log proves *real* history wasn't altered; sandbox data is f
 
 So Insights are computed only when someone calls `/compute` by hand; real Projects never get Insights at all. For the demo, a failed seed-time compute would leave Atlas without Insights until Reset, and even a successful one would freeze them at seed time, so the visitor's edits would never show up (contradicting DM-11).
 
-**Rule:** **reading Insights recomputes them when missing or stale.** `GET /api/insights/projects/:id` returns the stored rows if the newest is under 15 minutes old; otherwise (no rows, or older) it runs `computeProjectInsights` and returns that result. Seeding computes no Insights; the first overview load does.
+**Rule:** **reading Insights recomputes them when missing or stale.** `GET /api/insights/projects/:id` returns the stored rows if the newest is under 15 minutes old; otherwise (no rows, or older) it runs `computeProjectInsights` and returns that result. Seeding computes no Insights; the first overview load does. **IC-7 adds:** it also recomputes when the Project has a `task_history` or `assignee_event` row newer than the stored `computed_at`.
 
 **Code change:**
 - `backend/src/services/insightsService.ts`: `getProjectInsights(projectId, userId)` reads the rows as today (newest first); if there are none or `!isFresh(rows[0].computed_at)`, it returns `computeProjectInsights(projectId, userId)`; otherwise it returns the labelled rows as today. Reuses the existing `INSIGHT_CACHE_MINUTES` / `isFresh`.
@@ -286,7 +286,7 @@ So Insights are computed only when someone calls `/compute` by hand; real Projec
 - **Unchanged:** `POST /compute` (kept as a manual force-refresh), the pipeline, frontend, schema. No migration.
 
 **Accepted trade-offs:**
-- After edits, Insights update on the first load once the stored ones are ≥ 15 minutes old, not instantly (Insights describe patterns over days).
+- Changes that write neither a `task_history` nor an `assignee_event` row (such as adding or removing a Dependency) show up only once the stored Insights are ≥ 15 minutes old (IC-7).
 - A Project for which the pipeline flags nothing stores zero rows, so it recomputes on every load (softened by the frontend's 2-minute React Query cache). Atlas always yields Insights. Revisit only if this proves slow.
 - Two simultaneous loads on stale data can both recompute; the delete-then-insert in `replaceProjectInsights` may then briefly leave duplicate rows until the next recompute. The same race already exists on `POST /compute`.
 - If a compute fails on read, only the Insights request errors (500); the overview's core data is unaffected and the next load retries.
@@ -313,7 +313,7 @@ So Insights are computed only when someone calls `/compute` by hand; real Projec
 | 16 | Visitor edits Tasks, then resets (or the Workspace expires) | No audit rows were written for those edits (§5.8); `GET /api/history/audit` stays `valid: true` for everyone. |
 | 17 | Anonymous user added directly as a Member of a real Workspace | Their edits there are recorded in Task History but not sealed into the audit log (§5.8); accepted. |
 | 18 | Insight compute fails when the overview loads | Only the Insights request returns 500; the rest of the overview shows; the next load retries (§5.9). Seeding is unaffected. |
-| 19 | Visitor edits Tasks, then reopens the overview | Insights reflect the edits once the stored ones are ≥ 15 minutes old (§5.9). |
+| 19 | Visitor edits Tasks, then reopens the overview | Insights reflect the edits on the next read (§5.9, IC-7). |
 | 20 | Reset | Purge deletes `project_insights`; the new Atlas has none, so the next overview load computes them. |
 | 21 | Reset demo clicked by accident | Confirm dialog opens; Cancel, Escape or a click outside closes it and nothing changes. |
 | 22 | Reset fails (500) | Data already purged. The dialog stays open with the error; pressing Reset again retries. If the visitor cancels instead, the Workspace stays empty until they press Reset demo again. |
@@ -333,7 +333,7 @@ How each later feature plugs in **without changing Demo Mode code**:
 | Personas | Workspace Members with mixed Roles; one without a Project Role | — | Members page and Project Members dialog make them manageable in the UI; Workspace Role enforcement treats the anonymous Owner as Admin; Invite button disabled with tooltip "Create an account to invite teammates" when `isAnonymous` |
 | Anonymous detection in data | "Workspace owner is anonymous" (purge) | A future upgrade (deferred) flips `is_anonymous`, exempting the Workspace from purge with no Demo Mode change | — |
 | Audit log sealing | Skipped for anonymous callers (§5.8); registered users unchanged | Nothing (registered users are sealed by default) | — (a future anonymous→permanent upgrade seals edits from then on; earlier Demo Workspace history stays unsealed) |
-| Insight freshness | `GET` Insights recomputes when missing or ≥ 15 min old (§5.9), for every Project, demo or real | Nothing | — |
+| Insight freshness | `GET` Insights recomputes when missing, ≥ 15 min old, or older than the latest Task change (§5.9, IC-7), for every Project, demo or real | Nothing | — |
 | RLS | Locked down, no policies | — | `workspace_invitation` created with RLS on, no policies |
 | Test harness | HTTP-seam harness on a local Supabase stack; helpers for anonymous and admin-created users | Email/password user helpers | Mailpit / Copy-link helpers |
 
@@ -398,11 +398,11 @@ One seam: **the HTTP API**. Tests run `createApp()` over HTTP against a local Su
 | Auth foundation (DM-20) | No token / forged / expired → 401; valid anonymous token → 200; `X-User-Id` only → 401. |
 | Lockdown (DM-21) | Anon-key-only REST request returns no rows. |
 | Setup (DM-5, 7) | Returns IDs; a second call is a no-op returning the same IDs; concurrent setup calls seed once. |
-| Seeded content (DM-9, 10, 11) | Exactly Atlas's content (1 Project, 4 Sections, 30 Tasks, its Dependencies) and no Website Redesign / Internal Operations data; My Tasks non-empty; `GET /api/workspaces/:id` returns the fixture's Workspace name; history/created timestamps ≤ now, with the fixture's weekday and time of day; at least one open Due Date in the past and one in the future; Health populated; no `project_insights` rows right after setup, and the first `GET` Insights returns a non-empty list. |
+| Seeded content (DM-9, 10, 11) | Exactly Atlas's content (1 Project, 3 Sections, 36 Tasks, its Dependencies) and no Website Redesign / Internal Operations data; My Tasks non-empty; `GET /api/workspaces/:id` returns the fixture's Workspace name; history/created timestamps ≤ now, with the fixture's weekday and time of day; at least one open Due Date in the past and one in the future; Health populated; no `project_insights` rows right after setup, and the first `GET` Insights returns a non-empty list. |
 | Isolation (DM-8) | Visitor B gets 403/404 on visitor A's Project, Task and Workspace. |
 | Persistence and reset (DM-7, 14, 16) | CRUD visible on re-fetch; after Atlas is deleted, repeat setup doesn't re-create it; reset restores fixture counts (incl. a deleted Atlas), returns new IDs, reverts persona Role changes, and restores the fixture Workspace name after a `PATCH /api/workspaces/:id` rename. |
 | Access (DM-12, 13; §5.3) | Non-anonymous caller → 403 on both endpoints; five personas are Workspace Members, the fifth with no Atlas Role; the visitor can add the fifth persona to Atlas with a Role and remove them. |
-| Insight freshness (DM-11; §5.9) | A second `GET` within 15 min returns the same rows (same `computed_at`); after backdating the newest row's `computed_at` to ≥ 15 min, a Task edit that should change an Insight appears in the next `GET`; `POST /compute` still works. |
+| Insight freshness (DM-11; §5.9) | A second `GET` within 15 min returns the same rows (same `computed_at`); after backdating the newest row's `computed_at` to ≥ 15 min, the next `GET` recomputes; a Task edit appears in the next `GET` without waiting (IC-7); `POST /compute` still works. |
 | Audit log (§5.8) | Anonymous visitor creates, edits, changes Status of, and deletes Tasks → audit row count unchanged; then reset → `GET /api/history/audit` is `valid: true`. A non-anonymous user's Task edit adds exactly one audit row and the chain stays valid. |
 | Expiry (DM-17, 18; edge case 8) | After `purge_expired_demo_users` with a short `p_max_age` (or backdated `created_at`): no rows for that Workspace remain reachable, personas remain, and a non-anonymous user's Workspace is intact. A still-valid token of a purged user gets 4xx, not 500. |
 
@@ -466,7 +466,7 @@ If two tabs start the demo at the same moment, a lock makes sure the data is cop
 
 **Deleting is permanent (until Reset).** The sample data is copied in only once per Workspace. If a recruiter deletes Atlas, it stays deleted when they come back, and they land on whatever Project they have left (or the empty state). **Reset demo** is the only way to get it back. It first asks "Reset demo?", so a stray click does nothing; on confirm it wipes their data, copies the sample in fresh with new IDs, resets the teammates' Roles and puts back the sample Workspace name. If the reset fails, the dialog stays open and pressing Reset again retries. Reset does *not* restart the 7-day clock.
 
-**Keeping Insights current.** Today, Insights are only calculated when someone calls a "compute" endpoint that nothing in the app calls, so they never update and the code's "15-minute refresh" is never used (this affects real Projects too). Now, whenever the overview asks for Insights, the backend returns the saved ones if they're under 15 minutes old and otherwise recalculates them first. Copying the demo no longer calculates Insights, so it can't fail because of them. If a calculation fails, only the Insights panel shows an error, and the next visit tries again. A recruiter's edits show up in Insights within about 15 minutes.
+**Keeping Insights current.** Today, Insights are only calculated when someone calls a "compute" endpoint that nothing in the app calls, so they never update and the code's "15-minute refresh" is never used (this affects real Projects too). Now, whenever the overview asks for Insights, the backend returns the saved ones if they're under 15 minutes old and no Task has changed since, and otherwise recalculates them first. Copying the demo no longer calculates Insights, so it can't fail because of them. If a calculation fails, only the Insights panel shows an error, and the next visit tries again. A recruiter's Task edits show up the next time they open the overview.
 
 **The audit log.** Every real Task change gets a "fingerprint" that also includes the previous change's fingerprint, forming one chain across the whole app; a checker walks the chain to prove nobody secretly altered history. Deleting a demo's entries from the middle would make the checker report "broken" for everyone. So guests' changes simply aren't fingerprinted: their Task History is still recorded (so History and Insights work), but nothing of theirs is in the chain, and wiping their sandbox can't break it. Fingerprinting throwaway sample data would protect nothing anyway.
 
@@ -492,3 +492,81 @@ Email/password sign-up comes later and plugs into this same plumbing.
 **What later features add without redoing this work.**
 - **Authentication** adds Sign up / Sign in pages, email confirmation, and a "Create account" button in the demo banner.
 - **Invitations** adds the Members page, a Project Members dialog and email invites, and disables inviting for guests (the backend already knows who's a guest via `isAnonymous`).
+
+---
+
+## Insight credibility upgrade (planned, 2026-12-08)
+
+Status: agreed in a grilling session on 2026-12-08; **no tickets yet** (they will be numbered 24 onwards in `.scratch/demo-mode/`). Tickets 21–23 are set aside for now and are not prerequisites.
+References: **IC-n** = requirement in this section. Terms follow `docs/glossary.md` (new terms: **Baseline**, **Attention Item**).
+
+### Why
+
+The demo is what recruiters see first, and its Insights are its weakest part:
+
+- The seeded Atlas Project yields only **3 Insights**, two of them about the same Task ("Resolve payment-service integration").
+- **Isolation Forest never runs in the demo.** Detection switches from the IQR rule to Isolation Forest at 15 rows with evidence; Atlas never gets there, so the most impressive part of the pipeline is invisible.
+- A card shows a Narrative but nothing that proves it came from comparing real data, so it reads like a hard-coded alert.
+
+Goal: with the fewest changes, make Insights plentiful, believable to everyday users, and visibly backed by real analysis for technical readers. Principle: **show the evidence in plain language on the card; keep the method and the math one click away.**
+
+### Requirements
+
+**IC-1 Richer demo history (data only).** Extend the Atlas fixture (`backend/src/demo/demoData.ts`) with Status changes, Handoffs and concurrent In Progress work so the seeded Project yields **8–12 Insights**: at least 2 of each kind (Waiting, Handoff, Focus), on at least 6 different Tasks, involving at least 3 different Personas. The Insights should tell one believable story (e.g. payments work is stuck, QA waits on it, one Persona is spread thin), not random noise. Update the curated-Insights test in `backend/test/demo.test.ts` to match.
+
+**IC-2 Isolation Forest runs in the demo.** At least 15 Atlas Tasks have Idle evidence, so **Waiting Insights in the demo come from Isolation Forest**. A test asserts this, so a later fixture change can't silently switch the model off. Handoff and Focus may stay on the IQR rule (five Personas can never reach 15 Members).
+- Isolation Forest is random (it shuffles rows and picks random splits), so a Task scoring near the 0.65 cutoff could be flagged on one load and not the next. Handle this **in the data, not the code**: design the fixture so flagged Tasks score clearly above the cutoff and normal ones clearly below. Tests assert with a margin ("at least these", counts within a range), never an exact list. Seeding the library's random number generator was first rejected as too invasive; **IC-10 replaces that decision.**
+
+**IC-3 Show every Insight.** The Insights panel currently shows only the first 4 (`ProjectInsights.tsx`). Add a **"Show all (N)"** toggle.
+
+**IC-4 Baseline comparison on every card.** Each card shows one line: the measure where the Insight stands out most, next to the Project's **Baseline** for it, e.g. *"Idle 46 h · typical here: 6 h"* or *"5 Tasks In Progress · typical: 2"*.
+- Baseline = the **median** of that measure across the Project's Tasks (or Members, for Focus Insights). The median, not the mean, so the outliers being flagged don't drag it up.
+- The measure shown (revised 2026-12-08, owner feedback): **Waiting** shows total Idle Time; **Handoff** shows the (longest) Unassigned Gap, or the Average Status Interval if there is no gap. Neither headlines a count, because the unusual thing is the time. **Focus** shows the count **furthest above its Baseline** (largest value ÷ Baseline).
+- Durations read in **working days** of 8 Working Hours (hours below one day). A duration Baseline of 0 reads "None".
+- The card face shows **no method name, score or cutoff**.
+
+**IC-5 "See the evidence ▾".** Each card has a small, labelled text button **"See the evidence ▾"** (not an icon) that expands an inline panel on the card. Closed by default; uses `aria-expanded`; no hover-only content. The panel contains:
+- **Comparison bars**: this Task (or Member) against the Baseline for each of its measures.
+- **Status timeline** (Waiting and Handoff Insights): a thin strip coloured by Status from Task History, so the Idle stretch is visible (e.g. a long red Blocked segment). For Focus Insights, the Member's In Progress Tasks instead.
+- **One sentence on how it was found**, naming the method specifically, with the score against the cutoff and how many items it was compared with, e.g. *"Found by an Isolation Forest model trained on this Project's 18 Tasks. Its score of 0.71 is above the 0.65 cutoff for flagging."* or *"Found by an outlier test (IQR) comparing the Project's 5 Members."* Avoid "anomaly" in user-facing text (glossary).
+- Backend, **minimal ML change**: the detection algorithm (IQR and Isolation Forest) is not changed. `anomalyDetectionService` only adds two fields to each result, the method used and the sample size. The Baselines (medians) are computed in `insightsService`, where Insights are stored, from the already-extracted metrics. All three are stored in the Insight's `metrics` JSON.
+
+**IC-6 "Holds up N Tasks".** Waiting and Handoff cards show how many unfinished Tasks depend on the flagged Task, directly or through a chain of Dependencies (e.g. *"Holds up 3 Tasks"*; hidden when 0). Insights are listed by that count first, then by score, so "what to fix first" comes first. Insights about Done Tasks come last and never show the count (IC-11).
+
+**IC-7 Insights update straight after a change.** On read, recompute Insights when any Task History or assignee change in the Project is newer than the stored Insights' `computed_at`, not only when they are 15 minutes old (extends §5.9). So a visitor who unblocks or finishes a Task sees the Insights change on their next look.
+
+**IC-8 "Finish these first".** A small section **above the Insights list** on the Project overview, titled **"Finish these first"**, subtitle *"Ranked by how many problems finishing each would clear."*
+- For each unfinished Task, rerun the existing Health calculation (`computeProjectHealth` in `workflowMetricsService.ts`) with that Task set to Done and everything else unchanged. Record which **Attention Items** that clears (the Task itself no longer Idle or Overdue; Dependent Tasks whose Open Dependencies all go away) and whether the Project Health rating would change.
+- It lists the **top 3** Tasks, ranked by: (1) would change the rating; then (2) most Attention Items cleared; then (3) most Tasks held up (IC-6).
+- Tasks that clear no Attention Item are left out; if none clears any, the section is hidden. (Finishing an ordinary Task can even *lower* the internal score slightly, because the Idle/Overdue shares are taken over fewer unfinished Tasks; such Tasks never appear.)
+- Each row opens the Task when clicked and reads, e.g.:
+  > **Resolve payment-service integration**
+  > Unblocks 3 Tasks · no longer Overdue · no longer Blocked
+  > ⬤ At Risk → ⬤ Healthy if finished ← only when the rating would change, in the Health badge colours
+- Together with IC-7, finishing a listed Task visibly changes the rating, the Attention count and Insights, which shows the whole loop working.
+- On screen, never use "bottleneck" (glossary).
+
+**IC-9 No Health Score on screen.** The 0–100 Health Score stays internal: it only decides the rating (Healthy / At Risk / Critical), as today. It is never shown, and "Finish these first" never talks in points. Reason: the leading PM tools (Linear, Asana, ClickUp, Jira, monday.com) use status ratings such as On Track / At Risk / Off Track, not a score out of 100; there is no accepted standard for such a score, and showing one invites "how was this calculated?". The "Project health" card stays as it is: rating badge, summary, Progress, Tasks done, and **"Attention: N need review"**, which counts Attention Items, so "Finish these first" ties directly to a number already on screen.
+
+**IC-10 Identical data gives identical Insights.** Recalculating unchanged data flags the same Insights with the same scores, in every Demo Workspace. Isolation Forest runs with a fixed random seed, and receives its rows in an order based on their measured values, not their ids. The detection method and cutoff are unchanged. Results may still change as durations grow with time. Reason: IC-7 recalculates after every change, so a Task near the cutoff made cards come and go.
+
+**IC-11 Done Tasks keep their Insights, marked Done.** A Waiting or Handoff Insight describes history, so it stays after its Task is Done and shows a "Done" marker. It still counts in the totals. (Rejected: hiding it, which also removes real history and shrinks the demo; leaving it unmarked, which reads as a live problem.)
+
+**IC-12 Focus wording.** The Focus card doesn't say "recently": Tasks Started has no time limit. It reads, e.g., *"Has 5 tasks in progress and has worked on 9 tasks while they were in progress."*
+
+### Decisions log
+
+- Showing the method (IQR / Isolation Forest), score and cutoff on the card face was rejected: everyday users don't care about the math. The card shows the Baseline comparison; method and numbers sit behind "See the evidence" (IC-4, IC-5).
+- Rejected button names: "Why flagged?" (sounds accusatory); an ⓘ icon (easy to miss).
+- Rejected method labels: "Machine learning" (too vague); the method is named specifically, inside the evidence panel only.
+- Rejected section names: "Biggest wins" (reads as past achievements), "Top priorities" (clashes with **Priority**).
+- Rejected Health Gain wording: "+11 Health", "Health 58 → 69", "Raises Project Health by 11 points" (all need the hidden score; see IC-9).
+
+### To discuss later
+
+- **Demo-only nudge.** A one-line hint in Demo Workspaces, e.g. *"Mark one Done and watch Health and Insights update"*, near "Finish these first". Deferred, not rejected. (Rejected alternatives: a tip in the demo banner, which may not be on the page that shows the Task; a pop-up when the Task appears, which is intrusive and fiddly.)
+- **Tickets 21–23** (browser checks, merging `feature/demo-subtask-sections` and `feature/demo-atlas-sections`) are set aside, not dropped. IC-1 edits the same fixture as ticket 23, so plan the merge order before implementing IC-1.
+
+### Out of scope for this upgrade
+
+Responsive layout (ticket 18), new features beyond IC-1–IC-12, and refactors.
