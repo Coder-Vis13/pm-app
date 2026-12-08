@@ -27,6 +27,11 @@ such as `auth.users`, `cron.job` and the purge's `WARNING` messages.
 
 `npm run typecheck` type-checks `src/` and `test/`.
 
+One exception to testing over HTTP: `test/anomalyDetection.test.ts` calls
+`anomalyDetectionService` directly, because the order the model receives its
+rows in, and restoring `Math.random` when the model throws, can't be observed
+through the API. Don't add other tests below the HTTP seam on its precedent.
+
 Test users get `@test.invalid` emails, so they never collide with the
 personas' `@example.invalid` accounts.
 

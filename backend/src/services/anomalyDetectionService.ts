@@ -428,8 +428,8 @@ function detectWithIsolationForest<T extends WaitingMetrics | HandoffMetrics | F
   const scores = forest.scores();
 
   for (let i = 0; i < orderedRows.length; i++) {
-  const row = orderedRows[i];
-  const score = scores[i] ?? 0;
+    const row = orderedRows[i];
+    const score = scores[i] ?? 0;
 
     results.set(row.index, {
       entityId: row.entityId,
