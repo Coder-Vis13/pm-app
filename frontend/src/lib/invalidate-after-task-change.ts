@@ -29,6 +29,9 @@ export function invalidateAfterTaskChange(
     void queryClient.invalidateQueries({
       queryKey: queryKeys.projectOverviewSecondary(projectId),
     });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.projectTasks(projectId),
+    });
   }
 
   if (taskId) {
@@ -37,6 +40,15 @@ export function invalidateAfterTaskChange(
     });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.taskImpact(taskId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.taskStatusSegments(taskId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.taskAssigneeEvents(taskId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.taskAssignees(taskId),
     });
   }
 }

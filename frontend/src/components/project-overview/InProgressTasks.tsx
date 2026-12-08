@@ -1,0 +1,81 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { getTaskAssignees, getTasks } from "@/api/task";
+import { ToneDot } from "@/components/task/ToneBadges";
+import { assignedTo } from "@/lib/member-tasks";
+import { queryKeys } from "@/lib/query-keys";
+import { statusTone } from "@/lib/tones";
+
+/**
+ * A Focus Insight's In Progress Tasks in this Project, each opening that Task
+ * (IC-5). Mounted only while the panel is open.
+ */
+export function InProgressTasks({
+  projectId,
+  memberId,
+  onTaskSelect,
+}: {
+  projectId: string;
+  memberId: string;
+  onTaskSelect?: (taskId: string) => void;
+}) {
+  const projectTasks = useQuery({
+    queryKey: queryKeys.projectTasks(projectId),
+    queryFn: () => getTasks(projectId),
+  });
+  const inProgress = (projectTasks.data ?? []).filter(
+    (task) => task.status === "in_progress"
+  );
+  // The Project's Task list carries no Assignees, so each Task's are fetched.
+  const assignees = useQueries({
+    queries: inProgress.map((task) => ({
+      queryKey: queryKeys.taskAssignees(task.id),
+      queryFn: () => getTaskAssignees(task.id),
+    })),
+  });
+
+  if (projectTasks.isError || assignees.some((query) => query.isError)) {
+    return (
+      <p role="alert" className="text-red-600">
+        The In Progress Tasks could not be loaded.
+      </p>
+    );
+  }
+
+  if (projectTasks.isPending || assignees.some((query) => query.isPending)) {
+    return (
+      <p role="status" className="text-neutral-500">
+        Loading In Progress Tasks...
+      </p>
+    );
+  }
+
+  const tasks = assignedTo(
+    memberId,
+    inProgress,
+    assignees.map((query) => query.data ?? [])
+  );
+
+  return (
+    <div role="group" aria-label="In Progress Tasks">
+      <p className="mb-1.5 font-medium text-neutral-900">In Progress Tasks</p>
+      {tasks.length === 0 ? (
+        <p className="text-neutral-500">No Tasks In Progress right now.</p>
+      ) : (
+        <ul className="space-y-1">
+          {tasks.map((task) => (
+            <li key={task.id} className="flex items-center gap-1.5">
+              <ToneDot tone={statusTone(task.status)} />
+              <button
+                type="button"
+                onClick={() => onTaskSelect?.(task.id)}
+                className="cursor-pointer rounded-sm text-left text-neutral-700 underline-offset-4 outline-none hover:text-neutral-900 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {task.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

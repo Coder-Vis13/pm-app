@@ -50,4 +50,12 @@ export const queryKeys = {
   taskAssignees: (taskId: string) => ["task-assignees", taskId] as const,
 
   taskImpact: (taskId: string) => ["task-impact", taskId] as const,
+
+  projectTasks: (projectId: string) => ["project-tasks", projectId] as const,
+
+  taskStatusSegments: (taskId: string) =>
+    ["task-status-segments", taskId] as const,
+
+  taskAssigneeEvents: (taskId: string) =>
+    ["task-assignee-events", taskId] as const,
 };

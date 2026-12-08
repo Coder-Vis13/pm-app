@@ -92,7 +92,12 @@ export function InsightCard({
       </div>
 
       {card.evidence && (
-        <EvidenceDisclosure evidence={card.evidence} titleId={titleId} />
+        <EvidenceDisclosure
+          evidence={card.evidence}
+          source={card.evidenceSource}
+          titleId={titleId}
+          onTaskSelect={onTaskSelect}
+        />
       )}
     </div>
   );
