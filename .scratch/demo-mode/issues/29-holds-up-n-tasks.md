@@ -13,7 +13,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 
 **Blocked by:** 34
 
-**Status:** in-progress (built and reviewed on `feature/holds-up-n-tasks`; browser check pending)
+**Status:** done
 
 - [x] Waiting and Handoff Insights carry a held-up count that includes indirect Dependents, counts each Task once, and excludes Done Tasks
 - [x] Cards show "Holds up N Task(s)", with correct singular and plural, only when N > 0
@@ -21,7 +21,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 - [x] Insights about Done Tasks sort last and show no held-up line
 - [x] Tests cover direct, indirect, diamond-shaped (Task reachable twice) and Done-Dependent cases
 - [x] Backend `npm test` and `npm run build` pass, and frontend lint and build pass
-- [ ] Checked in the browser on the demo overview
+- [x] Checked in the browser on the demo overview
 
 ## Comments
 
@@ -35,3 +35,5 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 - On a fresh demo the order starts "Finalize API contract" (holds up 3), then "Resolve payment-service integration" (2). Focus cards are 7th and 8th, so they show only after "Show all" or under the Focus chip.
 
 2026-12-08: Code-review fixes, behaviour unchanged. The `countTasksHeldUp` unit tests are now HTTP tests in `backend/test/insights.test.ts`, the "a Done Task holds up none" rule is inside `countTasksHeldUp`, and the glossary defines **Tasks Held Up**. Counting past a Done Task partway down a chain still awaits an owner decision. Browser check still to do.
+
+2026-12-08, browser check on the demo overview against the local Supabase stack (an existing demo, not a fresh one): lines read "Holds up 3 Tasks", "2 Tasks" and "1 Task"; cards with none showed no line; the order was by count, then Focus, with the Done card last; the Waiting, Handoffs and Focus chips kept that order. Not checked in the browser: the order updating after marking a Task Done or changing a Dependency.
