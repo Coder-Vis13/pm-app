@@ -7,6 +7,7 @@ import {
   type BaselineComparison,
 } from "@/lib/insight-comparison";
 import { isAboutDoneTask } from "@/lib/insight-done";
+import { insightEvidence, type InsightEvidence } from "@/lib/insight-evidence";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
   STATUS_LABELS,
@@ -52,6 +53,8 @@ export interface InsightCardViewModel {
   explanation: string;
   /** A measure against the Project's Baseline (IC-4); null if the Insight has none. */
   comparison: BaselineComparison | null;
+  /** What "See the evidence" opens (IC-5); null if the Insight predates it. */
+  evidence: InsightEvidence | null;
   taskId?: string;
   /** The Insight's Task is Done, so the card is marked as history (IC-11). */
   taskDone: boolean;
@@ -268,6 +271,7 @@ export function formatInsightCards(
         ? formatComparisonContext(type, metrics, comparison)
         : formatInsightExplanation(type, metrics, insight.narrative),
       comparison,
+      evidence: insightEvidence(type, metrics, insight.score),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
     };

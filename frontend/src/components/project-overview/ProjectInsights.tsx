@@ -79,7 +79,12 @@ export function ProjectInsights({
         })}
       </div>
 
-      <div id="project-insight-cards" className="grid gap-3 sm:grid-cols-2">
+      {/* Cards in a row share a height, except beside one with its evidence
+          open: the neighbour keeps its own height instead of stretching. */}
+      <div
+        id="project-insight-cards"
+        className="grid gap-3 sm:grid-cols-2 sm:[&>*:nth-child(odd):has([aria-expanded=true])+*]:self-start sm:[&>*:nth-child(odd):has(+*_[aria-expanded=true])]:self-start"
+      >
         {visible.map((card) => (
           <InsightCard
             key={card.id}

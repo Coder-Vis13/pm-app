@@ -1,18 +1,21 @@
+import { useId } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { InsightCardViewModel } from "@/data/project-overview/formatters";
 import type { BaselineComparison } from "@/lib/insight-comparison";
 import { InsightIconTile } from "@/components/insights/InsightIconTile";
 import { StatusBadge } from "@/components/task/ToneBadges";
+import { cn } from "@/lib/utils";
+import { EvidenceDisclosure } from "./EvidenceDisclosure";
 
 interface InsightCardProps {
   card: InsightCardViewModel;
   onTaskSelect?: (taskId: string) => void;
 }
 
-/** This Insight's figure beside the typical one, aligned across a row of cards. */
+/** This Insight's figure beside the typical one. */
 function ComparisonPanel({ comparison }: { comparison: BaselineComparison }) {
   return (
-    <div className="mt-auto w-full pt-4">
+    <div className="pt-4">
       <dl className="grid grid-cols-2 gap-3 border-t border-neutral-100 pt-3 tabular-nums">
         <div className="flex flex-col justify-between gap-0.5">
           <dt className="text-xs text-neutral-500">{comparison.label}</dt>
@@ -35,15 +38,24 @@ export function InsightCard({
   card,
   onTaskSelect,
 }: InsightCardProps) {
-  const content = (
-    <>
+  const titleId = useId();
+  const { taskId } = card;
+
+  return (
+    <div
+      className={cn(
+        "group relative flex flex-col rounded-xl border border-neutral-200 bg-white p-4 transition-[translate,box-shadow,border-color,background-color] duration-200 ease-soft sm:p-5",
+        taskId &&
+          "hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5"
+      )}
+    >
       <div className="mb-3 flex items-start justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
           <InsightIconTile type={card.type} />
           {card.typeLabel}
           {card.taskDone && <StatusBadge status="done" />}
         </span>
-        {card.taskId && (
+        {taskId && (
           <ArrowUpRight
             className="size-3.5 shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-500"
             strokeWidth={1.75}
@@ -51,30 +63,35 @@ export function InsightCard({
         )}
       </div>
 
-      <h4 className="mb-1 text-[15px] font-semibold tracking-tight text-neutral-900">
-        {card.title}
+      <h4
+        id={titleId}
+        className="mb-1 text-[15px] font-semibold tracking-tight text-neutral-900"
+      >
+        {taskId ? (
+          // Stretched over the whole card, so clicking anywhere on it opens the
+          // Task. A button can't wrap the card: it would hold the evidence button.
+          <button
+            type="button"
+            onClick={() => onTaskSelect?.(taskId)}
+            className="text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          >
+            {card.title}
+          </button>
+        ) : (
+          card.title
+        )}
       </h4>
       <p className="text-sm leading-relaxed text-neutral-500">
         {card.explanation}
       </p>
-      {card.comparison && <ComparisonPanel comparison={card.comparison} />}
-    </>
-  );
 
-  const className =
-    "group flex h-full flex-col rounded-xl border border-neutral-200 bg-white p-4 text-left transition-[translate,box-shadow,border-color,background-color] duration-200 ease-soft sm:p-5";
-
-  if (!card.taskId) {
-    return <div className={className}>{content}</div>;
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => onTaskSelect?.(card.taskId!)}
-      className={`${className} hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5`}
-    >
-      {content}
-    </button>
+      {/* At the bottom, so comparisons line up across a row of cards. */}
+      <div className="mt-auto">
+        {card.comparison && <ComparisonPanel comparison={card.comparison} />}
+        {card.evidence && (
+          <EvidenceDisclosure evidence={card.evidence} titleId={titleId} />
+        )}
+      </div>
+    </div>
   );
 }

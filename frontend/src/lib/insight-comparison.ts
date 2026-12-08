@@ -12,7 +12,7 @@ interface Measure {
 }
 
 /** A duration in working days or less; a Baseline of nothing reads "None". */
-function formatTime(hours: number): string {
+export function formatTime(hours: number): string {
   return hours > 0 ? formatDurationWords(hours) : "None";
 }
 
@@ -42,6 +42,11 @@ const MEASURES: Record<InsightType, Measure[]> = {
     count("tasksStarted", (n) => `${n === 1 ? "Task" : "Tasks"} Started`),
   ],
 };
+
+/** What a Baseline is called beside the figure it is compared with. */
+export function typicalLabel(type: InsightType): string {
+  return type === "focus" ? "Typical" : "Typical here";
+}
 
 export interface BaselineComparison {
   /** The compared measure's field in the Insight's `metrics`. */
@@ -80,7 +85,7 @@ export function compareWithBaseline(
         value: format(value),
         label: label(value, metrics),
         typical: format(baseline),
-        typicalLabel: type === "focus" ? "Typical" : "Typical here",
+        typicalLabel: typicalLabel(type),
       },
       ratio,
     };
