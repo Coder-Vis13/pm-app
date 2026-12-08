@@ -53,7 +53,10 @@ export function ProjectInsights({
               type="button"
               aria-pressed={selected}
               disabled={chip.disabled}
-              onClick={() => setChosen(chip.id)}
+              onClick={() => {
+                setChosen(chip.id);
+                setExpanded(false);
+              }}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 selected
