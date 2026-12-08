@@ -221,10 +221,12 @@ function extractFocusMetrics(
 /**
  Build the complete feature vector for a project.
  Direct input to anomalyDetectionService.
+ Every open duration is measured up to `now`.
  */
 export async function extractProjectMetrics(
   projectId: string,
-  userId: string
+  userId: string,
+  now: string
 ): Promise<ProjectMetrics> {
   const snapshot = await loadProjectAnalyticsSnapshot(projectId, userId);
   const timelines: StatusTimeline[] = [];
@@ -232,7 +234,7 @@ export async function extractProjectMetrics(
   for (const task of snapshot.tasks) {
     const taskHistory = snapshot.historyByTaskId.get(task.id) ?? [];
     timelines.push(
-      ...buildStatusTimeline(task.id, taskHistory, task as Task)
+      ...buildStatusTimeline(task.id, taskHistory, task as Task, now)
     );
   }
 

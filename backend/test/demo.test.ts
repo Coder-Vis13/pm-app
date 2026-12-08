@@ -358,7 +358,7 @@ async function setUpDemoAndReadInsights(api: TestApi) {
 
 // IC-10. Ids differ between Demo Workspaces, so Insights are matched by what they're
 // about. Scores are rounded because open Idle Time grows between the two reads.
-test("two freshly seeded Demo Workspaces get the same Insights with the same scores", async (t) => {
+test("two freshly seeded Demo Workspaces list the same Insights, with the same scores, in the same order", async (t) => {
   const api = await startApi();
   t.after(api.close);
 
@@ -366,18 +366,34 @@ test("two freshly seeded Demo Workspaces get the same Insights with the same sco
     const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
     const tasks = await listTasks(api, demoVisitor, projectId);
     const titles = new Map(tasks.map((task) => [task.id, task.title]));
-    return insights
-      .map((insight) => {
-        const subject =
-          insight.entity_id === demoVisitor.id
-            ? "Demo Visitor"
-            : titles.get(insight.entity_id!) ?? insight.entity_id;
-        return `${insight.insight_type} | ${subject} | ${insight.score!.toFixed(2)}`;
-      })
-      .sort();
+    return insights.map((insight) => {
+      const subject =
+        insight.entity_id === demoVisitor.id
+          ? "Demo Visitor"
+          : titles.get(insight.entity_id!) ?? insight.entity_id;
+      return `${insight.insight_type} | ${subject} | ${insight.score!.toFixed(2)}`;
+    });
   };
 
   assert.deepEqual(await describeInsights(), await describeInsights());
+});
+
+// Each compute stores new rows with new ids, so the order can't depend on them.
+test("recalculating unchanged data keeps the Insights in order, highest score first", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
+  const order = (list: ProjectInsight[]) => list.map((insight) => `${insight.insight_type}:${insight.entity_id}`);
+
+  const recomputed: ProjectInsight[] = await json(
+    await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}/compute`, { method: "POST" }),
+    200
+  );
+
+  assert.deepEqual(order(recomputed), order(insights));
+  assert.deepEqual(order(await readInsights(api, demoVisitor, projectId)), order(insights));
+  const scores = recomputed.map((insight) => insight.score!);
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 });
 
 // These assert a margin, never an exact list (IC-2): results still change as time passes.

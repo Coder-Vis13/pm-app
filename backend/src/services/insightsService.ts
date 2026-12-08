@@ -76,15 +76,25 @@ async function hasTaskChangedSince(
   return results.some(({ data }) => (data ?? []).length > 0);
 }
 
+/** An Insight with its Task's title or Member's name. */
+type LabelledInsight = ProjectInsight & { entity_label: string | null };
+
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /**
- * Newest first, then by id: rows from one compute share `computed_at`, so the
- * id keeps the order deterministic. Matches `getProjectInsights`' query order
- * (Postgres compares uuids bytewise, as `<` does lowercase hex strings).
+ * Highest score first, then by type and by the Task's title or Member's name
+ * (IC-10). Never by row id: every compute stores new rows with new ids. The
+ * Task or Member's own id only separates two with the same title or name.
  */
-function byNewestThenId(a: ProjectInsight, b: ProjectInsight): number {
-  const byTime = Date.parse(b.computed_at) - Date.parse(a.computed_at);
-  if (byTime !== 0) return byTime;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+function inListOrder(a: LabelledInsight, b: LabelledInsight): number {
+  return (
+    (b.score ?? 0) - (a.score ?? 0) ||
+    compareText(a.insight_type, b.insight_type) ||
+    compareText(a.entity_label ?? "", b.entity_label ?? "") ||
+    compareText(a.entity_id ?? "", b.entity_id ?? "")
+  );
 }
 
 /** Load human-readable labels so narratives can reference task titles and user names. */
@@ -170,7 +180,7 @@ async function replaceProjectInsights(
     throw new AppError(insertError.message, 500);
   }
 
-  return ((data ?? []) as ProjectInsight[]).sort(byNewestThenId);
+  return (data ?? []) as ProjectInsight[];
 }
 
 function flattenNarratives(
@@ -220,7 +230,7 @@ export async function computeProjectInsights(
   const computedAt = new Date().toISOString();
 
   const [metrics, narrativeContext] = await Promise.all([
-    extractProjectMetrics(projectId, userId),
+    extractProjectMetrics(projectId, userId, computedAt),
     loadNarrativeContext(projectId),
   ]);
 
@@ -231,11 +241,11 @@ export async function computeProjectInsights(
 
   const result = await replaceProjectInsights(projectId, rows);
 
-  return addProjectInsightLabels(projectId, result);
+  return toListedInsights(projectId, result);
 }
 
-// Adds task and member labels to persisted insight rows for display.
-async function addProjectInsightLabels(
+// Adds task and member labels to persisted insight rows and puts them in list order.
+async function toListedInsights(
   projectId: string,
   insights: ProjectInsight[]
 ): Promise<ProjectInsight[]> {
@@ -278,18 +288,20 @@ async function addProjectInsightLabels(
     (usersResult.data ?? []).map((user) => [user.id, user.name])
   );
 
-  return insights.map((insight) => ({
+  const labelled = insights.map((insight) => ({
     ...insight,
     entity_label:
       insight.entity_type === "user"
         ? userLabels.get(insight.entity_id ?? "") ?? null
         : taskLabels.get(insight.entity_id ?? "") ?? null,
   }));
+
+  return labelled.sort(inListOrder);
 }
 
 
 /**
- * Read a Project's Insights, newest first. When none are stored, the newest is
+ * Read a Project's Insights, in list order. When none are stored, the newest is
  * INSIGHT_CACHE_MINUTES or more old, or a Task has changed since they were
  * computed, this runs the Insight pipeline and stores its result in place of
  * the old Insights before returning it (§5.9, IC-7).
@@ -302,8 +314,7 @@ export async function getProjectInsights(
     .from("project_insights")
     .select("*")
     .eq("project_id", projectId)
-    .order("computed_at", { ascending: false })
-    .order("id", { ascending: true });
+    .order("computed_at", { ascending: false });
 
   if (error) {
     throw new AppError(error.message, 500);
@@ -318,5 +329,5 @@ export async function getProjectInsights(
     return computeProjectInsights(projectId, userId);
   }
 
-  return addProjectInsightLabels(projectId, rows);
+  return toListedInsights(projectId, rows);
 }

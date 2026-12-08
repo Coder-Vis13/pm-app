@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
 import type { StatusType, Task } from "../src/types/database";
@@ -21,6 +21,7 @@ interface Insight {
   id: string;
   insight_type: string;
   entity_id: string;
+  metrics: Record<string, unknown>;
   narrative: string;
   computed_at: string;
 }
@@ -295,4 +296,55 @@ test("a Viewer of the Project can read its Insights", async (t) => {
   const insights = await readInsights(api, viewer, projectId);
 
   waitingInsightFor(insights, idleTask.id);
+});
+
+/**
+ * Makes every `new Date()` read a second later than the one before, starting on a
+ * coming Wednesday at noon UTC, so that time visibly passes inside working hours.
+ */
+function useTickingClock(t: TestContext) {
+  const RealDate = Date;
+  const start = new RealDate();
+  start.setUTCDate(start.getUTCDate() + (((3 - start.getUTCDay() + 7) % 7) || 7));
+  start.setUTCHours(12, 0, 0, 0);
+  let reads = 0;
+
+  globalThis.Date = class extends RealDate {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(start.getTime() + 1000 * reads++);
+      else super(...(args as [string]));
+    }
+  } as DateConstructor;
+  t.after(() => {
+    globalThis.Date = RealDate;
+  });
+}
+
+// IC-10: one compute measures every open duration up to the same moment.
+test("Tasks that became Blocked at the same moment are measured the same", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProject(api, owner, "Same moment project");
+  // Enough Tasks with little Idle Time that the two long-Blocked ones stand out.
+  for (let i = 0; i < 8; i++) {
+    await setStatuses(api, owner, await createTaskIn(api, owner, project, `Briefly ${i}`), ["blocked", "to_do"]);
+  }
+  const blocked: Task[] = [];
+  for (const title of ["Stuck A", "Stuck B"]) {
+    blocked.push(await setStatuses(api, owner, await createTaskIn(api, owner, project, title), ["blocked"]));
+  }
+  const ids = blocked.map((task) => `'${task.id}'`).join(", ");
+  runSql(`
+    update task_history set created_at = now() - interval '14 days'
+      where task_id in (${ids}) and task_snapshot->>'status' = 'blocked';
+    update task_history set created_at = now() - interval '15 days'
+      where task_id in (${ids}) and task_snapshot->>'status' <> 'blocked';
+  `);
+
+  useTickingClock(t);
+  const insights = await readInsights(api, owner, project.projectId);
+
+  const [a, b] = blocked.map((task) => waitingInsightFor(insights, task.id).metrics.currentIdleHours);
+  assert.equal(a, b);
 });

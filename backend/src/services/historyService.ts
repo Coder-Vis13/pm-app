@@ -71,10 +71,13 @@ function extractStatus(snapshot: Partial<Task> | null): StatusType {
 
 // Turn task_history rows into time-in-status segments. Core input for AI metrics
 //timeline segment = One continuous period that a task spent in a particular status.
+// Open segments are measured up to `now`. Pass one `now` to every call whose
+// durations are compared with each other (IC-10).
 export function buildStatusTimeline(
   taskId: string,
   history: TaskHistory[],
-  currentTask?: Task
+  currentTask?: Task,
+  now: string = new Date().toISOString()
 ): StatusTimeline[] {
   const rows = history.filter((h) => h.task_id === taskId);
   if (rows.length === 0 && currentTask) {
@@ -84,7 +87,7 @@ export function buildStatusTimeline(
         status: currentTask.status,
         enteredAt: currentTask.created_at,
         exitedAt: null,
-        durationHours: calculateWorkingHours(currentTask.created_at, null),
+        durationHours: calculateWorkingHours(currentTask.created_at, now),
       },
     ];
   }
@@ -101,7 +104,7 @@ export function buildStatusTimeline(
     const prev = timeline[timeline.length - 1];
     if (prev && prev.status === status && prev.exitedAt === null) {
       prev.exitedAt = exitedAt;
-      prev.durationHours = calculateWorkingHours(prev.enteredAt, exitedAt);
+      prev.durationHours = calculateWorkingHours(prev.enteredAt, exitedAt ?? now);
       continue;
     }
 
@@ -110,7 +113,7 @@ export function buildStatusTimeline(
       status,
       enteredAt,
       exitedAt,
-      durationHours: calculateWorkingHours(enteredAt, exitedAt),
+      durationHours: calculateWorkingHours(enteredAt, exitedAt ?? now),
     });
   }
 
@@ -128,7 +131,7 @@ export function buildStatusTimeline(
       : null;
 
     last.exitedAt = endTime;
-    last.durationHours = calculateWorkingHours(last.enteredAt, endTime);
+    last.durationHours = calculateWorkingHours(last.enteredAt, endTime ?? now);
   }
   return timeline;
 }
