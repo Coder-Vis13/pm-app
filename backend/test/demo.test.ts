@@ -19,7 +19,9 @@ import {
 // Workspace with the fixture's Atlas Mobile Launch Project.
 
 /** Atlas's Tasks in the fixture, Subtasks included. */
-const ATLAS_TASK_COUNT = 30;
+const ATLAS_TASK_COUNT = 36;
+/** Atlas's Subtasks in the fixture. */
+const ATLAS_SUBTASK_COUNT = 10;
 /** Atlas's Dependencies in the fixture. */
 const ATLAS_DEPENDENCY_COUNT = 6;
 /** Atlas's Sections in the fixture. */
@@ -99,7 +101,7 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   const tasks = await listTasks(api, demoVisitor, projectId!);
   assert.equal(tasks.length, ATLAS_TASK_COUNT);
   assert.ok(tasks.some((task) => task.title === "Resolve payment-service integration"));
-  assert.equal(tasks.filter((task) => task.parent_task_id !== null).length, 4);
+  assert.equal(tasks.filter((task) => task.parent_task_id !== null).length, ATLAS_SUBTASK_COUNT);
 
   const dependencyIds = new Set<string>();
   for (const task of tasks) {
@@ -134,9 +136,8 @@ test("each Atlas Section shows its own number of top-level Tasks", async (t) => 
   );
   const expected = { Discovery: 5, Design: 7, Engineering: 8, Launch: 6 };
   assert.deepEqual(countsByName, expected);
-  const subtaskCount = 4;
   assert.equal(
-    Object.values(expected).reduce((sum, count) => sum + count, 0) + subtaskCount,
+    Object.values(expected).reduce((sum, count) => sum + count, 0) + ATLAS_SUBTASK_COUNT,
     ATLAS_TASK_COUNT
   );
 });
@@ -333,12 +334,13 @@ test("the seeded Project shows 8–12 Insights of every kind, always including t
   }
 
   const keys = new Set(insights.map((insight) => `${insight.insight_type}:${insight.entity_id}`));
-  // The story: payments work is stuck and holds up the API contract and QA;
-  // onboarding and analytics work sat unowned; the visitor and Lina are spread thin.
+  // The story: payments work is stuck and holds up the API contract and QA; it and
+  // the onboarding and analytics work sat unowned; the visitor and Lina are spread thin.
   for (const expected of [
     `waiting:${taskId("Resolve payment-service integration")}`,
     `waiting:${taskId("Finalize API contract")}`,
     `waiting:${taskId("Run regression suite")}`,
+    `handoff:${taskId("Resolve payment-service integration")}`,
     `handoff:${taskId("Implement mobile onboarding")}`,
     `handoff:${taskId("Design onboarding flow")}`,
     `handoff:${taskId("Build release analytics")}`,
