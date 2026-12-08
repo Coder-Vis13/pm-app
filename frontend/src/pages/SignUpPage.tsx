@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Loader2, MailCheck } from "lucide-react";
 
 import { LogoLink } from "@/components/brand/LogoLink";
@@ -7,10 +7,15 @@ import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
+import { confirmationLinkError } from "@/lib/confirmation-link";
 import { signUpInputError, signUpOutcome, type SignUpOutcome } from "@/lib/sign-up";
 import { supabase } from "@/lib/supabase";
 
-/** Public sign-up page at `/signup` (auth ticket 01). */
+/**
+ * Public sign-up page at `/signup` (auth ticket 01). A refused confirmation
+ * link lands here with Supabase's error in the hash, which is explained above
+ * the form until the visitor submits again.
+ */
 export function SignUpPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,6 +24,7 @@ export function SignUpPage() {
   const [outcome, setOutcome] = useState<SignUpOutcome | null>(null);
   // State updates are async, so a ref guards against a double submit.
   const inFlight = useRef(false);
+  const linkError = confirmationLinkError(useLocation().hash);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,6 +77,11 @@ export function SignUpPage() {
         ) : (
           <>
             <h1 className="text-xl font-semibold tracking-tight">Create your account</h1>
+            {outcome === null && linkError && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {linkError}
+              </p>
+            )}
             <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
               <Field label="Name" htmlFor="signup-name">
                 <Input
