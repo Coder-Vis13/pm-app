@@ -6,8 +6,8 @@ import type {
 } from "@/data/project-overview/formatters";
 import {
   activeInsightFilter,
-  filterInsightCards,
   insightChips,
+  insightPanel,
 } from "@/lib/insight-chips";
 import { cn } from "@/lib/utils";
 import { InsightCard } from "./InsightCard";
@@ -25,9 +25,10 @@ export function ProjectInsights({
   onTaskSelect,
 }: ProjectInsightsProps) {
   const [chosen, setChosen] = useState<InsightFilter>("all");
+  const [expanded, setExpanded] = useState(false);
   const chips = insightChips(cards);
   const filter = activeInsightFilter(chips, chosen);
-  const visible = filterInsightCards(cards, filter).slice(0, 4);
+  const { visible, showAllCount } = insightPanel(cards, filter, expanded);
 
   return (
     <div className="space-y-4">
@@ -75,7 +76,7 @@ export function ProjectInsights({
         })}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div id="project-insight-cards" className="grid gap-3 sm:grid-cols-2">
         {visible.map((card) => (
           <InsightCard
             key={card.id}
@@ -85,10 +86,16 @@ export function ProjectInsights({
         ))}
       </div>
 
-      {totalCount > 4 && (
+      {showAllCount !== null && (
         <div className="pt-1">
-          <Button variant="link" className="h-auto px-0 text-sm text-neutral-600">
-            View all {totalCount} Insights →
+          <Button
+            variant="link"
+            className="h-auto px-0 text-sm text-neutral-600"
+            aria-expanded={expanded}
+            aria-controls="project-insight-cards"
+            onClick={() => setExpanded((open) => !open)}
+          >
+            {expanded ? "Show fewer" : `Show all (${showAllCount})`}
           </Button>
         </div>
       )}
