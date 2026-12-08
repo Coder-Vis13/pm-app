@@ -258,6 +258,8 @@ export interface ProjectMetrics {
 
 export type AnomalyType = "waiting" | "handoff" | "focus";
 
+export type DetectionMethod = "iqr" | "isolation_forest";
+
 export interface AnomalyDetectionResult {
   entityId: string;
   anomalyType: AnomalyType;
@@ -266,6 +268,10 @@ export interface AnomalyDetectionResult {
   threshold: number;
   metrics: WaitingMetrics | HandoffMetrics | FocusMetrics;
   dominantFeature: string | null;
+  /** The method that judged this row; null if it had no evidence, so wasn't compared. */
+  method: DetectionMethod | null;
+  /** How many rows of this kind were compared. */
+  sampleSize: number;
 }
 
 export interface ProjectAnomalyResults {
@@ -289,6 +295,8 @@ export interface InsightNarrativeResult {
   metrics: WaitingMetrics | HandoffMetrics | FocusMetrics;
   narrative: string;
   dominantFeature: string | null;
+  method: DetectionMethod | null;
+  sampleSize: number;
 }
 
 export interface ProjectInsightNarratives {

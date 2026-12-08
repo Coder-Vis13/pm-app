@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
+import { computeBaselines, INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
 import type { StatusType, Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendAs, sendJson } from "./support/http";
@@ -61,7 +61,7 @@ async function createProjectWithIdleTask(api: TestApi, owner: TestUser) {
     "blocked",
   ]);
 
-  return { workspaceId: project.workspaceId, projectId: project.projectId, idleTask };
+  return { ...project, idleTask };
 }
 
 async function readInsights(api: TestApi, user: TestUser, projectId: string): Promise<Insight[]> {
@@ -154,6 +154,41 @@ test("reading a Project with no stored Insights computes them", async (t) => {
     stored!.map((row) => row.id).sort(),
     insights.map((row) => row.id).sort()
   );
+});
+
+test("a Baseline is each measure's median over the compared rows, not the mean", () => {
+  const compared = (concurrentInProgress: number, tasksStarted: number) => ({
+    method: "iqr" as const,
+    metrics: { userId: "someone", concurrentInProgress, tasksStarted },
+  });
+  const notCompared = { method: null, metrics: { userId: "idler", concurrentInProgress: 0, tasksStarted: 0 } };
+
+  const baselines = computeBaselines([compared(3, 9), compared(1, 2), notCompared, compared(40, 4), compared(2, 3)]);
+
+  // In order: 1, 2, 3, 40 and 2, 3, 4, 9.
+  assert.deepEqual(baselines, { concurrentInProgress: 2.5, tasksStarted: 3.5 });
+});
+
+// IC-4, IC-5: the Baseline is the median over the rows detection compared.
+test("a stored Insight records its method, sample size and a Baseline for each of its measures", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProjectWithIdleTask(api, owner);
+  // Never Idle, so not compared: counting them would make the typical number of idle periods 0.
+  for (let i = 0; i < 5; i++) {
+    await createTaskIn(api, owner, project, `Never Idle ${i}`);
+  }
+
+  const insights = await readInsights(api, owner, project.projectId);
+  const { metrics } = waitingInsightFor(insights, project.idleTask.id);
+
+  assert.equal(metrics.method, "iqr");
+  assert.equal(metrics.sampleSize, 4);
+  const baselines = metrics.baselines as Record<string, number>;
+  assert.deepEqual(Object.keys(baselines).sort(), ["currentIdleHours", "idleHours", "idleSegmentCount"]);
+  // Idle periods are 1, 1, 1 and 2: the median is 1, where the mean would be 1.25.
+  assert.equal(baselines.idleSegmentCount, 1);
 });
 
 test("changing a Task's Status recomputes the Insights on the next read", async (t) => {

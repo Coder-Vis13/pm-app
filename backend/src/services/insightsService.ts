@@ -7,12 +7,17 @@
  *   metricsExtractorService → anomalyDetectionService → insightNarrativeService → project_insights
  *
  * This module coordinates the stages above and persists results.
- * It performs no feature engineering, ML, statistics, or narrative templating.
+ * It performs no feature engineering, ML, or narrative templating; the only
+ * statistic it computes is each measure's Baseline (a median), stored with
+ * the Insights.
  */
 
+import { median } from "simple-statistics";
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
 import {
+  AnomalyDetectionResult,
+  AnomalyType,
   InsightNarrativeResult,
   ProjectInsight,
   StatusType,
@@ -203,10 +208,35 @@ function flattenNarratives(
   ];
 }
 
+/**
+ * Each measure's Baseline (IC-4): its median over the rows detection compared.
+ * Every numeric field of a row's metrics is a measure.
+ */
+export function computeBaselines(
+  results: Pick<AnomalyDetectionResult, "method" | "metrics">[]
+): Record<string, number> {
+  const valuesByMeasure = new Map<string, number[]>();
+
+  for (const { method, metrics } of results) {
+    if (method === null) continue;
+    for (const [measure, value] of Object.entries(metrics)) {
+      if (typeof value !== "number" || !Number.isFinite(value)) continue;
+      const values = valuesByMeasure.get(measure) ?? [];
+      values.push(value);
+      valuesByMeasure.set(measure, values);
+    }
+  }
+
+  return Object.fromEntries(
+    [...valuesByMeasure].map(([measure, values]) => [measure, median(values)])
+  );
+}
+
 /** Map narrated pipeline output into project_insights insert rows. */
 function toInsertRows(
   projectId: string,
   insights: InsightNarrativeResult[],
+  baselines: Record<AnomalyType, Record<string, number>>,
   computedAt: string
 ): InsightInsertRow[] {
   return insights.map((insight) => ({
@@ -218,6 +248,9 @@ function toInsertRows(
     metrics: {
       ...insight.metrics,
       threshold: insight.threshold,
+      method: insight.method,
+      sampleSize: insight.sampleSize,
+      baselines: baselines[insight.anomalyType],
     },
     narrative: insight.narrative,
     computed_at: computedAt,
@@ -247,7 +280,12 @@ export async function computeProjectInsights(
   const anomalies = detectProjectAnomalies(metrics, detectionConfig);
   const narratives = generateProjectNarratives(anomalies, narrativeContext);
   const flaggedInsights = flattenNarratives(narratives);
-  const rows = toInsertRows(projectId, flaggedInsights, computedAt);
+  const baselines = {
+    waiting: computeBaselines(anomalies.waiting),
+    handoff: computeBaselines(anomalies.handoffs),
+    focus: computeBaselines(anomalies.focus),
+  };
+  const rows = toInsertRows(projectId, flaggedInsights, baselines, computedAt);
 
   const result = await replaceProjectInsights(projectId, rows);
 

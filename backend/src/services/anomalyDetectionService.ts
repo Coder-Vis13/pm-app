@@ -17,6 +17,7 @@ import { IsolationForest } from "isolation-forest";
 import { quantile } from "simple-statistics";
 import {
   AnomalyDetectionResult,
+  DetectionMethod,
   FocusMetrics,
   HandoffMetrics,
   ProjectMetrics,
@@ -67,6 +68,9 @@ interface IndexedMetric<T> {
   vector: number[];
   metrics: T;
 }
+
+/** A method's verdict on one row, before the method and sample size are added. */
+type Verdict = Omit<AnomalyDetectionResult, "method" | "sampleSize">;
 
 interface ResolvedConfig {
   iqrSampleLimit: number;
@@ -337,14 +341,16 @@ function buildRes<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>(
     threshold: 0,
     metrics,
     dominantFeature: null,
+    method: null,
+    sampleSize: 0,
   };
 }
 
 function detectWithIqr<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>(
   rows: IndexedMetric<T>[],
   anomalyType: AnomalyType
-): Map<number, AnomalyDetectionResult> {
-  const results = new Map<number, AnomalyDetectionResult>();
+): Map<number, Verdict> {
+  const results = new Map<number, Verdict>();
   if (rows.length === 0) return results;
 
   const vectors = rows.map((row) => row.vector);
@@ -412,8 +418,8 @@ function detectWithIsolationForest<T extends WaitingMetrics | HandoffMetrics | F
   rows: IndexedMetric<T>[],
   anomalyType: AnomalyType,
   config: ResolvedConfig
-): Map<number, AnomalyDetectionResult> {
-  const results = new Map<number, AnomalyDetectionResult>();
+): Map<number, Verdict> {
+  const results = new Map<number, Verdict>();
   if (rows.length === 0) return results;
 
   const orderedRows = [...rows].sort((a, b) => compareVectors(a.vector, b.vector));
@@ -480,17 +486,22 @@ if (!hasAnomalyEvidence(anomalyType, item)) continue;
     });
   }
 
-  if (validRows.length === 0) return output;
+  const sampleSize = validRows.length;
+  for (const result of output) result.sampleSize = sampleSize;
+
+  if (sampleSize === 0) return output;
 
   // IQR is used for small samples where a tree-based model has limited
   // observations; Isolation Forest is used once enough observations exist for multivariate isolation to provide a more useful signal.
+  const method: DetectionMethod =
+    sampleSize < config.iqrSampleLimit ? "iqr" : "isolation_forest";
   const detected =
-    validRows.length < config.iqrSampleLimit
+    method === "iqr"
       ? detectWithIqr(validRows, anomalyType)
       : detectWithIsolationForest(validRows, anomalyType, config);
 
-  for (const [index, result] of detected) {
-    output[index] = result;
+  for (const [index, verdict] of detected) {
+    output[index] = { ...verdict, method, sampleSize };
   }
 
   return output;

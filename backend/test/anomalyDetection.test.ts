@@ -53,3 +53,31 @@ test("Math.random is restored after a run, including when the model throws", (t)
   assert.throws(() => detectWaitingAnomalies(rows), /model failed/);
   assert.equal(Math.random, original);
 });
+
+// IC-5: each result says which method judged it and how many rows it was compared with.
+
+test("with 15 or more rows with evidence, each result reports Isolation Forest and the sample size", () => {
+  const results = detectWaitingAnomalies(rows);
+
+  assert.deepEqual(
+    [...new Set(results.map((result) => `${result.method} of ${result.sampleSize}`))],
+    ["isolation_forest of 30"]
+  );
+});
+
+test("with fewer rows, each compared result reports IQR; a row with no evidence was not compared", () => {
+  const neverIdle = { taskId: "never-idle", idleHours: 0, idleSegmentCount: 0, currentIdleHours: 0 };
+
+  const results = detectWaitingAnomalies([...rows.slice(0, 4), neverIdle]);
+
+  assert.deepEqual(
+    results.map((result) => [result.entityId, result.method, result.sampleSize]),
+    [
+      ["task-0", "iqr", 4],
+      ["task-1", "iqr", 4],
+      ["task-2", "iqr", 4],
+      ["task-3", "iqr", 4],
+      ["never-idle", null, 4],
+    ]
+  );
+});

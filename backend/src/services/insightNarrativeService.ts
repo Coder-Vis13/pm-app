@@ -229,6 +229,8 @@ function toInsightResult(
     metrics: result.metrics,
     narrative,
     dominantFeature: result.dominantFeature,
+    method: result.method,
+    sampleSize: result.sampleSize,
   };
 }
 

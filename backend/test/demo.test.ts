@@ -4,7 +4,6 @@ import { createDemoData } from "../src/demo/demoData";
 import { resetDemoWorkspace, seedDemoWorkspace, seedSteps } from "../src/services/demoSeedService";
 import { AppError } from "../src/lib/errors";
 import {
-  IQR_THRESHOLD,
   ISOLATION_FOREST_MIN_SAMPLES,
   ISOLATION_FOREST_THRESHOLD,
   type AnomalyType,
@@ -482,13 +481,35 @@ test("enough seeded Tasks have Idle Time that Waiting Insights come from Isolati
 
   const waiting = insights.filter((insight) => insight.insight_type === "waiting");
   assert.ok(waiting.length > 0);
-  // An Insight records only its cutoff, not the method or sample count, so the cutoff
-  // tells the two apart: IQR flags above IQR_THRESHOLD, Isolation Forest at its own.
-  assert.notEqual(ISOLATION_FOREST_THRESHOLD, IQR_THRESHOLD);
-  assert.ok(
-    waiting.every((insight) => insight.metrics?.threshold === ISOLATION_FOREST_THRESHOLD),
-    JSON.stringify(waiting)
-  );
+  for (const insight of waiting) {
+    assert.equal(insight.metrics?.method, "isolation_forest");
+    assert.equal(insight.metrics?.threshold, ISOLATION_FOREST_THRESHOLD);
+    assert.equal(insight.metrics?.sampleSize, idleTaskCount);
+  }
+});
+
+test("every seeded Insight records its method, sample size and a Baseline for each of its measures", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+
+  const { insights } = await setUpDemoAndReadInsights(api);
+
+  const measures: Record<string, string[]> = {
+    waiting: ["currentIdleHours", "idleHours", "idleSegmentCount"],
+    handoff: ["averageGapHours", "handoffCount", "maxGapHours", "statusTransitionDelayHours"],
+    focus: ["concurrentInProgress", "tasksStarted"],
+  };
+  for (const insight of insights) {
+    const { method, sampleSize, baselines } = insight.metrics as {
+      method: string;
+      sampleSize: number;
+      baselines: Record<string, number>;
+    };
+    assert.ok(method === "iqr" || method === "isolation_forest", `method ${method}`);
+    assert.ok(sampleSize > 0, `sample size ${sampleSize}`);
+    assert.deepEqual(Object.keys(baselines).sort(), measures[insight.insight_type]);
+    assert.ok(Object.values(baselines).every((value) => typeof value === "number" && value >= 0));
+  }
 });
 
 // Ticket 24 must leave Atlas's Health no worse than before it (90edafd): Healthy, score 81,
