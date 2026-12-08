@@ -356,7 +356,31 @@ async function setUpDemoAndReadInsights(api: TestApi) {
   return { demoVisitor, projectId: projectId!, insights };
 }
 
-// Isolation Forest is random, so these assert a margin, never an exact list (IC-2).
+// IC-10. Ids differ between Demo Workspaces, so Insights are matched by what they're
+// about. Scores are rounded because open Idle Time grows between the two reads.
+test("two freshly seeded Demo Workspaces get the same Insights with the same scores", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+
+  const describeInsights = async () => {
+    const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
+    const tasks = await listTasks(api, demoVisitor, projectId);
+    const titles = new Map(tasks.map((task) => [task.id, task.title]));
+    return insights
+      .map((insight) => {
+        const subject =
+          insight.entity_id === demoVisitor.id
+            ? "Demo Visitor"
+            : titles.get(insight.entity_id!) ?? insight.entity_id;
+        return `${insight.insight_type} | ${subject} | ${insight.score!.toFixed(2)}`;
+      })
+      .sort();
+  };
+
+  assert.deepEqual(await describeInsights(), await describeInsights());
+});
+
+// These assert a margin, never an exact list (IC-2): results still change as time passes.
 test("the seeded Project shows 8–12 Insights of every kind, always including the curated ones", async (t) => {
   const api = await startApi();
   t.after(api.close);

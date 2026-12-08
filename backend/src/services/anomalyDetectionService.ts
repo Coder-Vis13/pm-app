@@ -7,6 +7,9 @@
  * - sample size < 15  → upper-fence IQR (Q3 + 1.5 × IQR)
  * - sample size >= 15 → in-memory Isolation Forest (fresh model each run)
  *
+ * Identical data gives identical results (IC-10): Isolation Forest runs with a
+ * fixed random seed, on rows ordered by their measured values.
+ *
  * No database access, persistence, feature extraction, or narrative generation.
  */
 
@@ -83,6 +86,9 @@ const DEFAULT_CONFIG: ResolvedConfig = {
   isolationForestThreshold: ISOLATION_FOREST_THRESHOLD,
   isolationForestTrees: 100,
 };
+
+/** Fixed, so identical data always builds the same trees. */
+const ISOLATION_FOREST_SEED = 42;
 
 const IQR_MULTIPLIER = 1.5;
 const QUANTILE_Q1 = 0.25;
@@ -367,6 +373,39 @@ function detectWithIqr<T extends WaitingMetrics | HandoffMetrics | FocusMetrics>
 }
 
 
+// A small seeded generator (mulberry32) returning values in [0, 1), like Math.random.
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The library has no seed option and calls Math.random, so replace it while
+// `run` executes. `run` must be synchronous, so no other code sees the swap.
+function withSeededRandom<R>(seed: number, run: () => R): R {
+  const originalRandom = Math.random;
+  Math.random = seededRandom(seed);
+  try {
+    return run();
+  } finally {
+    Math.random = originalRandom;
+  }
+}
+
+// Orders rows by their measured values, never their ids, which differ between
+// Demo Workspaces. Rows with identical values are interchangeable.
+function compareVectors(a: number[], b: number[]): number {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
 // Uses the library's native Isolation Forest score.
 // Unlike the IQR score, this score has algorithm-specific semantics derived from the isolation-tree path lengths.
 function detectWithIsolationForest<T extends WaitingMetrics | HandoffMetrics | FocusMetrics,>(
@@ -377,18 +416,19 @@ function detectWithIsolationForest<T extends WaitingMetrics | HandoffMetrics | F
   const results = new Map<number, AnomalyDetectionResult>();
   if (rows.length === 0) return results;
 
-  const trainingRows = rows.map((row) => vectorToDataObject(row.vector));
+  const orderedRows = [...rows].sort((a, b) => compareVectors(a.vector, b.vector));
+  const trainingRows = orderedRows.map((row) => vectorToDataObject(row.vector));
   const forest = new IsolationForest(
     config.isolationForestTrees,
     Math.min(256, trainingRows.length)
   );
 
   // Train a fresh, in-memory model for this project snapshot only.
-  forest.fit(trainingRows);
+  withSeededRandom(ISOLATION_FOREST_SEED, () => forest.fit(trainingRows));
   const scores = forest.scores();
 
-  for (let i = 0; i < rows.length; i++) {
-  const row = rows[i];
+  for (let i = 0; i < orderedRows.length; i++) {
+  const row = orderedRows[i];
   const score = scores[i] ?? 0;
 
     results.set(row.index, {

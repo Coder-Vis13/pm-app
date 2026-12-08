@@ -720,7 +720,7 @@ export function createDemoData(): DemoData {
     }),
   ];
 
-  // Atlas's Insights (spec IC-1, IC-2), checked offline over many runs:
+  // Atlas's Insights (spec IC-1, IC-2), checked offline across a Demo Workspace's lifetime:
   // - Waiting (Isolation Forest, 35 Tasks with Idle Time): the payments work has been
   //   Blocked since July, the API contract goes Waiting on the payment provider again
   //   and again, and the regression suite was Blocked for a month and is Waiting again.
@@ -729,10 +729,11 @@ export function createDemoData(): DemoData {
   //   the onboarding design had Unassigned Gaps of weeks; release analytics had four
   //   Handoffs.
   // - Focus (IQR): the Demo Visitor has the most Tasks Started; Lina has the most In Progress.
-  // Isolation Forest is random, so each flagged Task stands out on its own measure
-  // (total, count or current Idle; average gap, longest gap, count or status delay)
-  // to stay well above the 0.65 cutoff on every load, and the finished Subtasks add
-  // ordinary rows to compare against. Re-run the offline check after changing this.
+  // Isolation Forest runs with a fixed seed (IC-10), so identical data gives identical
+  // Insights, but durations grow with time. So each flagged Task stands out on its own
+  // measure (total, count or current Idle; average gap, longest gap, count or status
+  // delay) to stay well above the 0.65 cutoff, and the finished Subtasks add ordinary
+  // rows to compare against. Re-run the offline check after changing this.
   const taskHistory: TaskHistory[] = [
     createHistory("h-001", taskIds.scope, userIds.visitor, "2026-08-01T09:00:00.000Z", "to_do"),
     createHistory("h-002", taskIds.scope, userIds.visitor, "2026-08-02T09:00:00.000Z", "in_progress"),
