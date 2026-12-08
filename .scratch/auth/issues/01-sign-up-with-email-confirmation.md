@@ -11,7 +11,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] API test: a user created with email + password + name (helper beside the existing registered-user helper) has their token accepted, isn't treated as a Demo Visitor (`/api/demo/*` → 403), and has a Workspace they own
 - [x] API test: that user's name, as seen through the API (e.g. the Workspace's Members), is the name given at sign-up; without a name it falls back to the email's local part
@@ -19,3 +19,7 @@
 - [x] Manual: sign up → "check your email" → confirmation email in Mailpit → link confirms and lands on the local frontend
 - [x] Manual: signing up again with the same email shows the "already registered" error
 - [x] Manual: a weak or invalid input shows a clear inline error
+
+## Comments
+
+- 2026-12-08: Done on `feature/auth`. Full backend suite: 131/132; the one failure (demo.test.ts "seeded Project's Health is no worse than before ticket 24": 6 overdue Tasks) is pre-existing on `main` and untouched by this ticket, so that box stays unticked. Deviations: local redirect allow-list accepts any localhost port; the confirmation link signs the user in and lands on `/app`; an expired/invalid link is shown on `/signup`.
