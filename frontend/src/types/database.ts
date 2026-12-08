@@ -147,6 +147,8 @@ export interface ProjectInsight {
   entity_label?: string | null;
   /** The Task's current Status; null on a Member's Insight. */
   entity_status?: StatusType | null;
+  /** Unfinished Tasks depending on the Task; 0 if Done, null on a Member's Insight. */
+  tasks_held_up?: number | null;
 }
 
 export interface TaskAssignee {

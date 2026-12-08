@@ -22,6 +22,8 @@ interface Insight {
   insight_type: string;
   entity_id: string;
   entity_status: StatusType | null;
+  tasks_held_up: number | null;
+  score: number;
   metrics: Record<string, unknown>;
   narrative: string;
   computed_at: string;
@@ -284,6 +286,85 @@ test("a Handoff Insight reports its Task's Status, and the Insight count stays w
   const reopened = await readInsights(api, owner, projectId);
   assertRecomputed(reopened, afterDone);
   assert.deepEqual(describeInsights(reopened), [["handoff", handedOffTask.id, "to_do"]]);
+});
+
+/** Makes `dependentTask` depend on `blockingTask`. */
+async function addDependency(api: TestApi, user: TestUser, blockingTask: Task, dependentTask: Task) {
+  await sendAs(
+    api,
+    user,
+    "POST",
+    "/api/dependencies",
+    { blockingTaskId: blockingTask.id, blockedTaskId: dependentTask.id },
+    201
+  );
+}
+
+// IC-6: Dependencies aren't Task History, so the count is worked out on each read
+// rather than stored with the Insight.
+test("a Task Insight says how many unfinished Tasks its Task holds up, directly or down a chain", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProjectWithIdleTask(api, owner);
+  const { projectId, idleTask } = project;
+  const stored = await readInsights(api, owner, projectId);
+  assert.equal(waitingInsightFor(stored, idleTask.id).tasks_held_up, 0);
+
+  const direct = await createTaskIn(api, owner, project, "Direct");
+  const indirect = await createTaskIn(api, owner, project, "Indirect");
+  const finished = await setStatuses(api, owner, await createTaskIn(api, owner, project, "Finished"), ["done"]);
+  await addDependency(api, owner, idleTask, direct);
+  await addDependency(api, owner, direct, indirect);
+  await addDependency(api, owner, idleTask, finished);
+
+  const insights = await readInsights(api, owner, projectId);
+  assert.equal(waitingInsightFor(insights, idleTask.id).tasks_held_up, 2);
+});
+
+/**
+ * A Project with two Waiting Insights: eight Tasks are Blocked once, so both the
+ * Task Blocked twice and the one Blocked four times stand out, the latter more.
+ */
+async function createProjectWithTwoIdleTasks(api: TestApi, owner: TestUser) {
+  const project = await createProject(api, owner, "Order project");
+  const blockedTimes = async (title: string, times: number) =>
+    setStatuses(
+      api,
+      owner,
+      await createTaskIn(api, owner, project, title),
+      Array.from({ length: times }, () => ["to_do", "blocked"] as const).flat()
+    );
+
+  for (let i = 0; i < 8; i++) await blockedTimes(`Once ${i}`, 1);
+  const twice = await blockedTimes("Twice", 2);
+  const fourTimes = await blockedTimes("Four times", 4);
+
+  return { ...project, twice, fourTimes };
+}
+
+// IC-6: "what to fix first" comes before "most unusual"; a Done Task holds up
+// nothing and its Insight comes last.
+test("Insights list the Task holding up the most first, and a Done Task's Insight last", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProjectWithTwoIdleTasks(api, owner);
+  const { projectId, twice, fourTimes } = project;
+  // Waiting Insights only: these edits can also make a Status Interval stand out.
+  const listed = async () =>
+    (await readInsights(api, owner, projectId))
+      .filter((row) => row.insight_type === "waiting")
+      .map((row) => [row.entity_id, row.tasks_held_up]);
+  assert.deepEqual(await listed(), [[fourTimes.id, 0], [twice.id, 0]]);
+
+  await addDependency(api, owner, twice, await createTaskIn(api, owner, project, "Dependent"));
+
+  assert.deepEqual(await listed(), [[twice.id, 1], [fourTimes.id, 0]]);
+
+  await setStatuses(api, owner, twice, ["done"]);
+
+  assert.deepEqual(await listed(), [[fourTimes.id, 0], [twice.id, 0]]);
 });
 
 test("adding or removing an Assignee recomputes the Insights on the next read", async (t) => {

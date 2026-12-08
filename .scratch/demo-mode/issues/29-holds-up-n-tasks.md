@@ -15,10 +15,21 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 
 **Status:** ready-for-agent
 
-- [ ] Waiting and Handoff Insights carry a held-up count that includes indirect Dependents, counts each Task once, and excludes Done Tasks
-- [ ] Cards show "Holds up N Task(s)", with correct singular and plural, only when N > 0
-- [ ] The Insights list is ordered by held-up count, then score. The chip filters keep that order.
-- [ ] Insights about Done Tasks sort last and show no held-up line
-- [ ] Tests cover direct, indirect, diamond-shaped (Task reachable twice) and Done-Dependent cases
-- [ ] Backend `npm test` and `npm run build` pass, and frontend lint and build pass
+- [x] Waiting and Handoff Insights carry a held-up count that includes indirect Dependents, counts each Task once, and excludes Done Tasks
+- [x] Cards show "Holds up N Task(s)", with correct singular and plural, only when N > 0
+- [x] The Insights list is ordered by held-up count, then score. The chip filters keep that order.
+- [x] Insights about Done Tasks sort last and show no held-up line
+- [x] Tests cover direct, indirect, diamond-shaped (Task reachable twice) and Done-Dependent cases
+- [x] Backend `npm test` and `npm run build` pass, and frontend lint and build pass
 - [ ] Checked in the browser on the demo overview
+
+## Comments
+
+2026-12-08: Built test-first; code review and browser check still to do.
+
+- `countTasksHeldUp` in `backend/src/utils/graph.ts` is the reusable "Tasks held up" number for ticket 30. It uses `getTransitiveDependents`.
+- A Done Task partway down a chain isn't counted, but the unfinished Tasks beyond it are.
+- Insights carry `tasks_held_up`, worked out on each read and not stored, because adding or removing a Dependency doesn't recompute Insights. It is 0 for a Done Task and null on a Focus Insight.
+- Order: Done Task Insights last; then count, Task before Member at the same count, score, and the old tie-breaks. So Focus Insights follow every unfinished Task Insight.
+- Chip filtering already keeps list order (covered in `frontend/test/insight-chips.test.ts`). The card line has no component test (no component test setup).
+- On a fresh demo the order starts "Finalize API contract" (holds up 3), then "Resolve payment-service integration" (2). Focus cards are 7th and 8th, so they show only after "Show all" or under the Focus chip.

@@ -88,6 +88,11 @@ export function InsightCard({
           <p className="text-sm leading-relaxed text-neutral-500">
             {card.explanation}
           </p>
+          {card.heldUp && (
+            <p className="mt-1.5 text-sm font-medium text-neutral-900">
+              {card.heldUp}
+            </p>
+          )}
         </div>
         {card.comparison && <ComparisonPanel comparison={card.comparison} />}
       </div>

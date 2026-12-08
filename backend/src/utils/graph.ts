@@ -1,4 +1,4 @@
-import { TaskDep } from "../types/database";
+import { Task, TaskDep } from "../types/database";
 
 
 // Tasks waiting on this task to finish
@@ -29,4 +29,24 @@ export function getTransitiveDependents(
   }
 
   return result;
+}
+
+
+/**
+ * How many Tasks `taskId` holds up (IC-6): its Dependent Tasks, direct or
+ * indirect, that aren't Done, each counted once. A Done Task partway down a
+ * chain isn't counted, but the Tasks beyond it still are. `tasks` is the
+ * Project's Tasks.
+ */
+export function countTasksHeldUp(
+  taskId: string,
+  deps: TaskDep[],
+  tasks: Pick<Task, "id" | "status">[]
+): number {
+  const unfinished = new Set(
+    tasks.filter((task) => task.status !== "done").map((task) => task.id)
+  );
+  return [...getTransitiveDependents(taskId, deps)].filter((id) =>
+    unfinished.has(id)
+  ).length;
 }
