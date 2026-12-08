@@ -47,14 +47,14 @@ export function insightChips(cards: { type: InsightType }[]): InsightChip[] {
 }
 
 /** How many Insights the panel shows before "Show all" is pressed. */
-export const COLLAPSED_INSIGHT_COUNT = 4;
+const COLLAPSED_INSIGHT_COUNT = 4;
 
 /**
  * The Insights the panel shows for a filter (ticket 24): the first few until
  * expanded, then every one. `showAllCount` is the N of the "Show all (N)"
  * toggle, or null when the filter has too few Insights to need it.
  */
-export function insightPanel<Card extends { type: InsightType }>(
+export function insightPanelView<Card extends { type: InsightType }>(
   cards: Card[],
   filter: InsightFilter,
   expanded: boolean

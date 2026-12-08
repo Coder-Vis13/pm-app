@@ -7,7 +7,7 @@ import type {
 import {
   activeInsightFilter,
   insightChips,
-  insightPanel,
+  insightPanelView,
 } from "@/lib/insight-chips";
 import { cn } from "@/lib/utils";
 import { InsightCard } from "./InsightCard";
@@ -28,7 +28,7 @@ export function ProjectInsights({
   const [expanded, setExpanded] = useState(false);
   const chips = insightChips(cards);
   const filter = activeInsightFilter(chips, chosen);
-  const { visible, showAllCount } = insightPanel(cards, filter, expanded);
+  const { visible, showAllCount } = insightPanelView(cards, filter, expanded);
 
   return (
     <div className="space-y-4">
