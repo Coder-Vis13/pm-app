@@ -138,7 +138,7 @@ test("each Atlas Section lists its own top-level Tasks, in the launch story's or
   const topLevelTitles = (sectionId: string) =>
     tasks
       .filter((task) => task.section_id === sectionId && task.parent_task_id === null)
-      .sort((a, b) => a.position - b.position)
+      .sort((a, b) => a.position! - b.position!)
       .map((task) => task.title);
   const titlesByName = Object.fromEntries(
     sections.map((section: { id: string; name: string }) => [section.name, topLevelTitles(section.id)])
