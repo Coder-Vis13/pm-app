@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**01: [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md)**, once the prerequisite above is met.
+**01: [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md)**. Prerequisite met 2026-12-08: the demo stack was fast-forwarded into `main`.
 
 ## Sequence
 
@@ -18,7 +18,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
-| 01 | [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md) | none | Not Started |
+| 01 | [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md) | none | In Progress |
 | 02 | [Sign in with email and password](issues/02-sign-in-with-email-and-password.md) | 01 | Not Started |
 | 03 | [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md) | 02 | Not Started |
 | 04 | [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md) | 01, 02 | Not Started |
@@ -32,3 +32,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 ## Progress
 
 - 2026-12-08: Tickets created from the combined spec's Authentication phase. Owner decisions: Sign out is for real users only, demo visitors don't get it; 05 stays a separate owner ticket.
+- 2026-12-08: Demo stack fast-forwarded into `main` and pushed. Integration branch `feature/auth` created; ticket 01 In Progress.
