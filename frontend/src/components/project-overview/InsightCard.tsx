@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Workflow } from "lucide-react";
 import type { InsightCardViewModel } from "@/data/project-overview/formatters";
 import type { BaselineComparison } from "@/lib/insight-comparison";
 import { InsightIconTile } from "@/components/insights/InsightIconTile";
@@ -48,18 +48,28 @@ export function InsightCard({
           "hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5"
       )}
     >
-      <div className="mb-3 flex items-start justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
           <InsightIconTile type={card.type} />
           {card.typeLabel}
           {card.taskDone && <StatusBadge status="done" />}
         </span>
-        {taskId && (
-          <ArrowUpRight
-            className="size-3.5 shrink-0 text-neutral-300 transition-colors group-hover:text-neutral-500"
-            strokeWidth={1.75}
-          />
-        )}
+        <span className="flex shrink-0 items-center gap-3">
+          {/* What to fix first, so it sits apart from the text and lines up
+              down the list. */}
+          {card.heldUp && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50/60 px-2.5 py-0.5 text-xs font-medium text-brand-700 tabular-nums">
+              <Workflow className="size-3" strokeWidth={1.75} aria-hidden />
+              {card.heldUp}
+            </span>
+          )}
+          {taskId && (
+            <ArrowUpRight
+              className="size-3.5 text-neutral-300 transition-colors group-hover:text-neutral-500"
+              strokeWidth={1.75}
+            />
+          )}
+        </span>
       </div>
 
       {/* Wide cards set the figures beside the text, in a column of fixed width
@@ -88,11 +98,6 @@ export function InsightCard({
           <p className="text-sm leading-relaxed text-neutral-500">
             {card.explanation}
           </p>
-          {card.heldUp && (
-            <p className="mt-1.5 text-sm font-medium text-neutral-900">
-              {card.heldUp}
-            </p>
-          )}
         </div>
         {card.comparison && <ComparisonPanel comparison={card.comparison} />}
       </div>

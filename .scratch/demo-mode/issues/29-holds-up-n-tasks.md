@@ -37,3 +37,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 2026-12-08: Code-review fixes, behaviour unchanged. The `countTasksHeldUp` unit tests are now HTTP tests in `backend/test/insights.test.ts`, the "a Done Task holds up none" rule is inside `countTasksHeldUp`, and the glossary defines **Tasks Held Up**. Counting past a Done Task partway down a chain still awaits an owner decision. Browser check still to do.
 
 2026-12-08, browser check on the demo overview against the local Supabase stack (an existing demo, not a fresh one): lines read "Holds up 3 Tasks", "2 Tasks" and "1 Task"; cards with none showed no line; the order was by count, then Focus, with the Done card last; the Waiting, Handoffs and Focus chips kept that order. Not checked in the browser: the order updating after marking a Task Done or changing a Dependency.
+
+2026-12-08, follow-up (owner feedback: the line was lost among the text): "Holds up N Tasks" is now a light outlined pill (pale pink, medium weight, small icon; a solid version was rejected as too heavy) at the top right of the card header, beside the open arrow. Frontend tests (103), lint and build passed; checked in the browser at one window width. Accepted by the owner, 2026-12-08.
+
+2026-12-08, owner decision: keep counting past a Done Task partway down a chain (the current behaviour).
