@@ -21,7 +21,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 01 | [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md) | none | Done |
 | 02 | [Sign in with email and password](issues/02-sign-in-with-email-and-password.md) | 01 | Done |
 | 03 | [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md) | 02 | Done |
-| 04 | [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md) | 01, 02 | Not Started |
+| 04 | [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md) | 01, 02 | In Progress |
 | 05 | [Production email: Brevo SMTP and confirmation on](issues/05-production-email-brevo-smtp.md) | 01 | Not Started |
 
 ## Picking the next ticket
@@ -40,3 +40,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 03 In Progress on `feature/auth`.
 - 2026-12-08: Ticket 03 code and review cleanups merged into `feature/auth`; still In Progress until the manual browser checks pass.
 - 2026-12-08: Ticket 03 done; owner confirmed all manual checks.
+- 2026-12-08: Ticket 04 In Progress on `feature/auth`.
