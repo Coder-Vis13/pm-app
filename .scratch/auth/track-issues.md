@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**02: [Sign in with email and password](issues/02-sign-in-with-email-and-password.md)** (05 is also unblocked; it's an owner ticket).
+**02: [Sign in with email and password](issues/02-sign-in-with-email-and-password.md)**: run its five manual browser checks, then mark it Done. (05 is also unblocked; it's an owner ticket).
 
 ## Sequence
 
@@ -35,3 +35,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Demo stack fast-forwarded into `main` and pushed. Integration branch `feature/auth` created; ticket 01 In Progress.
 - 2026-12-08: Ticket 01 done on `feature/auth` (sign-up page, local confirmation via Mailpit, review fixes). Known pre-existing failure on `main`: demo.test.ts "seeded Project's Health is no worse than before ticket 24" (6 overdue Tasks), not yet ticketed.
 - 2026-12-08: Ticket 02 In Progress on `feature/auth`.
+- 2026-12-08: Ticket 02 code and review fixes merged into `feature/auth`; still In Progress until the manual browser checks pass.
