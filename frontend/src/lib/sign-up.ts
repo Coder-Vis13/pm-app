@@ -12,11 +12,14 @@ export interface SignUpReply {
 
 const FALLBACK_MESSAGE = "Couldn't create your account. Please try again.";
 
+const INVALID_EMAIL_MESSAGE = "Enter a valid email address.";
+const RATE_LIMIT_MESSAGE = "Too many attempts. Please wait a few minutes and try again.";
+
 const MESSAGES_BY_CODE: Record<string, string> = {
-  email_address_invalid: "Enter a valid email address.",
-  validation_failed: "Enter a valid email address.",
-  over_email_send_rate_limit: "Too many attempts. Please wait a few minutes and try again.",
-  over_request_rate_limit: "Too many attempts. Please wait a few minutes and try again.",
+  email_address_invalid: INVALID_EMAIL_MESSAGE,
+  validation_failed: INVALID_EMAIL_MESSAGE,
+  over_email_send_rate_limit: RATE_LIMIT_MESSAGE,
+  over_request_rate_limit: RATE_LIMIT_MESSAGE,
 };
 
 const ALREADY_REGISTERED_CODES = new Set(["user_already_exists", "email_exists"]);
