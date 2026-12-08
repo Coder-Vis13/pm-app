@@ -13,9 +13,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] API test: a user created with email + password + name (helper beside the existing registered-user helper) has their token accepted, isn't treated as a Demo Visitor (`/api/demo/*` → 403), and has a Workspace they own
-- [ ] API test: that user's name, as seen through the API (e.g. the Workspace's Members), is the name given at sign-up; without a name it falls back to the email's local part
+- [x] API test: a user created with email + password + name (helper beside the existing registered-user helper) has their token accepted, isn't treated as a Demo Visitor (`/api/demo/*` → 403), and has a Workspace they own
+- [x] API test: that user's name, as seen through the API (e.g. the Workspace's Members), is the name given at sign-up; without a name it falls back to the email's local part
 - [ ] Full backend suite still passes with email confirmation on locally (tests create users already confirmed)
-- [ ] Manual: sign up → "check your email" → confirmation email in Mailpit → link confirms and lands on the local frontend
-- [ ] Manual: signing up again with the same email shows the "already registered" error
-- [ ] Manual: a weak or invalid input shows a clear inline error
+- [x] Manual: sign up → "check your email" → confirmation email in Mailpit → link confirms and lands on the local frontend
+- [x] Manual: signing up again with the same email shows the "already registered" error
+- [x] Manual: a weak or invalid input shows a clear inline error
