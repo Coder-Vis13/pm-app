@@ -9,9 +9,9 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Manual: no session → landing shows Try the demo, Sign up, Sign in; each works
-- [ ] Manual: demo session → landing shows Continue your demo, Sign up, Sign in; Sign up/Sign in end the demo session and open the page
-- [ ] Manual: Create account in the demo banner ends the demo and opens `/signup`
-- [ ] Manual: "or try the demo" on `/login` and `/signup` lands in a seeded Demo Workspace; a failure shows an error and Retry
+- [x] Manual: no session → landing shows Try the demo, Sign up, Sign in; each works
+- [x] Manual: demo session → landing shows Continue your demo, Sign up, Sign in; Sign up/Sign in end the demo session and open the page
+- [x] Manual: Create account in the demo banner ends the demo and opens `/signup`
+- [x] Manual: "or try the demo" on `/login` and `/signup` lands in a seeded Demo Workspace; a failure shows an error and Retry
