@@ -43,7 +43,7 @@ Open the live app (linked at the top) and choose **Try the demo**. You become a 
 A two-minute tour:
 
 1. **Project overview:** project health, progress by status and section, and the Insights panel.
-2. **Engineering section:** the task table, with priorities, due dates, assignees and dependency counts.
+2. **Build & Test section:** the task table, with priorities, due dates, assignees and dependency counts.
 3. **A task:** open *Implement mobile onboarding* to see its subtasks, dependencies and activity history.
 4. **Change something:** edit a task, then use **Reset demo** in the banner to restore the sample data.
 
