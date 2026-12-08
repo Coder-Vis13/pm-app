@@ -36,10 +36,14 @@ export interface WorkspaceMember {
   created_at: string;
 }
 
-/** A row of `GET /api/workspaces/:workspaceId/members`. */
+/**
+ * A row of `GET /api/workspaces/:workspaceId/members`. `is_owner` marks the
+ * Workspace Owner, whose `role` is always Admin. A Demo Visitor has no email.
+ */
 export interface WorkspaceMemberWithUser
   extends Omit<WorkspaceMember, "created_at"> {
-  app_user?: AppUser | null;
+  is_owner: boolean;
+  app_user?: (Omit<AppUser, "email"> & { email: string | null }) | null;
 }
 
 export interface Project {
