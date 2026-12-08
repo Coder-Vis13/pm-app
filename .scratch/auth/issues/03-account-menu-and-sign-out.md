@@ -9,8 +9,8 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Manual: a real user sees their name and email in the sidebar footer
-- [ ] Manual: Sign out returns to `/`; reopening `/app` redirects to `/`; signing in as someone else shows none of the previous user's data
-- [ ] Manual: a Demo Visitor sees no account menu or Sign out
+- [x] Manual: a real user sees their name and email in the sidebar footer
+- [x] Manual: Sign out returns to `/`; reopening `/app` redirects to `/`; signing in as someone else shows none of the previous user's data
+- [x] Manual: a Demo Visitor sees no account menu or Sign out
