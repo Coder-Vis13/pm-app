@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 // Captured at 2x from the running demo (1440x900 CSS px viewport) with
 // headless Chromium, then cropped to just the content that matters (the
-// Insights and Workflow Signals panels; the Section heading and
-// task table) at one shared size, and saved as WebP. To fit that size, the
-// Insights shot leaves out two of the four cards the overview lists first.
+// Insights panel; the Section heading and task table) at one shared size, and
+// saved as WebP. The Insights shot shows one Waiting and one Handoff Insight
+// with their evidence open; the other cards in the list are left out.
 const SHOT_WIDTH = 2288;
-const SHOT_HEIGHT = 1724;
+const SHOT_HEIGHT = 1508;
 
 const VIEWS = [
   {
@@ -19,7 +19,7 @@ const VIEWS = [
     label: "Insights",
     icon: Radar,
     src: insightsShot,
-    alt: "Insights from the Atlas Mobile Launch overview, 9 in all. A Waiting Insight: Finalize API contract has been Idle for 10 working days in total across 4 periods, against a typical 5 hours, and holds up 3 Tasks. A Handoff Insight: Resolve payment-service integration waited 37 working days for a new Assignee and holds up 2 Tasks. Each has a Status timeline. Below, Workflow signals: 125 working days of idle time, 8 Handoffs and 2 people with a Focus Insight.",
+    alt: "Insights from the Atlas Mobile Launch overview, 9 in all, two shown with their evidence open. A Waiting Insight: Finalize API contract has been Idle for 10 working days in total across 4 periods, against a typical 5 hours, and holds up 3 Tasks. A Handoff Insight: Resolve payment-service integration waited 37 working days for a new Assignee and holds up 2 Tasks. Each has a Status timeline and bars comparing the Task with what is typical here.",
   },
   {
     id: "tasks",

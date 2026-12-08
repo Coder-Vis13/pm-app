@@ -138,8 +138,8 @@ export function LandingPage() {
                 style={enterDelay(100)}
               >
                 <strong className="font-semibold text-white">Flowsight</strong> plans Projects
-                and Tasks like the tools you know, then reads Task History to show where the time
-                went.
+                and Tasks like the tools you know, then shows where the time went, with the
+                evidence to back it up.
               </p>
 
               <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={enterDelay(200)}>
@@ -206,7 +206,8 @@ export function LandingPage() {
               eyebrow="What it does"
               title="Plan the work. Then see how it actually flows."
             >
-              Everything here runs on a Project with weeks of real Task History behind it.
+              Everything here runs on a Project with weeks of Status and Assignee changes behind it.
+              Isolation Forest and IQR flag what&rsquo;s unusual.
             </SectionIntro>
 
             <div role="group" aria-label="Product screenshots" data-reveal className="mt-10">

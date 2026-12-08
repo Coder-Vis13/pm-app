@@ -15,9 +15,9 @@ All in `frontend/`:
 
 **Blocked by:** 25, 26, 27, 28, 29, 31, 33, 34, 35, 36
 
-**Status:** in progress (built and reviewed; waiting for the owner to decide on the edited Insights screenshot)
+**Status:** done
 
-- [ ] Both screenshots are captured from the current demo and share one size
+- [x] Both screenshots are captured from the current demo and share one size
 - [x] Both alt texts match their images, with no mention of the Engineering Section or the old 3 Insights
 - [x] No landing page claim contradicts the demo
 - [x] Frontend tests, lint and build pass
@@ -32,3 +32,7 @@ All in `frontend/`:
 - **Copy:** no change to `landing-copy.ts` or `LandingPage.tsx`. Borderline: the Insights feature block and the hero's Focus line speak only of In Progress Tasks, while a Focus Insight can also be about Tasks Started (the Demo Visitor's own is).
 - **Checks:** frontend tests (103), lint and build pass. In headless Chromium at 1440 and 390 px wide, both images load, switching keeps the frame's height, and there is no horizontal overflow or console error. Text is readable at 1440 px (images shown 1040 px wide); at 390 px (334 px wide) it is too small to read.
 
+
+**2026-12-08: owner changes (supersede the Insights shot and the Copy note above).**
+- **Insights shot:** no Workflow Signals. One Waiting and one Handoff card with "See the evidence" open; the other cards in the list are left out. Both images are now 2288×1508 (the task table shot is cropped from the earlier capture).
+- **Hero pitch** and the **"What it does" lead** no longer say "Task History"; the lead names Isolation Forest and IQR.
