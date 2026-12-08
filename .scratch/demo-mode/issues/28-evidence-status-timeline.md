@@ -38,3 +38,14 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-5**
 2026-12-08, browser check on a fresh demo overview against the local Supabase stack: no history was requested before a panel was opened; Waiting and Handoff timelines showed, with the two Unassigned Gaps marked; a Focus panel listed the 2 In Progress Tasks and Enter on one opened it; loading and error states showed (the error by forcing the request to fail). Not checked in the browser: a screen reader, a Done Task's strip, and window widths other than the one used (about 700px).
 
 Open: a Handoff card's "longest Unassigned Gap" comes from the backend and is not cut at Done, so it can differ from the strip. Backend tests passed (124) on the last run; one earlier run had 2 failures in the seeded Insight tests, cause not found.
+
+2026-12-08, follow-up (owner feedback: too much to read; the gap labels looked clunky): the Status timeline moved out of "See the evidence" onto the face of Waiting and Handoff cards. This supersedes the panel placement, load-on-open and visible-text rules above.
+
+- Only the strip, its two dates and a colour key (each Status once) are visible. Unassigned Gaps are striped on the strip, with one "Unassigned" key.
+- Each duration shows on mouse hover. Screen readers still get every Status, duration and gap as text. Touch and sighted keyboard users cannot see the durations.
+- History now loads for every Waiting or Handoff card in the list (at most 5 until "Show all"). A Focus panel still loads only when opened.
+- Frontend tests (99), lint and build passed. Browser check against the local Supabase stack: Waiting and Handoff strips, hover text, and a narrowed card list.
+
+2026-12-08, built (owner decision): the panel shows at most 2 comparison bar pairs, the most important first (order in the spec, IC-5). The card face's measure stays eligible, so the limit never removes a card's evidence.
+
+2026-12-08: Follow-ups (timeline on the card face, at most 2 comparison bar pairs) accepted by the owner. Ticket stays Done. Frontend tests (100), lint and build passed.

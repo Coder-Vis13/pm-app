@@ -525,9 +525,10 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 - Durations read in **working days** of 8 Working Hours (hours below one day). A duration Baseline of 0 reads "None".
 - The card face shows **no method name, score or cutoff**.
 
-**IC-5 "See the evidence ▾".** Each card has a small, labelled text button **"See the evidence ▾"** (not an icon) that expands an inline panel on the card. Closed by default; uses `aria-expanded`; no hover-only content. The panel contains:
-- **Comparison bars**: this Task (or Member) against the Baseline for each measure where it is above it and the two don't read as the same words; with none, the card has no button (revised 2026-12-08, ticket 36).
-- **Status timeline** (Waiting and Handoff Insights): a thin strip coloured by Status from Task History, so the Idle stretch is visible (e.g. a long red Blocked segment). For Focus Insights, the Member's In Progress Tasks instead.
+**IC-5 "See the evidence ▾".** Each card has a small, labelled text button **"See the evidence ▾"** (not an icon) that expands an inline panel on the card. Closed by default; uses `aria-expanded`; no hover-only content in the panel. The panel contains:
+- **Comparison bars**: **at most two**, this Task (or Member) against the Baseline (owner decision, 2026-12-08). They are the first two, in this order, that are above their Baseline and don't read as the same words. Waiting: Idle Time, current idle period, idle periods. Handoff: longest Unassigned Gap, Handoffs, Average Status Interval, average Unassigned Gap. Focus: Tasks In Progress, Tasks Started. With none, the card has no button (ticket 36).
+- **Status timeline** (Waiting and Handoff Insights): a thin strip coloured by Status from Task History, so the Idle stretch is visible (e.g. a long red Blocked segment). It sits **on the card, above the button**, not in the panel (owner decision, 2026-12-08), with only its two dates and a colour key. Unassigned Gaps are striped on the strip. Durations show on hover and are always given to screen readers.
+- For Focus Insights, the panel also lists the Member's In Progress Tasks.
 - **No method, score or cutoff.** The panel never says how the Insight was found (owner decision, 2026-12-08). Avoid "anomaly" in user-facing text (glossary).
 - Backend, **minimal ML change**: the detection algorithm (IQR and Isolation Forest) is not changed. `anomalyDetectionService` only adds two fields to each result, the method used and the sample size. The Baselines (medians) are computed in `insightsService`, where Insights are stored, from the already-extracted metrics. All three are stored in the Insight's `metrics` JSON.
 

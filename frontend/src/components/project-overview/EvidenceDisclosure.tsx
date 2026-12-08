@@ -3,7 +3,6 @@ import type { EvidenceSource } from "@/data/project-overview/formatters";
 import type { EvidenceBar, InsightEvidence } from "@/lib/insight-evidence";
 import { cn } from "@/lib/utils";
 import { InProgressTasks } from "./InProgressTasks";
-import { StatusTimelineStrip } from "./StatusTimelineStrip";
 
 /**
  * One figure of a pair: its name, its bar and the figure itself. On a narrow card
@@ -38,8 +37,7 @@ function BarRow({
 
 /**
  * "See the evidence": a text button that opens the Insight's comparison bars,
- * then its Task's Status timeline or its Member's In Progress Tasks, closed by
- * default (IC-5). It sits above the card's open-the-Task click area, so using
+ * then (Focus) its Member's In Progress Tasks, closed by default (IC-5). It sits above the card's open-the-Task click area, so using
  * it never opens the Task.
  */
 export function EvidenceDisclosure({
@@ -49,7 +47,7 @@ export function EvidenceDisclosure({
   onTaskSelect,
 }: {
   evidence: InsightEvidence;
-  source: EvidenceSource | null;
+  source: Extract<EvidenceSource, { kind: "in-progress" }> | null;
   /** Names the card's Task or Member, to tell the buttons apart. */
   titleId: string;
   onTaskSelect?: (taskId: string) => void;
@@ -92,18 +90,11 @@ export function EvidenceDisclosure({
         {/* Only while open, so closed cards fetch nothing. */}
         {open && source && (
           <div className="mt-4">
-            {source.kind === "timeline" ? (
-              <StatusTimelineStrip
-                taskId={source.taskId}
-                markGaps={source.markGaps}
-              />
-            ) : (
-              <InProgressTasks
-                projectId={source.projectId}
-                memberId={source.memberId}
-                onTaskSelect={onTaskSelect}
-              />
-            )}
+            <InProgressTasks
+              projectId={source.projectId}
+              memberId={source.memberId}
+              onTaskSelect={onTaskSelect}
+            />
           </div>
         )}
       </div>

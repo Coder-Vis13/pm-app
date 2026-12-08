@@ -1,7 +1,12 @@
+import type { ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getTaskAssigneeEvents, getTaskStatusSegments } from "@/api/history";
-import { ToneDot } from "@/components/task/ToneBadges";
 import { formatDate } from "@/components/task-detail-dialog/task-detail-dialog-utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { queryKeys } from "@/lib/query-keys";
 import {
   buildStatusStrip,
@@ -24,18 +29,53 @@ function placement({ offset, percent }: StripSpan) {
   };
 }
 
+/** Dark stripes over the Status colour: the Task had no Assignee here. */
+const UNASSIGNED_STRIPES =
+  "bg-[repeating-linear-gradient(135deg,rgb(23_23_23/0.7)_0_2px,transparent_2px_5px)]";
+
+/** A mark on the strip that names itself, with its duration, on hover. */
+function Mark({
+  text,
+  ...props
+}: { text: string } & Pick<ComponentProps<"div">, "className" | "style">) {
+  return (
+    <Tooltip>
+      <TooltipTrigger delay={0} closeOnClick={false} render={<div {...props} />} />
+      <TooltipContent className="px-2 py-1 text-[11px] tabular-nums">
+        {text}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** One colour in the key under the strip. */
+function Key({ swatch, label }: { swatch: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className={cn("size-2 rounded-[2px]", swatch)} />
+      {label}
+    </span>
+  );
+}
+
 function Strip({ strip }: { strip: StatusStrip }) {
+  // Each Status once, in the order the Task first reached it.
+  const statuses = [
+    ...new Map(strip.segments.map((s) => [s.status, s.label])),
+  ];
+
   return (
     <>
-      {/* The strip only draws what the lists below say, so screen readers skip it. */}
+      {/* The picture only draws what the lists below say, so screen readers skip it. */}
       <div aria-hidden="true">
-        <div className="relative isolate h-2 overflow-hidden rounded-full">
+        {/* Above the card's open-the-Task click area, so it can be hovered. */}
+        <div className="relative isolate z-10 h-2.5 overflow-hidden rounded-full">
           {strip.segments.map((segment, index) => (
-            <div
+            <Mark
               key={index}
-              title={[segment.label, segment.duration].filter(Boolean).join(": ")}
+              text={[segment.label, segment.duration].filter(Boolean).join(" · ")}
               className={cn(
-                "absolute h-full",
+                "absolute h-full hover:brightness-110",
                 index > 0 && "border-l border-white",
                 statusTone(segment.status).dot
               )}
@@ -46,64 +86,63 @@ function Strip({ strip }: { strip: StatusStrip }) {
               }}
             />
           ))}
-        </div>
-        {strip.gaps.length > 0 && (
-          <div className="relative mt-0.5 h-1">
-            {strip.gaps.map((gap) => (
-              <div
-                key={gap.startAt}
-                title={`Unassigned Gap: ${gap.duration}`}
-                className="absolute h-full rounded-full bg-neutral-900"
-                style={placement(gap)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="mt-1 flex justify-between gap-3 text-neutral-500">
-        <span>
-          <span className="sr-only">From </span>
-          {formatDate(strip.startAt)}
-        </span>
-        <span>
-          <span className="sr-only">To </span>
-          {formatDate(strip.endAt)}
-        </span>
-      </div>
-
-      <ol aria-label="Statuses in order" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        {strip.segments.map((segment, index) => (
-          <li key={index} className="flex items-center gap-1.5">
-            <ToneDot tone={statusTone(segment.status)} />
-            <span className="text-neutral-700">{segment.label}</span>
-            {segment.duration && (
-              <span className="text-neutral-500">{segment.duration}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {strip.gaps.length > 0 && (
-        <ul aria-label="Unassigned Gaps" className="mt-2 space-y-1">
           {strip.gaps.map((gap) => (
-            <li key={gap.startAt} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-1 w-3 rounded-full bg-neutral-900" />
-              <span className="text-neutral-700">Unassigned Gap</span>
-              <span className="text-neutral-500">
-                {gap.duration}, from {formatDate(gap.startAt)}
-              </span>
+            <Mark
+              key={gap.startAt}
+              text={`Unassigned · ${gap.duration}`}
+              className={cn("absolute h-full", UNASSIGNED_STRIPES)}
+              style={{ ...placement(gap), zIndex: 200 }}
+            />
+          ))}
+        </div>
+
+        {/* The key sits between the two dates, or below them on a narrow card. */}
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-neutral-500">
+          <span>{formatDate(strip.startAt)}</span>
+          <div className="order-last flex w-full flex-wrap justify-center gap-x-3 gap-y-1 @lg:order-none @lg:w-auto">
+            {statuses.map(([status, label]) => (
+              <Key key={status} swatch={statusTone(status).dot} label={label} />
+            ))}
+            {strip.gaps.length > 0 && (
+              <Key
+                swatch={cn("bg-neutral-200", UNASSIGNED_STRIPES)}
+                label="Unassigned"
+              />
+            )}
+          </div>
+          <span>{formatDate(strip.endAt)}</span>
+        </div>
+      </div>
+
+      <div className="sr-only">
+        <p>
+          From {formatDate(strip.startAt)} to {formatDate(strip.endAt)}
+        </p>
+        <ol aria-label="Statuses in order">
+          {strip.segments.map((segment, index) => (
+            <li key={index}>
+              {segment.label} {segment.duration}
             </li>
           ))}
-        </ul>
-      )}
+        </ol>
+        {strip.gaps.length > 0 && (
+          <ul aria-label="Unassigned Gaps">
+            {strip.gaps.map((gap) => (
+              <li key={gap.startAt}>
+                {gap.duration}, from {formatDate(gap.startAt)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }
 
 /**
- * The Status timeline of a Waiting or Handoff Insight's Task (IC-5). Mounted
- * only while the panel is open, so nothing is fetched before then.
+ * The Status timeline of a Waiting or Handoff Insight's Task (IC-5), on the
+ * face of its card. Only cards in the list are mounted, so hidden ones fetch
+ * nothing.
  */
 export function StatusTimelineStrip({
   taskId,
@@ -124,8 +163,17 @@ export function StatusTimelineStrip({
   });
 
   const failed = segments.isError || (markGaps && events.isError);
-  if (failed || segments.isPending || (markGaps && events.isPending)) {
-    return <EvidenceLoadNotice subject="Status timeline" failed={failed} />;
+  if (failed) {
+    return <EvidenceLoadNotice subject="Status timeline" failed />;
+  }
+  if (segments.isPending || (markGaps && events.isPending)) {
+    // As tall as the timeline, so the card doesn't jump when it arrives.
+    return (
+      <div role="status" className="h-[2.375rem]">
+        <div className="h-2.5 rounded-full bg-neutral-100 motion-safe:animate-pulse" />
+        <span className="sr-only">Loading Status timeline...</span>
+      </div>
+    );
   }
 
   // The open segment is measured up to when the segments were fetched.
@@ -137,7 +185,6 @@ export function StatusTimelineStrip({
 
   return (
     <div role="group" aria-label="Status timeline">
-      <p className="mb-1.5 font-medium text-neutral-900">Status timeline</p>
       {strip ? (
         <Strip strip={strip} />
       ) : (

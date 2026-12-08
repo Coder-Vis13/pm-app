@@ -6,6 +6,7 @@ import { InsightIconTile } from "@/components/insights/InsightIconTile";
 import { StatusBadge } from "@/components/task/ToneBadges";
 import { cn } from "@/lib/utils";
 import { EvidenceDisclosure } from "./EvidenceDisclosure";
+import { StatusTimelineStrip } from "./StatusTimelineStrip";
 
 interface InsightCardProps {
   card: InsightCardViewModel;
@@ -37,7 +38,7 @@ export function InsightCard({
   onTaskSelect,
 }: InsightCardProps) {
   const titleId = useId();
-  const { taskId } = card;
+  const { taskId, evidenceSource: source } = card;
 
   return (
     <div
@@ -91,10 +92,19 @@ export function InsightCard({
         {card.comparison && <ComparisonPanel comparison={card.comparison} />}
       </div>
 
+      {source?.kind === "timeline" && (
+        <div className="mt-4 text-xs tabular-nums">
+          <StatusTimelineStrip
+            taskId={source.taskId}
+            markGaps={source.markGaps}
+          />
+        </div>
+      )}
+
       {card.evidence && (
         <EvidenceDisclosure
           evidence={card.evidence}
-          source={card.evidenceSource}
+          source={source?.kind === "in-progress" ? source : null}
           titleId={titleId}
           onTaskSelect={onTaskSelect}
         />

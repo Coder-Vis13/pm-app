@@ -19,7 +19,7 @@ export interface EvidencePair {
 export interface InsightEvidence {
   subjectLabel: string;
   typicalLabel: string;
-  /** One for each measure above its Baseline that also reads differently from it. */
+  /** At most two, the most important first. */
   barPairs: EvidencePair[];
 }
 
@@ -31,8 +31,22 @@ function barPercent(amount: number, largest: number): number {
   return Math.max(MIN_BAR_PERCENT, Math.round((amount / largest) * 100));
 }
 
+/**
+ * Every measure of each type, the most important to a reader first. All stay in
+ * the running, the one on the card face too, so the limit never leaves an
+ * Insight without evidence.
+ */
+const BY_IMPORTANCE: Record<InsightType, string[]> = {
+  waiting: ["idleHours", "currentIdleHours", "idleSegmentCount"],
+  handoff: ["maxGapHours", "handoffCount", "statusTransitionDelayHours", "averageGapHours"],
+  focus: ["concurrentInProgress", "tasksStarted"],
+};
+
+const MAX_BAR_PAIRS = 2;
+
 function toBarPairs(type: InsightType, metrics: Record<string, unknown>): EvidencePair[] {
-  return MEASURES[type].flatMap(({ key, panelLabel, format }) => {
+  return BY_IMPORTANCE[type].flatMap((measureKey) => {
+    const { key, panelLabel, format } = MEASURES[type].find((m) => m.key === measureKey)!;
     const read = readMeasure(metrics, key);
     // A figure at or below the typical one is no evidence (ticket 36).
     if (!read || read.value <= read.baseline) return [];
@@ -56,7 +70,7 @@ export function insightEvidence(
   type: InsightType,
   metrics: Record<string, unknown>
 ): InsightEvidence | null {
-  const barPairs = toBarPairs(type, metrics);
+  const barPairs = toBarPairs(type, metrics).slice(0, MAX_BAR_PAIRS);
   if (barPairs.length === 0) return null;
 
   return {

@@ -4,7 +4,7 @@ import { insightEvidence } from "../src/lib/insight-evidence.ts";
 import type { InsightType } from "../src/data/project-overview/formatters.ts";
 
 // IC-5: "See the evidence" sets an Insight's measures against the Project's
-// Baseline, showing only the measures above it (ticket 36).
+// Baseline: the two most important of those above it (ticket 36).
 
 const WAITING = { idleHours: 46, baselines: { idleHours: 5 } };
 
@@ -17,7 +17,7 @@ function bars(type: InsightType, metrics: Record<string, unknown>) {
   );
 }
 
-test("a Waiting Insight has a bar pair for each measure above its Baseline, scaled to it", () => {
+test("a Waiting Insight shows its two most important measures above their Baselines, scaled", () => {
   const metrics = {
     idleHours: 80,
     idleSegmentCount: 4,
@@ -27,7 +27,6 @@ test("a Waiting Insight has a bar pair for each measure above its Baseline, scal
 
   assert.deepEqual(bars("waiting", metrics), [
     "Idle Time: 10 working days (100) vs 3 working days (25)",
-    "Idle periods: 4 (100) vs 2 (50)",
     "Current idle period: 5 working days (100) vs None (0)",
   ]);
 });
@@ -90,9 +89,20 @@ test("a Handoff Insight's measures are labelled in glossary terms", () => {
 
   assert.deepEqual(bars("handoff", metrics), [
     "Longest Unassigned Gap: 1 working day (100) vs None (0)",
-    "Average Unassigned Gap: 4 hours (100) vs None (0)",
     "Handoffs: 3 (100) vs 0 (0)",
-    "Average Status Interval: 2 working days (100) vs 1 working day (50)",
+  ]);
+});
+
+test("a less important measure still gives evidence when it is the only one above its Baseline", () => {
+  const metrics = {
+    maxGapHours: 0,
+    handoffCount: 0,
+    averageGapHours: 4,
+    baselines: { maxGapHours: 0, handoffCount: 0, averageGapHours: 0 },
+  };
+
+  assert.deepEqual(bars("handoff", metrics), [
+    "Average Unassigned Gap: 4 hours (100) vs None (0)",
   ]);
 });
 

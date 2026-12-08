@@ -46,7 +46,10 @@ export interface SectionProgressRow {
   progressPercent: number;
 }
 
-/** What the evidence panel loads once it is opened (IC-5). */
+/**
+ * What a card loads for itself (IC-5): a Task's timeline, shown on its face, or
+ * a Member's In Progress Tasks, loaded once the evidence panel is opened.
+ */
 export type EvidenceSource =
   | { kind: "timeline"; taskId: string; markGaps: boolean }
   | { kind: "in-progress"; projectId: string; memberId: string };
