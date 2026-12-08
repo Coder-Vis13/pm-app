@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
 import type { StatusType, Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
-import { json, sendJson } from "./support/http";
-import { createProject, createTaskIn } from "./support/projects";
+import { json, sendAs, sendJson } from "./support/http";
+import { createProject, createTaskIn, deleteTask } from "./support/projects";
+import { runSql } from "./support/sql";
 import { adminClient, createRegisteredUser, type TestUser } from "./support/users";
 
-// §5.9 (Q7, C10; DM-11): reading a Project's Insights recomputes them when
-// none are stored or the newest is INSIGHT_CACHE_MINUTES (15) minutes old or more.
+// §5.9 (Q7, C10; DM-11) and IC-7: reading a Project's Insights recomputes them
+// when none are stored, the newest is INSIGHT_CACHE_MINUTES (15) minutes old or
+// more, or a Task in the Project has changed since they were computed.
 //
 // The Project built below always yields one Waiting Insight: three Tasks are
 // Blocked once and the Idle Task is Blocked twice, so its count of idle
@@ -64,14 +66,52 @@ async function readInsights(api: TestApi, user: TestUser, projectId: string): Pr
   return json(await api.requestAs(user, `/api/insights/projects/${projectId}`), 200);
 }
 
-/** Makes the Project's stored Insights look `minutes` old. */
-async function backdateInsights(projectId: string, minutes: number) {
-  const computedAt = new Date(Date.now() - minutes * 60 * 1000).toISOString();
+/**
+ * Makes the Project's stored Insights look `minutes` old, with everything in its
+ * Task History and assignee events older still. This stands for "computed a
+ * while ago, nothing changed since" without waiting, and keeps the tests
+ * independent of any gap between the database's clock and this process's.
+ */
+function ageInsights(projectId: string, minutes: number) {
+  runSql(`
+    update task_history set created_at = created_at - interval '1 hour'
+      where task_snapshot->>'project_id' = '${projectId}';
+    update assignee_event set created_at = created_at - interval '1 hour'
+      where project_id = '${projectId}';
+    update project_insights set computed_at = now() - interval '${minutes} minutes'
+      where project_id = '${projectId}';
+  `);
+}
+
+/** Computes the Project's Insights, then ages them to one minute old. */
+async function readAgedInsights(api: TestApi, user: TestUser, projectId: string): Promise<Insight[]> {
+  await readInsights(api, user, projectId);
+  ageInsights(projectId, 1);
+  return readInsights(api, user, projectId);
+}
+
+function assertRecomputed(after: Insight[], before: Insight[]) {
+  assert.ok(after.length > 0);
+  assert.ok(
+    Date.parse(after[0].computed_at) > Date.parse(before[0].computed_at),
+    `not recomputed: ${after[0].computed_at} is not after ${before[0].computed_at}`
+  );
+}
+
+/** Makes `user` a Member of the Workspace and of the Project, with `role`. */
+async function addProjectMember(
+  api: TestApi,
+  owner: TestUser,
+  { workspaceId, projectId }: { workspaceId: string; projectId: string },
+  user: TestUser,
+  role: "editor" | "viewer"
+) {
+  // No API adds Workspace Members yet (Invitations will), so add the Member directly.
   const { error } = await adminClient()
-    .from("project_insights")
-    .update({ computed_at: computedAt })
-    .eq("project_id", projectId);
+    .from("workspace_members")
+    .insert({ id: randomUUID(), workspace_id: workspaceId, user_id: user.id, role });
   assert.ifError(error);
+  await sendAs(api, owner, "POST", `/api/projects/${projectId}/members`, { memberUserId: user.id, role }, 201);
 }
 
 function waitingInsightFor(insights: Insight[], taskId: string): Insight {
@@ -102,44 +142,138 @@ test("reading a Project with no stored Insights computes them", async (t) => {
   );
 });
 
-test(`a second read within ${INSIGHT_CACHE_MINUTES} minutes returns the stored Insights`, async (t) => {
+test("changing a Task's Status recomputes the Insights on the next read", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
+  const stored = await readAgedInsights(api, owner, projectId);
+  assert.match(waitingInsightFor(stored, idleTask.id).narrative, /2 idle periods/);
+
+  await setStatuses(api, owner, idleTask, ["to_do", "blocked"]);
+
+  const recomputed = await readInsights(api, owner, projectId);
+  assertRecomputed(recomputed, stored);
+  assert.match(waitingInsightFor(recomputed, idleTask.id).narrative, /3 idle periods/);
+});
+
+test("adding or removing an Assignee recomputes the Insights on the next read", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
+  const assigneesPath = `/api/tasks/${idleTask.id}/assignees`;
+  const beforeAdding = await readAgedInsights(api, owner, projectId);
+
+  const { updatedAt } = await sendAs(
+    api,
+    owner,
+    "POST",
+    assigneesPath,
+    { assigneeId: owner.id, expectedUpdatedAt: idleTask.updated_at },
+    201
+  );
+
+  assertRecomputed(await readInsights(api, owner, projectId), beforeAdding);
+  const beforeRemoving = await readAgedInsights(api, owner, projectId);
+
+  await sendAs(api, owner, "DELETE", `${assigneesPath}/${owner.id}`, { expectedUpdatedAt: updatedAt }, 200);
+
+  assertRecomputed(await readInsights(api, owner, projectId), beforeRemoving);
+});
+
+// Removing a Project Member unassigns them without editing their Tasks, so only
+// the assignee event records it.
+test("unassigning someone by removing them from the Project recomputes the Insights", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const teammate = await createRegisteredUser();
+  const project = await createProjectWithIdleTask(api, owner);
+  const { projectId, idleTask } = project;
+  await addProjectMember(api, owner, project, teammate, "editor");
+  await sendAs(
+    api,
+    owner,
+    "POST",
+    `/api/tasks/${idleTask.id}/assignees`,
+    { assigneeId: teammate.id, expectedUpdatedAt: idleTask.updated_at },
+    201
+  );
+  const stored = await readAgedInsights(api, owner, projectId);
+
+  await json(
+    await api.requestAs(owner, `/api/projects/${projectId}/members/${teammate.id}`, { method: "DELETE" }),
+    204
+  );
+
+  assertRecomputed(await readInsights(api, owner, projectId), stored);
+});
+
+test("deleting a Task drops its Insight on the next read", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
+  const stored = await readAgedInsights(api, owner, projectId);
+  waitingInsightFor(stored, idleTask.id);
+
+  await json(await deleteTask(api, owner, idleTask), 204);
+
+  const recomputed = await readInsights(api, owner, projectId);
+  assert.ok(!recomputed.some((insight) => insight.entity_id === idleTask.id), JSON.stringify(recomputed));
+});
+
+test(`with no Task changes, Insights under ${INSIGHT_CACHE_MINUTES} minutes old are returned as stored`, async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
   const { projectId } = await createProjectWithIdleTask(api, owner);
+  await readInsights(api, owner, projectId);
+  ageInsights(projectId, INSIGHT_CACHE_MINUTES - 1);
 
   const first = await readInsights(api, owner, projectId);
   const second = await readInsights(api, owner, projectId);
 
   assert.ok(first.length > 0);
+  assert.ok(Date.now() - Date.parse(first[0].computed_at) > (INSIGHT_CACHE_MINUTES - 2) * 60 * 1000);
   assert.deepEqual(second, first);
 });
 
-test(`reading Insights ${INSIGHT_CACHE_MINUTES} minutes old or more recomputes them, so Task edits show up`, async (t) => {
+test(`Insights ${INSIGHT_CACHE_MINUTES} minutes old are recomputed even with no Task changes`, async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
-  const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
-  const computed = await readInsights(api, owner, projectId);
-
-  await json(
-    await api.requestAs(
-      owner,
-      `/api/tasks/${idleTask.id}`,
-      sendJson("PATCH", { title: "Renamed Task", expectedUpdatedAt: idleTask.updated_at })
-    ),
-    200
-  );
-  // Not yet expired, so the stored Insights are returned without the edit.
-  const cached = await readInsights(api, owner, projectId);
-  assert.match(waitingInsightFor(cached, idleTask.id).narrative, /Idle Task/);
-
-  await backdateInsights(projectId, INSIGHT_CACHE_MINUTES);
+  const { projectId } = await createProjectWithIdleTask(api, owner);
+  await readInsights(api, owner, projectId);
+  ageInsights(projectId, INSIGHT_CACHE_MINUTES);
+  const expiredAt = Date.now() - INSIGHT_CACHE_MINUTES * 60 * 1000;
 
   const recomputed = await readInsights(api, owner, projectId);
-  const insight = waitingInsightFor(recomputed, idleTask.id);
-  assert.match(insight.narrative, /Renamed Task/);
-  assert.ok(Date.parse(insight.computed_at) > Date.parse(computed[0].computed_at));
+
+  assert.ok(recomputed.length > 0);
+  assert.ok(Date.parse(recomputed[0].computed_at) > expiredAt + 60 * 1000);
+});
+
+test("a Task change in another Project does not recompute the Insights", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId } = await createProjectWithIdleTask(api, owner);
+  const other = await createProject(api, owner, "Other project");
+  const stored = await readAgedInsights(api, owner, projectId);
+
+  const otherTask = await createTaskIn(api, owner, other, "Other Task");
+  await sendAs(
+    api,
+    owner,
+    "POST",
+    `/api/tasks/${otherTask.id}/assignees`,
+    { assigneeId: owner.id, expectedUpdatedAt: otherTask.updated_at },
+    201
+  );
+
+  assert.deepEqual(await readInsights(api, owner, projectId), stored);
 });
 
 test("computing Insights on demand replaces ones that have not expired", async (t) => {
@@ -165,19 +299,7 @@ test("a Viewer of the Project can read its Insights", async (t) => {
   const owner = await createRegisteredUser();
   const viewer = await createRegisteredUser();
   const { workspaceId, projectId, idleTask } = await createProjectWithIdleTask(api, owner);
-  // No API adds Workspace Members yet (Invitations will), so add the Member directly.
-  const { error } = await adminClient()
-    .from("workspace_members")
-    .insert({ id: randomUUID(), workspace_id: workspaceId, user_id: viewer.id, role: "viewer" });
-  assert.ifError(error);
-  await json(
-    await api.requestAs(
-      owner,
-      `/api/projects/${projectId}/members`,
-      sendJson("POST", { memberUserId: viewer.id, role: "viewer" })
-    ),
-    201
-  );
+  await addProjectMember(api, owner, { workspaceId, projectId }, viewer, "viewer");
 
   const insights = await readInsights(api, viewer, projectId);
 

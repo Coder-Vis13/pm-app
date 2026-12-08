@@ -44,6 +44,39 @@ function hasExpired(computedAt: string): boolean {
 }
 
 /**
+ * Whether a Task in the Project has an entry in Task History, or an Assignee
+ * added or removed, after `computedAt` (IC-7).
+ *
+ * Task History is matched on its snapshot's Project, not on the Project's
+ * current Task ids, so deleted Tasks still count. Assignee events are checked
+ * too: removing a Project Member unassigns them without editing their Tasks.
+ */
+async function hasTaskChangedSince(
+  projectId: string,
+  computedAt: string
+): Promise<boolean> {
+  const results = await Promise.all([
+    supabase
+      .from("task_history")
+      .select("id")
+      .eq("task_snapshot->>project_id", projectId)
+      .gt("created_at", computedAt)
+      .limit(1),
+    supabase
+      .from("assignee_event")
+      .select("id")
+      .eq("project_id", projectId)
+      .gt("created_at", computedAt)
+      .limit(1),
+  ]);
+
+  return results.some(({ data, error }) => {
+    if (error) throw new AppError(error.message, 500);
+    return (data ?? []).length > 0;
+  });
+}
+
+/**
  * Newest first, then by id: rows from one compute share `computed_at`, so the
  * id keeps the order deterministic. Matches `getProjectInsights`' query order
  * (Postgres compares uuids bytewise, as `<` does lowercase hex strings).
@@ -256,9 +289,10 @@ async function addProjectInsightLabels(
 
 
 /**
- * Read a Project's Insights, newest first. When none are stored, or the newest
- * is INSIGHT_CACHE_MINUTES or more old, this runs the Insight pipeline and
- * stores its result in place of the old Insights before returning it (§5.9).
+ * Read a Project's Insights, newest first. When none are stored, the newest is
+ * INSIGHT_CACHE_MINUTES or more old, or a Task has changed since they were
+ * computed, this runs the Insight pipeline and stores its result in place of
+ * the old Insights before returning it (§5.9, IC-7).
  */
 export async function getProjectInsights(
   projectId: string,
@@ -276,7 +310,11 @@ export async function getProjectInsights(
   }
 
   const rows = (data ?? []) as ProjectInsight[];
-  if (rows.length === 0 || hasExpired(rows[0].computed_at)) {
+  if (
+    rows.length === 0 ||
+    hasExpired(rows[0].computed_at) ||
+    (await hasTaskChangedSince(projectId, rows[0].computed_at))
+  ) {
     return computeProjectInsights(projectId, userId);
   }
 
