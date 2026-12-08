@@ -208,7 +208,8 @@ finish() {
 # Brevo SMTP key; you paste that straight into the Supabase dashboard.
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-# Holds no secrets (sender address, SMTP login, deploy branch). Gitignored.
+# Holds no secrets (sender address, deploy branch, release-notes place; the
+# production URL and project ref only if you had to type them). Gitignored.
 ENV_FILE="${WIZARD_ENV_FILE:-$ROOT/.env.auth-production.local}"
 # Text only the sign-up page renders (frontend/src/pages/SignUpPage.tsx).
 SIGN_UP_MARKER="Create your account"
@@ -244,9 +245,7 @@ verify() {
 
 # done_or_note "Question" "What is left": record a "no" for the closing summary.
 done_or_note() {
-  if confirm "$1"; then return 0; fi
-  SKIPPED+=("$2")
-  return 1
+  if ! confirm "$1"; then SKIPPED+=("$2"); fi
 }
 
 fetch() { curl -fsS -m 90 "$@"; }
@@ -260,16 +259,11 @@ live_bundle() {
   done
 }
 
-live_site_uses_project() {
+# live_bundle_has TEXT: the live JavaScript contains TEXT.
+live_bundle_has() {
   local js
   js=$(live_bundle) || return 1
-  grep -qF "https://$PROJECT_REF.supabase.co" <<<"$js"
-}
-
-sign_up_page_is_live() {
-  local js
-  js=$(live_bundle) || return 1
-  grep -qF "$SIGN_UP_MARKER" <<<"$js"
+  grep -qF -- "$1" <<<"$js"
 }
 
 routes_load_directly() {
@@ -294,28 +288,21 @@ confirmation_settings_ok() {
     grep -q '"anonymous_users":true' <<<"$json"
 }
 
-# Where Auth sends a dead link: shows the redirect rules without sending mail
-# or changing anything. Optional $1 is the redirect_to to try.
-dead_link_target() {
-  local url="$SUPABASE_URL/auth/v1/verify?token=not-a-real-token&type=signup"
-  if [[ -n "${1:-}" ]]; then url+="&redirect_to=$1"; fi
-  curl -sS -m 30 -o /dev/null -w '%{redirect_url}' "$url"
-}
-
-redirects_ok() {
-  local site app
-  site=$(dead_link_target) || return 1
-  app=$(dead_link_target "$FRONTEND_URL/app") || return 1
+# Where Auth sends a dead link that names no target: the Site URL. Sends no mail
+# and changes nothing. It can't show what is on the redirect allow-list, since
+# Auth accepts any URL on the Site URL's host without reading the list.
+site_url_ok() {
+  local site
+  site=$(curl -sS -m 30 -o /dev/null -w '%{redirect_url}' \
+    "$SUPABASE_URL/auth/v1/verify?token=not-a-real-token&type=signup") || return 1
   site="${site%%#*}"
-  app="${app%%#*}"
-  note "A link with no target goes to:  $site"
-  note "A sign-up link goes to:         $app"
-  [[ "${site%/}" == "$FRONTEND_URL" && "$app" == "$FRONTEND_URL/app" ]]
+  note "A link with no target goes to: $site"
+  [[ "${site%/}" == "$FRONTEND_URL" ]]
 }
 
 run_wizard() {
 
-TOTAL_STAGES=11
+TOTAL_STAGES=13
 
 banner "Flowsight production email (auth ticket 05)"
 
@@ -323,19 +310,28 @@ banner "Flowsight production email (auth ticket 05)"
 stage "Check production as it stands"
 FRONTEND_URL=$(grep -oE 'https://[a-z0-9.-]+\.onrender\.com' "$ROOT/README.md" 2>/dev/null | head -n1 || true)
 PROJECT_REF=$(cat "$ROOT/supabase/.temp/project-ref" 2>/dev/null || true)
-if [[ -z "$FRONTEND_URL" ]]; then require FRONTEND_URL "Production frontend URL (https://…):"; fi
-if [[ -z "$PROJECT_REF" ]]; then require PROJECT_REF "Production Supabase project ref:"; fi
+FRONTEND_SOURCE="from README.md"
+PROJECT_SOURCE="from supabase/.temp"
+if [[ -z "$FRONTEND_URL" ]]; then
+  require FRONTEND_URL "Production frontend URL (https://…):"
+  FRONTEND_SOURCE="as you entered it"
+fi
+if [[ -z "$PROJECT_REF" ]]; then
+  require PROJECT_REF "Production Supabase project ref:"
+  PROJECT_SOURCE="as you entered it"
+fi
 FRONTEND_URL="${FRONTEND_URL%/}"
 SUPABASE_URL="https://$PROJECT_REF.supabase.co"
 DASH="https://supabase.com/dashboard/project/$PROJECT_REF"
-say "Production frontend:  $FRONTEND_URL   (from README.md)"
-say "Supabase project ref: $PROJECT_REF   (from supabase/.temp)"
+say "Production frontend:  $FRONTEND_URL   ($FRONTEND_SOURCE)"
+say "Supabase project ref: $PROJECT_REF   ($PROJECT_SOURCE)"
 if ! confirm "Are both of these production?"; then
-  warn "Correct README.md or the Supabase link, then run this again."
+  warn "Correct the wrong value where it came from (shown above), then run again."
   exit 1
 fi
 note "Reading the live site (nothing is changed)..."
-verify "the live site is built against Supabase project $PROJECT_REF" live_site_uses_project || true
+verify "the live site is built against Supabase project $PROJECT_REF" \
+  live_bundle_has "$SUPABASE_URL" || true
 verify "/signup and /app load directly on the live host" routes_load_directly || true
 pause
 
@@ -360,6 +356,7 @@ pause "Account ready? Press Enter."
 
 # ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Brevo: verify the sender"
+open_url "https://app.brevo.com/"
 step "Settings → Senders, Domains, IPs → Senders → Add a sender."
 note "If Brevo already lists this address from sign-up, edit that one instead."
 step "From name:  Flowsight"
@@ -368,17 +365,23 @@ step "Enter the 6-digit code Brevo emails to that address."
 step "Skip domain authentication: there is no domain."
 note "Brevo may warn about a free-mailbox sender and send from its own address"
 note "instead (like name@<number>.t-sender-sib.com). Expected; the name stays Flowsight."
-done_or_note "Does the sender show as verified?" "Verify the Brevo sender" || true
+done_or_note "Does the sender show as verified?" "Verify the Brevo sender"
 
 # ── 5 ─────────────────────────────────────────────────────────────────────
-stage "Supabase: custom SMTP = Brevo"
+stage "Supabase: SMTP server and sender"
 open_url "$DASH/auth/smtp"
-say "Supabase: Authentication → Emails → SMTP Settings → Enable custom SMTP."
+say "Authentication → Emails → SMTP Settings → Enable custom SMTP."
 step "Sender email address: $APP_SENDER_EMAIL     Sender name: Flowsight"
 step "Host: smtp-relay.brevo.com     Port: 587"
 step "Minimum interval per user: leave as it is."
-say "Brevo (https://app.brevo.com/): Settings → SMTP & API → SMTP tab."
-step "Supabase's Username = the 'Login' shown on that tab (copy it exactly)."
+note "Don't save yet: Username and Password come next. Keep this tab open."
+pause "Filled in? Press Enter."
+
+# ── 6 ─────────────────────────────────────────────────────────────────────
+stage "Brevo SMTP credentials into Supabase"
+open_url "https://app.brevo.com/"
+say "Brevo: Settings → SMTP & API → SMTP tab."
+step "Copy the 'Login' shown there into Supabase's Username field, exactly."
 step "Generate an SMTP key (name: supabase-auth, standard length, no expiry)."
 step "Paste the key straight into Supabase's Password field, then Save changes."
 warn "The key is shown once. Don't paste it here, into a file, or into chat."
@@ -386,10 +389,9 @@ note "An SMTP key, not an API key. No API key is needed until Invitations."
 note "If Brevo offers IP blocking for SMTP keys, leave it off: this relay is"
 note "called by Supabase's servers. Brevo also deactivates a key after 90 days"
 note "without a successful send."
-done_or_note "Saved in Supabase without an error?" "Set Brevo as Supabase's custom SMTP" || true
-require BREVO_SMTP_LOGIN "The SMTP Login you used (NOT the key):"
+done_or_note "Saved in Supabase without an error?" "Set Brevo as Supabase's custom SMTP"
 
-# ── 6 ─────────────────────────────────────────────────────────────────────
+# ── 7 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: email rate limit"
 open_url "$DASH/auth/rate-limits"
 say "Authentication → Rate Limits → the limit for sending emails."
@@ -397,7 +399,7 @@ step "With custom SMTP it starts at 30 per hour. Leave it unless you want more;"
 step "Brevo's free plan caps the whole app at 300 per day either way."
 pause
 
-# ── 7 ─────────────────────────────────────────────────────────────────────
+# ── 8 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: email confirmation on"
 open_url "$DASH/auth/providers"
 say "Authentication → Sign In / Providers. Check, and save anything you change:"
@@ -409,22 +411,25 @@ pause "Checked? Press Enter and the wizard reads the live settings."
 verify "confirmation, sign-ups, email and anonymous sign-ins are all on" confirmation_settings_ok || true
 pause
 
-# ── 8 ─────────────────────────────────────────────────────────────────────
+# ── 9 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: Site URL and redirect URLs"
 open_url "$DASH/auth/url-configuration"
 say "Authentication → URL Configuration:"
 step "Site URL: $FRONTEND_URL     (save it)"
 step "Redirect URLs → Add URL: $FRONTEND_URL/app"
 note "Sign-up asks for exactly that path. Keep any other entries you rely on."
-pause "Saved? Press Enter and the wizard checks where links redirect."
-verify "confirmation links redirect to $FRONTEND_URL" redirects_ok || true
-pause
+pause "Saved? Press Enter and the wizard checks the Site URL."
+verify "a link with no target goes to $FRONTEND_URL" site_url_ok || true
+note "That checks the Site URL only. The wizard can't read the Redirect URLs list,"
+note "so look at it yourself."
+done_or_note "Is $FRONTEND_URL/app listed under Redirect URLs?" \
+  "Add $FRONTEND_URL/app to Supabase's Redirect URLs"
 
-# ── 9 ─────────────────────────────────────────────────────────────────────
+# ── 10 ────────────────────────────────────────────────────────────────────
 stage "Get the sign-up page (tickets 01-04) into production"
 SIGN_UP_LIVE=false
 note "Reading the live site..."
-if sign_up_page_is_live; then
+if live_bundle_has "$SIGN_UP_MARKER"; then
   say "The sign-up page is already live. Nothing to deploy."
   SIGN_UP_LIVE=true
 else
@@ -432,24 +437,32 @@ else
   open_url "https://dashboard.render.com/"
   step "Open the static site serving $FRONTEND_URL → Settings → Branch."
   require DEPLOY_BRANCH "Which branch does Render deploy from?"
-  say "In another terminal (this wizard does not merge or push):"
-  step "cd '$ROOT' && git status"
-  if [[ "$DEPLOY_BRANCH" != "feature/auth" ]]; then
-    step "git switch $DEPLOY_BRANCH && git pull --ff-only"
-    step "git merge feature/auth"
-  fi
-  step "git push origin $DEPLOY_BRANCH"
-  step "Render: wait for the deploy (use Manual Deploy if none starts)."
-  note "These tickets change no backend source and add no migrations."
-  pause "Deploy finished? Press Enter."
-  if verify "the sign-up page is live at $FRONTEND_URL/signup" sign_up_page_is_live; then
-    SIGN_UP_LIVE=true
+  warn "Pushing $DEPLOY_BRANCH releases feature/auth to production."
+  if confirm "Merge and push to production now?"; then
+    say "In another terminal (this wizard does not merge or push):"
+    step "cd '$ROOT' && git status"
+    if [[ "$DEPLOY_BRANCH" != "feature/auth" ]]; then
+      step "git switch $DEPLOY_BRANCH && git pull --ff-only"
+      step "git merge feature/auth"
+    fi
+    step "git push origin $DEPLOY_BRANCH"
+    step "Render: wait for the deploy (use Manual Deploy if none starts)."
+    note "These tickets change no backend source and add no migrations."
+    pause "Deploy finished? Press Enter."
+    if verify "the sign-up page is live at $FRONTEND_URL/signup" \
+      live_bundle_has "$SIGN_UP_MARKER"; then
+      SIGN_UP_LIVE=true
+    fi
+  else
+    SKIPPED+=("Deploy tickets 01-04 to production (branch $DEPLOY_BRANCH)")
   fi
 fi
 pause
 
-# ── 10 ────────────────────────────────────────────────────────────────────
+# ── 11 ────────────────────────────────────────────────────────────────────
 stage "Production test: a real sign-up"
+# Anything added to SKIPPED by this stage or the demo check keeps 05 open.
+SKIPPED_BEFORE_CHECKS=${#SKIPPED[@]}
 if [[ "$SIGN_UP_LIVE" == true ]]; then
   open_url "$FRONTEND_URL/signup"
   step "In a private window, sign up with a real address that is NOT in your"
@@ -460,25 +473,48 @@ if [[ "$SIGN_UP_LIVE" == true ]]; then
   note "The link may pass through a Brevo tracking address first."
   note "No email? Check Brevo → Transactional → Logs and Supabase → Logs → Auth."
   note "Brevo may need to activate sending on a new account; ask its support."
-  done_or_note "Did the email arrive (inbox or spam)?" "Production test: confirmation email arrives" || true
-  done_or_note "Did the link confirm and land on the production app?" "Production test: link lands on the frontend" || true
-  done_or_note "Did sign in work afterwards?" "Production test: sign in works" || true
+  done_or_note "Did the email arrive (inbox or spam)?" "Production test: confirmation email arrives"
+  done_or_note "Did the link confirm and land on the production app?" "Production test: link lands on the frontend"
+  done_or_note "Did sign in work afterwards?" "Production test: sign in works"
 else
   warn "Skipped: the sign-up page isn't live. Run this again once it is."
   SKIPPED+=("Production sign-up test")
   pause
 fi
 
-# ── 11 ────────────────────────────────────────────────────────────────────
-stage "Demo still works, and wrap up"
+# ── 12 ────────────────────────────────────────────────────────────────────
+stage "Production test: the demo still works"
 open_url "$FRONTEND_URL/"
 step "In a new private window: Try the demo → the Demo Workspace opens."
-step "Brevo → Transactional → Logs: no email was sent for it."
-done_or_note "Demo fine?" "Check the demo in production" || true
-say "Add to the release notes, before announcing sign-up:"
+pause "Opened? Press Enter."
+open_url "https://app.brevo.com/"
+step "Brevo → Transactional → Logs: no email was sent for the demo."
+done_or_note "Did the demo open, with no email sent for it?" "Check the demo in production"
+CHECKS_PASSED=true
+if (( ${#SKIPPED[@]} > SKIPPED_BEFORE_CHECKS )); then CHECKS_PASSED=false; fi
+
+# ── 13 ────────────────────────────────────────────────────────────────────
+stage "Release notes"
+say "Before announcing sign-up, add this line to the release notes:"
 step "\"Confirmation emails may land in spam. Check your spam folder.\""
-say "Then tick ticket 05's boxes and update .scratch/auth/track-issues.md"
-say "(or give Claude the results, with anything listed as still to do)."
+note "The repo has no release-notes file, so say where yours are published."
+ask RELEASE_NOTES_PLACE "Where does the note go? (blank if undecided):" || exit 1
+if [[ -n "$RELEASE_NOTES_PLACE" ]]; then
+  write_env RELEASE_NOTES_PLACE "$RELEASE_NOTES_PLACE"
+  done_or_note "Is the line added there?" \
+    "Add the spam-folder line to the release notes ($RELEASE_NOTES_PLACE)"
+else
+  SKIPPED+=("Add the spam-folder line to the release notes (place not decided)")
+fi
+
+if [[ "$CHECKS_PASSED" == true ]]; then
+  say "Then tick ticket 05's boxes and update .scratch/auth/track-issues.md"
+  say "(or give Claude the results, with anything listed as still to do)."
+else
+  warn "Ticket 05 is NOT complete: the production sign-up or demo checks were"
+  warn "skipped or failed. Leave it open and run this wizard again."
+  SKIPPED+=("Ticket 05 is NOT complete: pass the production sign-up and demo checks")
+fi
 pause "Press Enter for the summary."
 
 finish

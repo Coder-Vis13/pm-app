@@ -18,3 +18,7 @@ This is an **owner task** (accounts, dashboards and secrets only the owner can h
 - [ ] Production Supabase: custom SMTP set to Brevo, confirmation on, Site URL / redirect URLs set to the production frontend
 - [ ] Manual (production): sign up with a real address outside the Supabase team → confirmation email arrives (inbox or spam) → link confirms and lands on the production frontend → sign in works
 - [ ] Demo still works in production (anonymous sign-in sends no email)
+
+## Comments
+
+- 2026-12-08: Wizard for this ticket: `scripts/auth-production-email-wizard.sh`. Run it from the repo root with `./scripts/auth-production-email-wizard.sh`. It is one-off: delete it once ticket 05 closes.
