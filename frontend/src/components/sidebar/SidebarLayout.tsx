@@ -89,12 +89,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       case "my-tasks":
         return <MyTasksPage />;
       case "workspace-members":
-        return (
-          <WorkspaceMembersPage
-            workspaceId={workspace?.id}
-            workspaceName={workspace?.name}
-          />
-        );
+        return <WorkspaceMembersPage workspace={workspace} />;
       case "project": {
         const project = projects.find((item) => item.id === selected.projectId);
         return (

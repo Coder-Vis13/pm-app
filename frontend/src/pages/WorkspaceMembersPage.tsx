@@ -14,13 +14,13 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
+import type { Workspace } from "@/types/database";
 
 import { ErrorState, LoadingState } from "./section-task-ui";
 
 interface WorkspaceMembersPageProps {
   /** The current Workspace; undefined while it loads. */
-  workspaceId: string | undefined;
-  workspaceName?: string;
+  workspace: Workspace | undefined;
 }
 
 /**
@@ -28,7 +28,8 @@ interface WorkspaceMembersPageProps {
  * Workspace Role. Read-only for now; Role changes, Remove, Leave and
  * Invitations will live here.
  */
-export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMembersPageProps) {
+export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
+  const workspaceId = workspace?.id;
   const { session } = useSession();
   const currentUserId = session?.user.id ?? null;
 
@@ -46,7 +47,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
       <div className="space-y-6">
         <header className="space-y-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Workspace settings{workspaceName ? ` · ${workspaceName}` : ""}
+            Workspace settings{workspace ? ` · ${workspace.name}` : ""}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Members
