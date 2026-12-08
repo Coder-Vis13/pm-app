@@ -192,6 +192,65 @@ test("a Task's Insight stays after it is Done, and reports its Status when Done 
   assert.equal(waitingInsightFor(reopened, idleTask.id).entity_status, "to_do");
 });
 
+/**
+ * A Project whose only Insight is a Handoff Insight: three Tasks have one Handoff
+ * and `handedOffTask` has two. Every Unassigned Gap is set to the same length, so
+ * only the count of Handoffs can stand out. No Task is ever idle or in progress.
+ */
+async function createProjectWithHandedOffTask(api: TestApi, owner: TestUser) {
+  const project = await createProject(api, owner, "Handoff project");
+
+  async function createHandedOffTask(title: string, handoffs: number): Promise<Task> {
+    const task = await createTaskIn(api, owner, project, title);
+    const assigneePath = `/api/tasks/${task.id}/assignees/${owner.id}`;
+    let { updatedAt } = await addAssignee(api, owner, task, owner.id);
+    for (let i = 0; i < handoffs; i++) {
+      const removed = await sendAs(api, owner, "DELETE", assigneePath, { expectedUpdatedAt: updatedAt }, 200);
+      ({ updatedAt } = await addAssignee(api, owner, { ...task, updated_at: removed.updatedAt }, owner.id));
+    }
+    return { ...task, updated_at: updatedAt };
+  }
+
+  for (const title of ["Handed off once A", "Handed off once B", "Handed off once C"]) {
+    await createHandedOffTask(title, 1);
+  }
+  const handedOffTask = await createHandedOffTask("Handed off twice", 2);
+
+  // Each Task's assignee events, ten minutes apart from noon on a past Monday.
+  runSql(`
+    update assignee_event set created_at = timestamptz '2026-01-05 12:00Z' + ordered.n * interval '10 minutes'
+      from (select id, row_number() over (partition by task_id order by created_at) as n
+              from assignee_event where project_id = '${project.projectId}') as ordered
+      where assignee_event.id = ordered.id;
+  `);
+
+  return { projectId: project.projectId, handedOffTask };
+}
+
+// IC-11: a Done Task's Insight is marked, not removed, so the count is unchanged.
+test("a Handoff Insight reports its Task's Status, and the Insight count stays when Done and reopened", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId, handedOffTask } = await createProjectWithHandedOffTask(api, owner);
+  const describeInsights = (insights: Insight[]) =>
+    insights.map((row) => [row.insight_type, row.entity_id, row.entity_status]);
+  const before = await readAgedInsights(api, owner, projectId);
+  assert.deepEqual(describeInsights(before), [["handoff", handedOffTask.id, "to_do"]]);
+
+  const done = await setStatuses(api, owner, handedOffTask, ["done"]);
+
+  const afterDone = await readInsights(api, owner, projectId);
+  assertRecomputed(afterDone, before);
+  assert.deepEqual(describeInsights(afterDone), [["handoff", handedOffTask.id, "done"]]);
+
+  await setStatuses(api, owner, done, ["to_do"]);
+
+  const reopened = await readInsights(api, owner, projectId);
+  assertRecomputed(reopened, afterDone);
+  assert.deepEqual(describeInsights(reopened), [["handoff", handedOffTask.id, "to_do"]]);
+});
+
 test("adding or removing an Assignee recomputes the Insights on the next read", async (t) => {
   const api = await startApi();
   t.after(api.close);

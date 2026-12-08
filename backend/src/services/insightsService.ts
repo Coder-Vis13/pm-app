@@ -300,14 +300,12 @@ async function toListedInsights(
   );
 
   const labelled = insights.map((insight) => {
-    // A Member's id never matches a Task, so their Insight gets no Status.
-    const task = tasksById.get(insight.entity_id ?? "");
+    const id = insight.entity_id ?? "";
+    const isMember = insight.entity_type === "user";
+    const task = isMember ? undefined : tasksById.get(id);
     return {
       ...insight,
-      entity_label:
-        insight.entity_type === "user"
-          ? userLabels.get(insight.entity_id ?? "") ?? null
-          : task?.title ?? null,
+      entity_label: (isMember ? userLabels.get(id) : task?.title) ?? null,
       entity_status: (task?.status ?? null) as StatusType | null,
     };
   });

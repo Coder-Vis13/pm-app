@@ -9,7 +9,7 @@ import {
   ISOLATION_FOREST_THRESHOLD,
   type AnomalyType,
 } from "../src/services/anomalyDetectionService";
-import type { ProjectInsight, Task } from "../src/types/database";
+import type { ProjectInsight, StatusType, Task } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
 import { JORDAN, LINA, MATEO, NOAH, PRIYA, setUpDemo, type DemoSetup } from "./support/demo";
@@ -406,7 +406,7 @@ test("each seeded Task Insight reports its Task's Status; a Focus Insight report
   const tasks = await listTasks(api, demoVisitor, projectId);
   const statuses = new Map(tasks.map((task) => [task.id, task.status]));
   const kinds = new Set<string>();
-  for (const insight of insights as (ProjectInsight & { entity_status: string | null })[]) {
+  for (const insight of insights as (ProjectInsight & { entity_status: StatusType | null })[]) {
     kinds.add(insight.insight_type);
     const expected = insight.insight_type === "focus" ? null : statuses.get(insight.entity_id!);
     assert.equal(insight.entity_status, expected, `${insight.insight_type}:${insight.entity_id}`);
