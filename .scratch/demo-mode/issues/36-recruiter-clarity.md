@@ -14,10 +14,19 @@
 
 **Status:** ready-for-agent
 
-- [ ] A Healthy Project with Attention Items has a summary that agrees with them, and the rating is unchanged
-- [ ] "See the evidence" shows only pairs above the Baseline, and no button when none is
-- [ ] Workflow Signals and Insight cards word durations the same way
-- [ ] The Focus sentence reads as above, with the singular correct for 1 Task
-- [ ] A Focus Insight about the signed-in user is marked "(you)", and other Members are not
-- [ ] Backend `npm test` and `npm run build` pass, and frontend tests, lint and build pass, with unit tests for each change
+- [x] A Healthy Project with Attention Items has a summary that agrees with them, and the rating is unchanged
+- [x] "See the evidence" shows only pairs above the Baseline, and no button when none is
+- [x] Workflow Signals and Insight cards word durations the same way
+- [x] The Focus sentence reads as above, with the singular correct for 1 Task
+- [x] A Focus Insight about the signed-in user is marked "(you)", and other Members are not
+- [x] Backend `npm test` and `npm run build` pass, and frontend tests, lint and build pass, with unit tests for each change
 - [ ] Checked in the browser on a fresh demo overview
+
+## Comments
+
+Built test-first; the browser check is still to do.
+
+- With no Attention Items, both Healthy summaries are unchanged.
+- "See the evidence" compares the stored figures, not their rounded wording, so a figure only just above its Baseline could read the same on both sides. A fresh seeded demo had no such pair.
+- A total of no Idle Time reads "None", as a Baseline does. The compact `formatDuration` had no other use and is removed.
+- The fallback sentence for an Insight stored without Baselines uses the new Focus wording too. Spec IC-5 and IC-12 are updated to match.
