@@ -1,12 +1,14 @@
 import { Plus } from "lucide-react";
 
 interface ProjectsSectionHeaderProps {
-  /** Omitted when the caller can't create Projects, which hides the button. */
-  onAddProject?: () => void;
+  /** False when the caller can't create Projects, which hides the button. */
+  canCreateProject: boolean;
+  onAddProject: () => void;
   disabled?: boolean;
 }
 
 export function ProjectsSectionHeader({
+  canCreateProject,
   onAddProject,
   disabled = false,
 }: ProjectsSectionHeaderProps) {
@@ -15,7 +17,7 @@ export function ProjectsSectionHeader({
       <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
         Projects
       </span>
-      {onAddProject && (
+      {canCreateProject && (
         <button
           type="button"
           aria-label="Create project"

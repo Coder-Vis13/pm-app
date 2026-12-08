@@ -15,7 +15,7 @@ import {
 import { getWorkspaces } from "../../api/workspace";
 import { queryKeys } from "../../lib/query-keys";
 import { EMPTY_ARRAY } from "../../lib/utils";
-import { canCreateProjects } from "../../lib/workspace-roles";
+import { canCreateProject } from "../../lib/workspace-roles";
 import type { ProjectWithSections } from "./types";
 import { getErrorMessage } from "./sidebar-errors";
 import { toProjectWithSections } from "./sidebar-utils";
@@ -42,7 +42,6 @@ export function useSidebarData({
   });
 
   const workspaceId = workspacesQuery.data?.[0]?.id ?? null;
-  const canCreateProject = canCreateProjects(workspacesQuery.data?.[0]?.role);
 
   const projectsQuery = useQuery({
     queryKey: queryKeys.projects(workspaceId ?? ""),
@@ -245,7 +244,7 @@ export function useSidebarData({
     mutationError,
     clearMutationError,
     loadSidebarData,
-    canCreateProject,
+    canCreateProject: canCreateProject(workspacesQuery.data?.[0]?.role),
     createProject,
     addSection,
     renameProject,
