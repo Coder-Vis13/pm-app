@@ -83,7 +83,7 @@ export function ProjectInsights({
           open: the neighbour keeps its own height instead of stretching. */}
       <div
         id="project-insight-cards"
-        className="grid gap-3 sm:grid-cols-2 sm:[&>*:nth-child(odd):has([aria-expanded=true])+*]:self-start sm:[&>*:nth-child(odd):has(+*_[aria-expanded=true])]:self-start"
+        className="grid gap-3 sm:grid-cols-2 sm:[&>*:nth-child(odd):has([data-evidence-open])+*]:self-start sm:[&>*:nth-child(odd):has(+*_[data-evidence-open])]:self-start"
       >
         {visible.map((card) => (
           <InsightCard

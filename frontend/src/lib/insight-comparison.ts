@@ -1,52 +1,7 @@
 import type { InsightType } from "@/data/project-overview/formatters";
 import { formatDurationWords } from "./duration.ts";
+import { MEASURES, readMeasure, SUBJECTS } from "./insight-measures.ts";
 import { plural } from "./plural.ts";
-
-interface Measure {
-  /** The field's name in the Insight's `metrics`. */
-  key: string;
-  /** What the measure is called, given the Insight's other metrics. */
-  label: (value: number, metrics: Record<string, unknown>) => string;
-  /** A value or Baseline of this measure on its own. */
-  format: (amount: number) => string;
-}
-
-/** A duration in working days or less; a Baseline of nothing reads "None". */
-export function formatTime(hours: number): string {
-  return hours > 0 ? formatDurationWords(hours) : "None";
-}
-
-function time(key: string, label: Measure["label"]): Measure {
-  return { key, label, format: formatTime };
-}
-
-function count(key: string, label: (value: number) => string): Measure {
-  return { key, label, format: String };
-}
-
-/**
- * Each type's measures. Waiting and Handoff Insights are about time, so they
- * show the first one listed that has a value, never a count. Focus Insights
- * are about counts and show the one furthest above its Baseline.
- */
-const MEASURES: Record<InsightType, Measure[]> = {
-  waiting: [time("idleHours", () => "Idle")],
-  handoff: [
-    time("maxGapHours", (_, metrics) =>
-      Number(metrics.handoffCount ?? 0) > 1 ? "Longest Unassigned Gap" : "Unassigned Gap"
-    ),
-    time("statusTransitionDelayHours", () => "Average Status Interval"),
-  ],
-  focus: [
-    count("concurrentInProgress", (n) => `${n === 1 ? "Task" : "Tasks"} In Progress`),
-    count("tasksStarted", (n) => `${n === 1 ? "Task" : "Tasks"} Started`),
-  ],
-};
-
-/** What a Baseline is called beside the figure it is compared with. */
-export function typicalLabel(type: InsightType): string {
-  return type === "focus" ? "Typical" : "Typical here";
-}
 
 export interface BaselineComparison {
   /** The compared measure's field in the Insight's `metrics`. */
@@ -59,20 +14,21 @@ export interface BaselineComparison {
 
 /**
  * One of the Insight's measures set against the Project's Baseline for it
- * (IC-4). Null if there is nothing to compare, as on an Insight stored without
- * Baselines.
+ * (IC-4). Waiting and Handoff Insights are about time, so they show the first
+ * measure with a card label that has a value, never a count. Focus Insights are
+ * about counts and show the one furthest above its Baseline. Null if there is
+ * nothing to compare, as on an Insight stored without Baselines.
  */
 export function compareWithBaseline(
   type: InsightType,
   metrics: Record<string, unknown>
 ): BaselineComparison | null {
-  const baselines = (metrics.baselines ?? {}) as Record<string, unknown>;
   let chosen: { comparison: BaselineComparison; ratio: number } | null = null;
 
-  for (const { key, label, format } of MEASURES[type]) {
-    const value = metrics[key];
-    const baseline = baselines[key];
-    if (typeof value !== "number" || typeof baseline !== "number") continue;
+  for (const { key, cardLabel, format } of MEASURES[type]) {
+    const read = cardLabel && readMeasure(metrics, key);
+    if (!read) continue;
+    const { value, baseline } = read;
     // Nothing to point at, even over a Baseline of 0.
     if (value <= 0) continue;
 
@@ -83,9 +39,9 @@ export function compareWithBaseline(
       comparison: {
         key,
         value: format(value),
-        label: label(value, metrics),
+        label: cardLabel(value, metrics),
         typical: format(baseline),
-        typicalLabel: typicalLabel(type),
+        typicalLabel: SUBJECTS[type].typicalLabel,
       },
       ratio,
     };

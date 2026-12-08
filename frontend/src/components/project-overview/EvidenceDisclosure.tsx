@@ -44,7 +44,8 @@ export function EvidenceDisclosure({
   const id = useId();
 
   return (
-    <div className="relative z-10 mt-3">
+    // `data-evidence-open` lets the card grid lay out around an open panel.
+    <div className="relative z-10 mt-3" data-evidence-open={open || undefined}>
       <button
         type="button"
         aria-expanded={open}
@@ -58,18 +59,18 @@ export function EvidenceDisclosure({
 
       <div id={id} hidden={!open} className="mt-3 text-xs tabular-nums">
         <div className="space-y-3">
-          {evidence.measures.map((measure) => (
+          {evidence.barPairs.map((pair) => (
             <div
-              key={measure.key}
+              key={pair.key}
               role="group"
-              aria-labelledby={`${id}-${measure.key}`}
+              aria-labelledby={`${id}-${pair.key}`}
             >
-              <p id={`${id}-${measure.key}`} className="mb-1 font-medium text-neutral-900">
-                {measure.label}
+              <p id={`${id}-${pair.key}`} className="mb-1 font-medium text-neutral-900">
+                {pair.label}
               </p>
               <dl className="grid grid-cols-[5rem_1fr_auto] items-center gap-x-2 gap-y-1">
-                <BarRow name={evidence.subjectLabel} bar={measure.subject} fill="bg-brand-600" />
-                <BarRow name={evidence.typicalLabel} bar={measure.typical} fill="bg-neutral-400" />
+                <BarRow name={evidence.subjectLabel} bar={pair.subject} fill="bg-brand-600" />
+                <BarRow name={evidence.typicalLabel} bar={pair.typical} fill="bg-neutral-400" />
               </dl>
             </div>
           ))}

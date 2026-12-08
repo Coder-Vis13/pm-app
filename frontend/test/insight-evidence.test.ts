@@ -17,8 +17,8 @@ const FOREST = {
 test("an Isolation Forest Insight names the model, its sample, score and cutoff", () => {
   assert.equal(
     insightEvidence("waiting", FOREST, 0.7123)?.sentence,
-    "Found by an Isolation Forest model trained on 18 Tasks in this Project. " +
-      "Its score of 0.71 is above the 0.65 cutoff for flagging."
+    "Found by an Isolation Forest model trained on 18 of this Project's Tasks." +
+      " Its score of 0.71 is above the 0.65 cutoff for flagging."
   );
 });
 
@@ -29,18 +29,29 @@ test("an IQR Insight names the outlier test and what it compared, without a scor
 
   assert.equal(
     insightEvidence("focus", focus, 0.8)?.sentence,
-    "Found by an outlier test (IQR) comparing 5 Members of this Project."
+    "Found by an outlier test (IQR) comparing 5 of this Project's Members."
   );
   assert.equal(
     insightEvidence("handoff", handoff, 1)?.sentence,
-    "Found by an outlier test (IQR) comparing 12 Tasks in this Project."
+    "Found by an outlier test (IQR) comparing 12 of this Project's Tasks."
   );
 });
 
-test("a score that only reaches the cutoff is not called above it", () => {
-  // Isolation Forest flags at or above the cutoff.
+test("a score just above the cutoff shows enough decimals to differ from it", () => {
   assert.match(
     insightEvidence("waiting", FOREST, 0.652)!.sentence,
+    /Its score of 0\.652 is above the 0\.650 cutoff for flagging\.$/
+  );
+  assert.match(
+    insightEvidence("waiting", FOREST, 0.65004)!.sentence,
+    /Its score of 0\.65004 is above the 0\.65000 cutoff for flagging\.$/
+  );
+});
+
+test("a score equal to the cutoff is at it, not above it", () => {
+  // Isolation Forest flags at or above the cutoff.
+  assert.match(
+    insightEvidence("waiting", FOREST, 0.65)!.sentence,
     /Its score of 0\.65 is at the 0\.65 cutoff for flagging\.$/
   );
 });
@@ -48,7 +59,7 @@ test("a score that only reaches the cutoff is not called above it", () => {
 /** Each bar pair read as "measure: this figure (width) vs typical (width)". */
 function bars(type: InsightType, metrics: Record<string, unknown>) {
   const evidence = insightEvidence(type, { ...FOREST, ...metrics }, 0.7)!;
-  return evidence.measures.map(
+  return evidence.barPairs.map(
     ({ label, subject, typical }) =>
       `${label}: ${subject.value} (${subject.percent}) vs ${typical.value} (${typical.percent})`
   );
