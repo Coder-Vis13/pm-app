@@ -252,7 +252,7 @@ function buildHealthSummary(
   return `${prefix} ${issues.join("; ")}.`;
 }
 
-export function computeProjectHealth(
+function computeProjectHealth(
   tasks: ActiveTaskRow[],
   deps: TaskDep[],
   totalIdleHours: number,
