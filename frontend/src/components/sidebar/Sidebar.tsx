@@ -192,9 +192,7 @@ export function Sidebar({
           </nav>
 
           {/* Inert while collapsed, so Sign out can't be reached unseen by keyboard. */}
-          <div inert={!isOpen} className="shrink-0">
-            <AccountMenu />
-          </div>
+          <AccountMenu inert={!isOpen} />
         </div>
       </aside>
     </>

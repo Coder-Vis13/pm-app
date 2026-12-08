@@ -1,11 +1,10 @@
-import { isRegisteredSession } from "./session-kind.ts";
+import { isRegisteredSession, type SessionLike } from "./session-kind.ts";
 
 /** The parts of a Supabase session that say who holds it. */
-type SessionLike = {
-  user: {
+type AccountSession = {
+  user: NonNullable<SessionLike>["user"] & {
     id: string;
     email?: string;
-    is_anonymous?: boolean;
     user_metadata?: { name?: unknown };
   };
 } | null;
@@ -20,7 +19,7 @@ export interface AccountDetails {
  * Who the account menu shows, or `null` for no menu: nobody is signed in, or
  * it's a Demo Visitor. The name falls back the way the signup trigger's does.
  */
-export function accountDetails(session: SessionLike): AccountDetails | null {
+export function accountDetails(session: AccountSession): AccountDetails | null {
   if (!session || !isRegisteredSession(session)) return null;
   const { id, email = "", user_metadata } = session.user;
   const given = typeof user_metadata?.name === "string" ? user_metadata.name.trim() : "";

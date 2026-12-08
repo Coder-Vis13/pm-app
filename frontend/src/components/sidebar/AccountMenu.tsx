@@ -12,7 +12,7 @@ import { SidebarDropdownMenu, SidebarMenuItem } from "./SidebarDropdownMenu";
  * out leaves `/app` through `RequireSession`, and the `AuthProvider` clears the
  * cached data.
  */
-export function AccountMenu() {
+export function AccountMenu({ inert }: { inert: boolean }) {
   const account = accountDetails(useSession().session);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -22,7 +22,7 @@ export function AccountMenu() {
   const { userId, name, email } = account;
 
   return (
-    <div className="shrink-0 border-t border-neutral-200 p-2">
+    <div inert={inert} className="shrink-0 border-t border-neutral-200 p-2">
       <SidebarDropdownMenu
         open={open}
         onClose={close}
