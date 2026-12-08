@@ -26,6 +26,16 @@ async function workspaceMember(workspaceId: string, role: RoleType): Promise<Tes
   return member;
 }
 
+/** Overwrites `user`'s Workspace Member row in `workspaceId` with `role`. */
+async function setWorkspaceRole(workspaceId: string, user: TestUser, role: RoleType) {
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .update({ role })
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", user.id);
+  assert.ifError(error);
+}
+
 function createProjectAs(api: TestApi, user: TestUser, workspaceId: string, name = "Roadmap") {
   return api.requestAs(user, "/api/projects", sendJson("POST", { name, workspaceId }));
 }
@@ -39,13 +49,14 @@ test("a Workspace Viewer can't create a Project", async (t) => {
 
   const response = await createProjectAs(api, viewer, workspace.id);
 
-  assert.equal(response.status, 403);
+  const body = await json(response, 403);
+  assert.equal(body.error, "This action needs the Workspace Editor role or higher");
   const projects = await json(await api.requestAs(owner, `/api/projects/workspace/${workspace.id}`), 200);
   assert.deepEqual(projects, []);
 });
 
-for (const role of ["editor", "admin"] as const) {
-  test(`a Workspace ${role} can create a Project and becomes its Project Admin`, async (t) => {
+for (const [role, roleName] of [["editor", "Editor"], ["admin", "Admin"]] as const) {
+  test(`a Workspace ${roleName} can create a Project and becomes its Project Admin`, async (t) => {
     const api = await startApi();
     t.after(api.close);
     const owner = await createRegisteredUser();
@@ -67,12 +78,7 @@ test("the Workspace Owner counts as Admin, whatever their Workspace Member row s
   t.after(api.close);
   const owner = await createRegisteredUser();
   const workspace = await ownedWorkspace(api, owner);
-  const { error } = await adminClient()
-    .from("workspace_members")
-    .update({ role: "viewer" })
-    .eq("workspace_id", workspace.id)
-    .eq("user_id", owner.id);
-  assert.ifError(error);
+  await setWorkspaceRole(workspace.id, owner, "viewer");
 
   await json(await createProjectAs(api, owner, workspace.id), 201);
 });
@@ -84,12 +90,7 @@ test("the Workspace list tells the caller their Workspace Role", async (t) => {
   const workspace = await ownedWorkspace(api, owner);
   const viewer = await workspaceMember(workspace.id, "viewer");
   // The Owner counts as Admin, whatever their Workspace Member row says.
-  const { error } = await adminClient()
-    .from("workspace_members")
-    .update({ role: "editor" })
-    .eq("workspace_id", workspace.id)
-    .eq("user_id", owner.id);
-  assert.ifError(error);
+  await setWorkspaceRole(workspace.id, owner, "editor");
 
   const asViewer = await json(await api.requestAs(viewer, "/api/workspaces"), 200);
   const asOwner = await json(await api.requestAs(owner, "/api/workspaces"), 200);

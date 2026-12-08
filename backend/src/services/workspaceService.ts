@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
-import { requireWorkspaceAccess } from "./accessService";
+import { effectiveWorkspaceRole, requireWorkspaceAccess } from "./accessService";
 import type { RoleType } from "../types/database";
 
 async function requireWorkspaceOwner(userId: string, workspaceId: string) {
@@ -54,18 +54,28 @@ export async function listWorkspaces(userId: string) {
   if (memberError) throw new AppError(memberError.message, 500);
 
   type WorkspaceRow = NonNullable<(typeof owned)[number]>;
-  const byId = new Map<string, WorkspaceRow & { role: RoleType }>();
+  const memberRoles = new Map<string, RoleType>();
+  const byId = new Map<string, WorkspaceRow>();
   for (const row of memberships ?? []) {
     const workspace = row.workspace as WorkspaceRow | null;
-    if (workspace) byId.set(workspace.id, { ...workspace, role: row.role as RoleType });
+    if (!workspace) continue;
+    byId.set(workspace.id, workspace);
+    memberRoles.set(workspace.id, row.role as RoleType);
   }
-  // The Workspace Owner always counts as Admin.
-  for (const workspace of owned ?? []) {
-    byId.set(workspace.id, { ...workspace, role: "admin" });
-  }
+  for (const workspace of owned ?? []) byId.set(workspace.id, workspace);
   if (byId.size === 0) await requireAccount(userId);
 
-  return Array.from(byId.values()).sort((a, b) =>
+  const withRoles = Array.from(byId.values()).map((workspace) => ({
+    ...workspace,
+    // Non-null: the caller owns or is a Member of each of these Workspaces.
+    role: effectiveWorkspaceRole(
+      userId,
+      workspace.owner_user_id,
+      memberRoles.get(workspace.id) ?? null
+    )!,
+  }));
+
+  return withRoles.sort((a, b) =>
     a.created_at.localeCompare(b.created_at)
   );
 }

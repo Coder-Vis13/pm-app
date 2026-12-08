@@ -11,6 +11,26 @@ const ROLE_RANK: Record<RoleType, number> = {
   admin: 3,
 };
 
+// How the glossary writes each Role, for messages users read.
+const ROLE_NAME: Record<RoleType, string> = {
+  viewer: "Viewer",
+  editor: "Editor",
+  admin: "Admin",
+};
+
+/**
+ * The Workspace Role of `userId` in a Workspace owned by `ownerUserId`, given
+ * their Workspace Member row's role (null if they have none).
+ * The Workspace Owner always counts as Admin, whatever their row says.
+ */
+export function effectiveWorkspaceRole(
+  userId: string,
+  ownerUserId: string | null,
+  memberRole: RoleType | null
+): RoleType | null {
+  return ownerUserId === userId ? "admin" : memberRole;
+}
+
 
 //returns the project if it exists and isn't deleted
 export async function getProject(projectId: string) {
@@ -114,10 +134,13 @@ export async function getWorkspaceRole(
 
   if (wsError) throw new AppError(wsError.message, 500);
   if (!workspace) return null;
-  if (workspace.owner_user_id === userId) return "admin";
-
   if (memberError) throw new AppError(memberError.message, 500);
-  return (membership?.role as RoleType | undefined) ?? null;
+
+  return effectiveWorkspaceRole(
+    userId,
+    workspace.owner_user_id,
+    (membership?.role as RoleType | undefined) ?? null
+  );
 }
 
 /**
@@ -135,7 +158,7 @@ export async function requireWorkspaceRole(
   }
   if (ROLE_RANK[role] < ROLE_RANK[minRole]) {
     throw new AppError(
-      `This action needs the Workspace ${minRole} role or higher`,
+      `This action needs the Workspace ${ROLE_NAME[minRole]} role or higher`,
       403
     );
   }

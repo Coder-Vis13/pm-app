@@ -15,7 +15,7 @@ interface CreateProjectInput {
   description?: string;
 }
 
-//Workspace Editor check → insert project and its creator as admin member, in one transaction
+//Workspace Editor check → insert the Project and its creator as its Project Admin (a Project Member), in one transaction
 export async function createProject(input: CreateProjectInput) {
   const { name, workspaceId, userId, description } = input;
 
