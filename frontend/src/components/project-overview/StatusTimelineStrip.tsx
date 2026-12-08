@@ -3,22 +3,47 @@ import { getTaskAssigneeEvents, getTaskStatusSegments } from "@/api/history";
 import { ToneDot } from "@/components/task/ToneBadges";
 import { formatDate } from "@/components/task-detail-dialog/task-detail-dialog-utils";
 import { queryKeys } from "@/lib/query-keys";
-import { buildStatusStrip, type StatusStrip } from "@/lib/status-strip";
+import {
+  buildStatusStrip,
+  type StatusStrip,
+  type StripSpan,
+} from "@/lib/status-strip";
 import { statusTone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
+import { EvidenceLoadNotice } from "./EvidenceLoadNotice";
+
+/**
+ * Segments and gap marks share this, so they line up. The narrowest still show,
+ * and none reaches past either end of the strip.
+ */
+function placement({ offset, percent }: StripSpan) {
+  const narrowest = "0.25rem";
+  return {
+    left: `min(${offset}%, 100% - ${narrowest})`,
+    width: `max(${percent}%, ${narrowest})`,
+  };
+}
 
 function Strip({ strip }: { strip: StatusStrip }) {
   return (
     <>
       {/* The strip only draws what the lists below say, so screen readers skip it. */}
       <div aria-hidden="true">
-        <div className="flex h-2 gap-px overflow-hidden rounded-full">
+        <div className="relative isolate h-2 overflow-hidden rounded-full">
           {strip.segments.map((segment, index) => (
             <div
               key={index}
               title={[segment.label, segment.duration].filter(Boolean).join(": ")}
-              className={cn("min-w-1 basis-0", statusTone(segment.status).dot)}
-              style={{ flexGrow: segment.percent }}
+              className={cn(
+                "absolute h-full",
+                index > 0 && "border-l border-white",
+                statusTone(segment.status).dot
+              )}
+              // Narrower segments go on top, so none is hidden by its neighbour.
+              style={{
+                ...placement(segment),
+                zIndex: Math.round(100 - segment.percent),
+              }}
             />
           ))}
         </div>
@@ -28,8 +53,8 @@ function Strip({ strip }: { strip: StatusStrip }) {
               <div
                 key={gap.startAt}
                 title={`Unassigned Gap: ${gap.duration}`}
-                className="absolute h-full min-w-1 rounded-full bg-neutral-900"
-                style={{ left: `${gap.offset}%`, width: `${gap.percent}%` }}
+                className="absolute h-full rounded-full bg-neutral-900"
+                style={placement(gap)}
               />
             ))}
           </div>
@@ -88,7 +113,7 @@ export function StatusTimelineStrip({
   /** Handoff Insights also show where the Task had no Assignee. */
   markGaps: boolean;
 }) {
-  const history = useQuery({
+  const segments = useQuery({
     queryKey: queryKeys.taskStatusSegments(taskId),
     queryFn: () => getTaskStatusSegments(taskId),
   });
@@ -98,27 +123,16 @@ export function StatusTimelineStrip({
     enabled: markGaps,
   });
 
-  if (history.isError || (markGaps && events.isError)) {
-    return (
-      <p role="alert" className="text-red-600">
-        The Status timeline could not be loaded.
-      </p>
-    );
+  const failed = segments.isError || (markGaps && events.isError);
+  if (failed || segments.isPending || (markGaps && events.isPending)) {
+    return <EvidenceLoadNotice subject="Status timeline" failed={failed} />;
   }
 
-  if (history.isPending || (markGaps && events.isPending)) {
-    return (
-      <p role="status" className="text-neutral-500">
-        Loading Status timeline...
-      </p>
-    );
-  }
-
-  // The open stretch is measured up to when the history was fetched.
+  // The open segment is measured up to when the segments were fetched.
   const strip = buildStatusStrip(
-    history.data,
+    segments.data,
     markGaps ? (events.data ?? []) : [],
-    new Date(history.dataUpdatedAt).toISOString()
+    new Date(segments.dataUpdatedAt).toISOString()
   );
 
   return (

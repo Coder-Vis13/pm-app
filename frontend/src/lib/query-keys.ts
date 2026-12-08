@@ -58,4 +58,9 @@ export const queryKeys = {
 
   taskAssigneeEvents: (taskId: string) =>
     ["task-assignee-events", taskId] as const,
+
+  // Prefixes matching every Task's entry, for changes that span many Tasks.
+  allTaskAssignees: () => ["task-assignees"] as const,
+
+  allTaskAssigneeEvents: () => ["task-assignee-events"] as const,
 };

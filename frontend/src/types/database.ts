@@ -156,7 +156,8 @@ export interface TaskAssignee {
   app_user?: AppUser | null;
 }
 
-export interface StatusTimeline {
+/** One segment of a Task's life in one Status (the backend's `StatusTimeline`). */
+export interface StatusSegment {
   taskId: string;
   status: StatusType;
   enteredAt: string;

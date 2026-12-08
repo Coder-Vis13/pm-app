@@ -1,7 +1,7 @@
 import { get } from "../lib/api-client";
 import type {
   AssigneeEvent,
-  StatusTimeline,
+  StatusSegment,
   TaskHistory,
 } from "../types/database";
 
@@ -12,7 +12,7 @@ const getTaskHistory = (
 
 const getTaskStatusSegments = (
   taskId: string
-): Promise<StatusTimeline[]> =>
+): Promise<StatusSegment[]> =>
   get(`/api/history/tasks/${taskId}/segments`);
 
 const getProjectHistory = (

@@ -30,7 +30,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-5**
 - Segment widths and durations are in **Working Hours**, as on the card, so weekends take no width. Start and end are calendar dates.
 - Each Status and its duration is listed as visible text under the strip; the tooltips only repeat it.
 - Only **Unassigned Gaps** are marked (a Handoff closed them). A Task still unassigned, or not yet first assigned, is not marked.
-- A Done Task's strip ends when it became Done; Done itself shows no duration.
+- A Done Task's strip ends when it became Done; Done itself shows no duration. An Unassigned Gap opening after that is not shown, and one still open then is cut off there.
 - The button still appears only when there is a comparison bar pair (ticket 36), so an Insight with none has no timeline either.
 - No new endpoints. The Status stretches come from `/api/history/tasks/:taskId/segments` (no longer marked `DEL LATER`). A Focus panel reads the Project's Tasks, then the Assignees of each In Progress one.
 - `frontend/src/lib/working-hours.ts` repeats the backend's calendar for gap placement; change them together.
