@@ -22,10 +22,12 @@ import {
   ProjectInsight,
   StatusType,
 } from "../types/database";
+import { countTasksHeldUp } from "../utils/graph";
 import {
   AnomalyDetectionConfig,
   detectProjectAnomalies,
 } from "./anomalyDetectionService";
+import { getDependenciesForTaskIds } from "./dependencyService";
 import {
   NarrativeContext,
   ProjectInsightNarratives,
@@ -86,12 +88,14 @@ async function hasTaskChangedSince(
 }
 
 /**
- * An Insight with its Task's title or Member's name, and its Task's current
- * Status (null on a Member's Insight).
+ * An Insight with its Task's title or Member's name, its Task's current Status
+ * and how many Tasks that Task holds up (IC-6). The last two are null on a
+ * Member's Insight; a Done Task holds up none.
  */
 type LabelledInsight = ProjectInsight & {
   entity_label: string | null;
   entity_status: StatusType | null;
+  tasks_held_up: number | null;
 };
 
 function compareText(a: string, b: string): number {
@@ -99,12 +103,18 @@ function compareText(a: string, b: string): number {
 }
 
 /**
- * Highest score first, then by type and by the Task's title or Member's name
- * (IC-10). Never by row id: every compute stores new rows with new ids. The
- * Task or Member's own id only separates two with the same title or name.
+ * What to fix first (IC-6): Insights about Done Tasks last; otherwise the most
+ * Tasks held up first, a Member's Insight (which holds up none) after the Task
+ * Insights with that count, then the highest score. Ties go by type and by the
+ * Task's title or Member's name (IC-10). Never by row id: every compute stores
+ * new rows with new ids. The Task or Member's own id only separates two with the
+ * same title or name.
  */
 function inListOrder(a: LabelledInsight, b: LabelledInsight): number {
   return (
+    Number(a.entity_status === "done") - Number(b.entity_status === "done") ||
+    (b.tasks_held_up ?? 0) - (a.tasks_held_up ?? 0) ||
+    Number(a.tasks_held_up === null) - Number(b.tasks_held_up === null) ||
     (b.score ?? 0) - (a.score ?? 0) ||
     compareText(a.insight_type, b.insight_type) ||
     compareText(a.entity_label ?? "", b.entity_label ?? "") ||
@@ -292,28 +302,29 @@ export async function computeProjectInsights(
   return toListedInsights(projectId, result);
 }
 
-// Adds task and member labels, and each Task's current Status (IC-11), to
-// persisted insight rows and puts them in list order.
+// Adds task and member labels, and each Task's current Status (IC-11) and count
+// of Tasks held up (IC-6), to persisted insight rows and puts them in list order.
+// These are read afresh each time: adding a Dependency isn't in Task History, so
+// it doesn't recompute the Insights.
 async function toListedInsights(
   projectId: string,
   insights: ProjectInsight[]
 ): Promise<ProjectInsight[]> {
-  const taskIds = insights
-    .filter((insight) => insight.entity_type !== "user")
-    .map((insight) => insight.entity_id)
-    .filter((id): id is string => Boolean(id));
+  const hasTaskInsights = insights.some(
+    (insight) => insight.entity_type !== "user"
+  );
   const userIds = insights
     .filter((insight) => insight.entity_type === "user")
     .map((insight) => insight.entity_id)
     .filter((id): id is string => Boolean(id));
 
   const [tasksResult, usersResult] = await Promise.all([
-    taskIds.length > 0
+    // Every Task, not only the flagged ones: any may be a Dependent Task.
+    hasTaskInsights
       ? supabase
           .from("task")
-          .select("id, title, status")
+          .select("id, title, status, is_deleted")
           .eq("project_id", projectId)
-          .in("id", taskIds)
       : Promise.resolve({ data: [], error: null }),
     userIds.length > 0
       ? supabase
@@ -330,9 +341,12 @@ async function toListedInsights(
     throw new AppError(usersResult.error.message, 500);
   }
 
-  const tasksById = new Map(
-    (tasksResult.data ?? []).map((task) => [task.id, task])
+  const tasks = tasksResult.data ?? [];
+  const activeTasks = tasks.filter((task) => !task.is_deleted);
+  const dependencies = await getDependenciesForTaskIds(
+    activeTasks.map((task) => task.id)
   );
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const userLabels = new Map(
     (usersResult.data ?? []).map((user) => [user.id, user.name])
   );
@@ -345,6 +359,11 @@ async function toListedInsights(
       ...insight,
       entity_label: (isMember ? userLabels.get(id) : task?.title) ?? null,
       entity_status: (task?.status ?? null) as StatusType | null,
+      tasks_held_up: isMember
+        ? null
+        : task?.status === "done"
+          ? 0
+          : countTasksHeldUp(id, dependencies, activeTasks),
     };
   });
 

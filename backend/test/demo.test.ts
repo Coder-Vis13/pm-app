@@ -378,7 +378,7 @@ test("two freshly seeded Demo Workspaces list the same Insights, with the same s
 });
 
 // Each compute stores new rows with new ids, so the order can't depend on them.
-test("recalculating unchanged data keeps the Insights in order, highest score first", async (t) => {
+test("recalculating unchanged data keeps the Insights in the same order", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
@@ -391,8 +391,40 @@ test("recalculating unchanged data keeps the Insights in order, highest score fi
 
   assert.deepEqual(order(recomputed), order(insights));
   assert.deepEqual(order(await readInsights(api, demoVisitor, projectId)), order(insights));
-  const scores = recomputed.map((insight) => insight.score!);
-  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+});
+
+type ListedInsight = ProjectInsight & { entity_status: StatusType | null; tasks_held_up: number | null };
+
+// IC-6: what to fix first. Atlas's Dependencies give a Demo Visitor a count to see.
+test("the seeded Insights list Tasks holding up others first, then other Tasks, Members and Done Tasks", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+
+  const listed = (await setUpDemoAndReadInsights(api)).insights as ListedInsight[];
+
+  const group = (insight: ListedInsight) => {
+    if (insight.entity_status === "done") return 3;
+    if (insight.insight_type === "focus") return 2;
+    return insight.tasks_held_up! > 0 ? 0 : 1;
+  };
+  const groups = listed.map(group);
+  assert.deepEqual(groups, [...groups].sort((a, b) => a - b));
+  assert.equal(groups[0], 0, "no seeded Insight holds up a Task");
+
+  for (const insight of listed) {
+    if (insight.insight_type === "focus") assert.equal(insight.tasks_held_up, null);
+    if (insight.entity_status === "done") assert.equal(insight.tasks_held_up, 0);
+  }
+  for (let i = 1; i < listed.length; i++) {
+    const [above, below] = [listed[i - 1], listed[i]];
+    if (group(above) !== group(below)) continue;
+    const [aboveCount, belowCount] = [above.tasks_held_up ?? 0, below.tasks_held_up ?? 0];
+    // More Tasks held up first; with the same count, the higher score.
+    assert.ok(
+      aboveCount > belowCount || (aboveCount === belowCount && above.score! >= below.score!),
+      `${aboveCount} (${above.score}) listed above ${belowCount} (${below.score})`
+    );
+  }
 });
 
 // IC-11: Waiting and Handoff cards mark a Done Task, so each carries its Task's Status.
