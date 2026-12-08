@@ -4,9 +4,8 @@ import { AppError, assertFound } from "../lib/errors";
 import { effectiveWorkspaceRole, requireWorkspaceAccess } from "./accessService";
 import type { RoleType } from "../types/database";
 
-async function requireWorkspaceOwner(userId: string, workspaceId: string) {
-  await requireWorkspaceAccess(userId, workspaceId);
-
+/** The Workspace Owner's user ID; 404 if the Workspace doesn't exist. */
+async function getWorkspaceOwnerId(workspaceId: string) {
   const { data, error } = await supabase
     .from("workspace")
     .select("owner_user_id")
@@ -14,9 +13,13 @@ async function requireWorkspaceOwner(userId: string, workspaceId: string) {
     .maybeSingle();
 
   if (error) throw new AppError(error.message, 500);
+  return assertFound(data, "Workspace").owner_user_id;
+}
 
-  const workspace = assertFound(data, "Workspace");
-  if (workspace.owner_user_id !== userId) {
+async function requireWorkspaceOwner(userId: string, workspaceId: string) {
+  await requireWorkspaceAccess(userId, workspaceId);
+
+  if ((await getWorkspaceOwnerId(workspaceId)) !== userId) {
     throw new AppError("Only the workspace owner can perform this action", 403);
   }
 }
@@ -113,17 +116,15 @@ export async function getWorkspaceById(workspaceId: string, userId: string) {
 export async function listWorkspaceMembers(workspaceId: string, userId: string) {
   await requireWorkspaceAccess(userId, workspaceId);
 
-  const [members, workspace] = await Promise.all([
+  const [members, ownerUserId] = await Promise.all([
     supabase
       .from("workspace_members")
       .select("id, workspace_id, user_id, role, app_user(id, name, email, job_role_id)")
       .eq("workspace_id", workspaceId),
-    supabase.from("workspace").select("owner_user_id").eq("id", workspaceId).maybeSingle(),
+    getWorkspaceOwnerId(workspaceId),
   ]);
 
   if (members.error) throw new AppError(members.error.message, 500);
-  if (workspace.error) throw new AppError(workspace.error.message, 500);
-  const ownerUserId = assertFound(workspace.data, "Workspace").owner_user_id;
 
   return (members.data ?? []).map((member) => ({
     ...member,
