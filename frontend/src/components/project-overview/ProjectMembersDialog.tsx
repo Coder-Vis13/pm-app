@@ -95,7 +95,12 @@ export function ProjectMembersDialog({
     mutationFn: (userId: string) => removeProjectMember(projectId, userId),
     onSuccess: async () => {
       // The backend also unassigns them from this Project's Tasks.
-      void queryClient.invalidateQueries({ queryKey: ["task-assignees"] });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.allTaskAssignees(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.allTaskAssigneeEvents(),
+      });
       void queryClient.invalidateQueries({ queryKey: ["task-detail"] });
       invalidateAfterTaskChange(queryClient, { projectId });
       await refreshMembers();

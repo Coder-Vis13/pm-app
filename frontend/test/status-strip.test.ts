@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { buildStatusStrip } from "../src/lib/status-strip.ts";
 import type {
   AssigneeEvent,
-  StatusTimeline,
+  StatusSegment,
   StatusType,
 } from "../src/types/database.ts";
 
@@ -15,13 +15,13 @@ function at(day: number, hour = 9): string {
   return `2026-11-${two(day)}T${two(hour)}:00:00Z`;
 }
 
-/** One stretch as the history API returns it. */
+/** One segment as the history API returns it. */
 function segment(
   status: StatusType,
   from: number,
   to: number | null,
   durationHours: number
-): StatusTimeline {
+): StatusSegment {
   return {
     taskId: "t1",
     status,
@@ -33,46 +33,46 @@ function segment(
 
 const NOW = at(12);
 
-/** Each stretch read as "Status duration (width)". */
-function stretches(segments: StatusTimeline[]) {
+/** Each segment read as "Status duration (width)". */
+function segmentTexts(segments: StatusSegment[]) {
   return buildStatusStrip(segments, [], NOW)!.segments.map(
     ({ label, duration, percent }) => `${label} ${duration} (${percent})`
   );
 }
 
-test("each stretch is as wide as its share of the elapsed Working Hours", () => {
-  const history = [
+test("each segment is as wide as its share of the elapsed Working Hours", () => {
+  const segments = [
     segment("to_do", 2, 3, 8),
     segment("in_progress", 3, 5, 16),
     segment("blocked", 5, null, 40),
   ];
 
-  assert.deepEqual(stretches(history), [
+  assert.deepEqual(segmentTexts(segments), [
     "To do 1 working day (12.5)",
     "In progress 2 working days (25)",
     "Blocked 5 working days (62.5)",
   ]);
 });
 
-test("edits that leave the Status unchanged don't split its stretch", () => {
-  const history = [
+test("edits that leave the Status unchanged don't split its segment", () => {
+  const segments = [
     segment("blocked", 2, 3, 8),
     segment("blocked", 3, 4, 8),
     segment("in_progress", 4, null, 16),
   ];
 
-  assert.deepEqual(stretches(history), [
+  assert.deepEqual(segmentTexts(segments), [
     "Blocked 2 working days (50)",
     "In progress 2 working days (50)",
   ]);
 });
 
 test("a finished Task's strip ends when it became Done, which has no duration", () => {
-  // The API closes a Done stretch where it opens.
-  const history = [segment("in_progress", 2, 4, 16), segment("done", 4, 4, 0)];
-  const strip = buildStatusStrip(history, [], NOW)!;
+  // The API closes a Done segment where it opens.
+  const segments = [segment("in_progress", 2, 4, 16), segment("done", 4, 4, 0)];
+  const strip = buildStatusStrip(segments, [], NOW)!;
 
-  assert.deepEqual(stretches(history), [
+  assert.deepEqual(segmentTexts(segments), [
     "In progress 2 working days (100)",
     "Done null (0)",
   ]);
@@ -81,17 +81,17 @@ test("a finished Task's strip ends when it became Done, which has no duration", 
 });
 
 test("edits made after a Task is Done don't lengthen its strip", () => {
-  const history = [
+  const segments = [
     segment("in_progress", 2, 4, 16),
     segment("done", 4, 10, 32),
     segment("done", 10, 10, 0),
   ];
 
-  assert.deepEqual(stretches(history), [
+  assert.deepEqual(segmentTexts(segments), [
     "In progress 2 working days (100)",
     "Done null (0)",
   ]);
-  assert.equal(buildStatusStrip(history, [], NOW)!.endAt, at(4));
+  assert.equal(buildStatusStrip(segments, [], NOW)!.endAt, at(4));
 });
 
 test("an unfinished Task's strip runs from its creation up to now", () => {
@@ -101,13 +101,27 @@ test("an unfinished Task's strip runs from its creation up to now", () => {
   assert.equal(strip.endAt, NOW);
 });
 
-test("stretches with no Working Hours yet share the strip equally", () => {
-  const history = [segment("to_do", 7, 7, 0), segment("blocked", 7, null, 0)];
+test("segments with no Working Hours yet share the strip equally", () => {
+  const segments = [segment("to_do", 7, 7, 0), segment("blocked", 7, null, 0)];
 
-  assert.deepEqual(stretches(history), [
+  assert.deepEqual(segmentTexts(segments), [
     "To do <1 minute (50)",
     "Blocked <1 minute (50)",
   ]);
+});
+
+// Gap marks are placed the same way, so each sits under the Status it happened in.
+test("each segment starts where the one before it ends", () => {
+  const segments = [
+    segment("to_do", 2, 3, 8),
+    segment("in_progress", 3, 5, 16),
+    segment("blocked", 5, null, 40),
+  ];
+
+  assert.deepEqual(
+    buildStatusStrip(segments, [], NOW)!.segments.map((s) => s.offset),
+    [0, 12.5, 37.5]
+  );
 });
 
 test("with no Task History there is no strip", () => {
@@ -162,4 +176,29 @@ test("a Reassignment, or a Task still unassigned, is not an Unassigned Gap", () 
   ];
 
   assert.deepEqual(gaps(events), []);
+});
+
+// In Progress for the first week, then Done on Monday 9: 40 Working Hours.
+const FINISHED = [segment("in_progress", 2, 9, 40), segment("done", 9, 9, 0)];
+
+test("an Unassigned Gap opening once the Task is Done is not part of its strip", () => {
+  const events = [
+    event("added", "ana", at(2)),
+    event("removed", "ana", at(10)),
+    event("added", "ben", at(11)),
+  ];
+
+  assert.deepEqual(buildStatusStrip(FINISHED, events, NOW)!.gaps, []);
+});
+
+test("an Unassigned Gap still open when the Task became Done stops there", () => {
+  const events = [
+    event("added", "ana", at(2)),
+    event("removed", "ana", at(5)),
+    event("added", "ben", at(11)),
+  ];
+
+  assert.deepEqual(buildStatusStrip(FINISHED, events, NOW)!.gaps, [
+    { startAt: at(5), duration: "2 working days", offset: 60, percent: 40 },
+  ]);
 });

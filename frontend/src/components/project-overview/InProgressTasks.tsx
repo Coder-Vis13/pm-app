@@ -4,6 +4,7 @@ import { ToneDot } from "@/components/task/ToneBadges";
 import { assignedTo } from "@/lib/member-tasks";
 import { queryKeys } from "@/lib/query-keys";
 import { statusTone } from "@/lib/tones";
+import { EvidenceLoadNotice } from "./EvidenceLoadNotice";
 
 /**
  * A Focus Insight's In Progress Tasks in this Project, each opening that Task
@@ -26,33 +27,31 @@ export function InProgressTasks({
     (task) => task.status === "in_progress"
   );
   // The Project's Task list carries no Assignees, so each Task's are fetched.
-  const assignees = useQueries({
+  const withAssignees = useQueries({
     queries: inProgress.map((task) => ({
       queryKey: queryKeys.taskAssignees(task.id),
       queryFn: () => getTaskAssignees(task.id),
+      // Pairs the Task with its Assignees; the cache still holds only the latter.
+      select: (assignees: Awaited<ReturnType<typeof getTaskAssignees>>) => ({
+        task,
+        assignees,
+      }),
     })),
   });
 
-  if (projectTasks.isError || assignees.some((query) => query.isError)) {
-    return (
-      <p role="alert" className="text-red-600">
-        The In Progress Tasks could not be loaded.
-      </p>
-    );
-  }
-
-  if (projectTasks.isPending || assignees.some((query) => query.isPending)) {
-    return (
-      <p role="status" className="text-neutral-500">
-        Loading In Progress Tasks...
-      </p>
-    );
+  const failed =
+    projectTasks.isError || withAssignees.some((query) => query.isError);
+  if (
+    failed ||
+    projectTasks.isPending ||
+    withAssignees.some((query) => query.isPending)
+  ) {
+    return <EvidenceLoadNotice subject="In Progress Tasks" failed={failed} />;
   }
 
   const tasks = assignedTo(
     memberId,
-    inProgress,
-    assignees.map((query) => query.data ?? [])
+    withAssignees.flatMap((query) => query.data ?? [])
   );
 
   return (

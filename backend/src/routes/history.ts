@@ -23,7 +23,7 @@ router.get("/tasks/:taskId", async (req, res, next) => {
 });
 
 // Feeds the Status timeline in an Insight's "See the evidence" panel.
-router.get("/tasks/:taskId/segments",async (req, res, next) => {
+router.get("/tasks/:taskId/segments", async (req, res, next) => {
   try {
     const userId = getUserId(req);
     await validateTaskAccess(userId, req.params.taskId);
