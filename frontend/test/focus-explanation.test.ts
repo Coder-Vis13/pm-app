@@ -8,25 +8,25 @@ import { formatFocusExplanation } from "../src/lib/focus-explanation.ts";
 test("both counts, plural", () => {
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 5, tasksStarted: 9 }),
-    "Has 5 tasks in progress and has worked on 9 tasks while they were in progress.",
+    "Has 5 Tasks in progress and has started 9 Tasks in this Project.",
   );
 });
 
 test("both counts, singular", () => {
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 1, tasksStarted: 1 }),
-    "Has 1 task in progress and has worked on 1 task while it was in progress.",
+    "Has 1 Task in progress and has started 1 Task in this Project.",
   );
 });
 
 test("only Tasks Started", () => {
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 0, tasksStarted: 9 }),
-    "Has worked on 9 tasks while they were in progress.",
+    "Has started 9 Tasks in this Project.",
   );
   assert.equal(
     formatFocusExplanation({ tasksStarted: 1 }),
-    "Has worked on 1 task while it was in progress.",
+    "Has started 1 Task in this Project.",
   );
 });
 
@@ -52,10 +52,10 @@ test("neither count", () => {
 test("each count takes its own singular or plural", () => {
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 1, tasksStarted: 9 }),
-    "Has 1 task in progress and has worked on 9 tasks while they were in progress.",
+    "Has 1 Task in progress and has started 9 Tasks in this Project.",
   );
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 5, tasksStarted: 1 }),
-    "Has 5 tasks in progress and has worked on 1 task while it was in progress.",
+    "Has 5 Tasks in progress and has started 1 Task in this Project.",
   );
 });

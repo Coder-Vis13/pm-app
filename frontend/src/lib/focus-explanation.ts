@@ -5,12 +5,10 @@ export function formatFocusExplanation(metrics: Record<string, unknown>): string
   const active = Number(metrics.concurrentInProgress ?? 0);
   const started = Number(metrics.tasksStarted ?? 0);
   // Tasks Started has no time limit, so the wording must not suggest one.
-  const workedOn = `worked on ${plural(started, "task")} while ${
-    started === 1 ? "it was" : "they were"
-  } in progress`;
+  const startedHere = `started ${plural(started, "Task")} in this Project`;
 
   if (active > 0 && started > 0) {
-    return `Has ${plural(active, "task")} in progress and has ${workedOn}.`;
+    return `Has ${plural(active, "Task")} in progress and has ${startedHere}.`;
   }
 
   if (active > 0) {
@@ -18,7 +16,7 @@ export function formatFocusExplanation(metrics: Record<string, unknown>): string
   }
 
   if (started > 0) {
-    return `Has ${workedOn}.`;
+    return `Has ${startedHere}.`;
   }
 
   return "The workflow history contains active work for this team member.";

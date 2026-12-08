@@ -95,7 +95,9 @@ test("an Insight stored without Baselines has no line", () => {
 test("the sentence gives the facts the comparison doesn't, so no figure is said twice", () => {
   const cases = [
     ["focus", { concurrentInProgress: 4, tasksStarted: 6 }, { concurrentInProgress: 2, tasksStarted: 6 },
-      "Has worked on 6 tasks while they were in progress."],
+      "Has started 6 Tasks in this Project."],
+    ["focus", { concurrentInProgress: 4, tasksStarted: 1 }, { concurrentInProgress: 2, tasksStarted: 6 },
+      "Has started 1 Task in this Project."],
     ["focus", { concurrentInProgress: 2, tasksStarted: 15 }, { concurrentInProgress: 2, tasksStarted: 6 },
       "Has 2 tasks in progress right now."],
     ["handoff", { handoffCount: 4, maxGapHours: 56 }, { maxGapHours: 0 },
