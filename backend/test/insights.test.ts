@@ -67,8 +67,8 @@ async function readInsights(api: TestApi, user: TestUser, projectId: string): Pr
 }
 
 /**
- * Makes the Project's stored Insights look `minutes` old, with everything in its
- * Task History and assignee events older still. This stands for "computed a
+ * Makes the Project's stored Insights look `minutes` old, with its `task_history`
+ * and `assignee_event` rows older still. This stands for "computed a
  * while ago, nothing changed since" without waiting, and keeps the tests
  * independent of any gap between the database's clock and this process's.
  */
@@ -112,6 +112,18 @@ async function addProjectMember(
     .insert({ id: randomUUID(), workspace_id: workspaceId, user_id: user.id, role });
   assert.ifError(error);
   await sendAs(api, owner, "POST", `/api/projects/${projectId}/members`, { memberUserId: user.id, role }, 201);
+}
+
+/** Assigns `assigneeId` to `task`; the reply holds the Task's new `updatedAt`. */
+async function addAssignee(api: TestApi, user: TestUser, task: Task, assigneeId: string) {
+  return sendAs(
+    api,
+    user,
+    "POST",
+    `/api/tasks/${task.id}/assignees`,
+    { assigneeId, expectedUpdatedAt: task.updated_at },
+    201
+  );
 }
 
 function waitingInsightFor(insights: Insight[], taskId: string): Insight {
@@ -162,28 +174,21 @@ test("adding or removing an Assignee recomputes the Insights on the next read", 
   t.after(api.close);
   const owner = await createRegisteredUser();
   const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
-  const assigneesPath = `/api/tasks/${idleTask.id}/assignees`;
   const beforeAdding = await readAgedInsights(api, owner, projectId);
 
-  const { updatedAt } = await sendAs(
-    api,
-    owner,
-    "POST",
-    assigneesPath,
-    { assigneeId: owner.id, expectedUpdatedAt: idleTask.updated_at },
-    201
-  );
+  const { updatedAt } = await addAssignee(api, owner, idleTask, owner.id);
 
   assertRecomputed(await readInsights(api, owner, projectId), beforeAdding);
   const beforeRemoving = await readAgedInsights(api, owner, projectId);
 
-  await sendAs(api, owner, "DELETE", `${assigneesPath}/${owner.id}`, { expectedUpdatedAt: updatedAt }, 200);
+  const assigneePath = `/api/tasks/${idleTask.id}/assignees/${owner.id}`;
+  await sendAs(api, owner, "DELETE", assigneePath, { expectedUpdatedAt: updatedAt }, 200);
 
   assertRecomputed(await readInsights(api, owner, projectId), beforeRemoving);
 });
 
 // Removing a Project Member unassigns them without editing their Tasks, so only
-// the assignee event records it.
+// `assignee_event` records it.
 test("unassigning someone by removing them from the Project recomputes the Insights", async (t) => {
   const api = await startApi();
   t.after(api.close);
@@ -192,14 +197,7 @@ test("unassigning someone by removing them from the Project recomputes the Insig
   const project = await createProjectWithIdleTask(api, owner);
   const { projectId, idleTask } = project;
   await addProjectMember(api, owner, project, teammate, "editor");
-  await sendAs(
-    api,
-    owner,
-    "POST",
-    `/api/tasks/${idleTask.id}/assignees`,
-    { assigneeId: teammate.id, expectedUpdatedAt: idleTask.updated_at },
-    201
-  );
+  await addAssignee(api, owner, idleTask, teammate.id);
   const stored = await readAgedInsights(api, owner, projectId);
 
   await json(
@@ -264,14 +262,7 @@ test("a Task change in another Project does not recompute the Insights", async (
   const stored = await readAgedInsights(api, owner, projectId);
 
   const otherTask = await createTaskIn(api, owner, other, "Other Task");
-  await sendAs(
-    api,
-    owner,
-    "POST",
-    `/api/tasks/${otherTask.id}/assignees`,
-    { assigneeId: owner.id, expectedUpdatedAt: otherTask.updated_at },
-    201
-  );
+  await addAssignee(api, owner, otherTask, owner.id);
 
   assert.deepEqual(await readInsights(api, owner, projectId), stored);
 });

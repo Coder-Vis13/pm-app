@@ -36,7 +36,7 @@ Every table has `id uuid` primary key, default `gen_random_uuid()`. "→" is a f
 | `task_history` | `task_id` (**no FK**), `user_id` → `app_user`, `actor_id` → `app_user` not null, `event_type text` not null, `task_snapshot jsonb`, `created_at` | Task History. Written only by `log_task_history`. `event_type`: `created`, `updated`, `deleted`. |
 | `assignee_event` | `task_id` → `task`, `project_id` → `project`, `user_id` → `app_user`, `actor_id` → `app_user` not null, `event_type text` not null, `from_value`, `to_value`, `created_at` | Assignee changes, written only by `log_task_assignee_change`. `event_type`: `assignee_added`, `assignee_removed`. Replaces `workflow_event` (dropped); its primary key and FKs keep the old `workflow_event_*` names. |
 | `cryptographic_audit_log` | `task_history_id` → `task_history`, `prev_hash text` not null, `curr_hash text` not null, `created_at` | The Audit Chain: one global chain. `prev_hash` is unique, so simultaneous seals can't fork it. Demo Visitors' changes are never sealed. |
-| `project_insights` | `project_id` → `project`, `insight_type text` not null, `entity_type`, `entity_id uuid`, `score numeric`, `metrics jsonb`, `narrative text`, `computed_at` default now() | Stored Insights; recomputed on read when missing, 15 minutes old, or older than a Task History or `assignee_event` row in the Project. |
+| `project_insights` | `project_id` → `project`, `insight_type text` not null, `entity_type`, `entity_id uuid`, `score numeric`, `metrics jsonb`, `narrative text`, `computed_at` default now() | Stored Insights; recomputed on read when missing, 15 minutes old, or older than a `task_history` or `assignee_event` row in the Project. |
 | `delay_cause` | `name text` | `name` unique. |
 
 ## Triggers

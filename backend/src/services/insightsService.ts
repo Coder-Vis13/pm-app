@@ -44,11 +44,11 @@ function hasExpired(computedAt: string): boolean {
 }
 
 /**
- * Whether a Task in the Project has an entry in Task History, or an Assignee
- * added or removed, after `computedAt` (IC-7).
+ * Whether the Project has a `task_history` or `assignee_event` row newer than
+ * `computedAt` (IC-7).
  *
- * Task History is matched on its snapshot's Project, not on the Project's
- * current Task ids, so deleted Tasks still count. Assignee events are checked
+ * `task_history` is matched on its snapshot's Project, not on the Project's
+ * current Task ids, so deleted Tasks still count. `assignee_event` is checked
  * too: removing a Project Member unassigns them without editing their Tasks.
  */
 async function hasTaskChangedSince(
@@ -70,10 +70,10 @@ async function hasTaskChangedSince(
       .limit(1),
   ]);
 
-  return results.some(({ data, error }) => {
+  for (const { error } of results) {
     if (error) throw new AppError(error.message, 500);
-    return (data ?? []).length > 0;
-  });
+  }
+  return results.some(({ data }) => (data ?? []).length > 0);
 }
 
 /**

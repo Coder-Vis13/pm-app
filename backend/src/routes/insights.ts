@@ -36,8 +36,7 @@ router.post(
 );
 
 /**
- * Get the latest Insights, recomputing and storing them when none are stored,
- * the newest is 15 minutes old or more, or a Task has changed since (§5.9, IC-7).
+ * Get the latest Insights. `getProjectInsights` decides when to recompute them.
  */
 router.get(
   "/projects/:projectId",
