@@ -7,6 +7,8 @@ import { AuthField, EmailField, PasswordField } from "@/components/auth/AuthFiel
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
 import { useSubmitGuard } from "@/components/auth/useSubmitGuard";
+import { TryDemoOption } from "@/components/demo/TryDemoOption";
+import { useStartDemo } from "@/components/demo/useStartDemo";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { Input } from "@/components/ui/input";
 import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
@@ -25,11 +27,12 @@ export function SignUpPage() {
   const [password, setPassword] = useState("");
   const [outcome, setOutcome] = useState<SignUpOutcome | null>(null);
   const { isSubmitting, isInFlight, start, finish } = useSubmitGuard();
+  const demo = useStartDemo();
   const linkError = confirmationLinkError(useLocation().hash);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isInFlight()) return;
+    if (isInFlight() || demo.isInFlight()) return;
 
     const inputError = signUpInputError({ name, email, password });
     if (inputError) {
@@ -59,6 +62,7 @@ export function SignUpPage() {
 
   return (
     <AuthLayout
+      secondary={<TryDemoOption demo={demo} disabled={isSubmitting} />}
       footer={
         <>
           Already have an account?{" "}
@@ -117,6 +121,7 @@ export function SignUpPage() {
               isSubmitting={isSubmitting}
               label="Create account"
               busyLabel="Creating account…"
+              disabled={demo.isStarting}
             />
           </form>
         </>

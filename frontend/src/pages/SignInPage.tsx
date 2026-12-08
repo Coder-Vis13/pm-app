@@ -6,6 +6,8 @@ import { EmailField, PasswordField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
 import { useSubmitGuard } from "@/components/auth/useSubmitGuard";
+import { TryDemoOption } from "@/components/demo/TryDemoOption";
+import { useStartDemo } from "@/components/demo/useStartDemo";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { SIGN_UP_PATH } from "@/lib/app-route";
 import { signInErrorMessage, signInInputError } from "@/lib/sign-in";
@@ -20,10 +22,11 @@ export function SignInPage() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { isSubmitting, isInFlight, start, finish } = useSubmitGuard();
+  const demo = useStartDemo();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isInFlight()) return;
+    if (isInFlight() || demo.isInFlight()) return;
 
     const inputError = signInInputError({ email, password });
     if (inputError) {
@@ -49,6 +52,7 @@ export function SignInPage() {
 
   return (
     <AuthLayout
+      secondary={<TryDemoOption demo={demo} disabled={isSubmitting} />}
       footer={
         <>
           New to Flowsight?{" "}
@@ -70,7 +74,12 @@ export function SignInPage() {
 
         {errorMessage && <AuthError>{errorMessage}</AuthError>}
 
-        <AuthSubmitButton isSubmitting={isSubmitting} label="Sign in" busyLabel="Signing in…" />
+        <AuthSubmitButton
+          isSubmitting={isSubmitting}
+          label="Sign in"
+          busyLabel="Signing in…"
+          disabled={demo.isStarting}
+        />
       </form>
     </AuthLayout>
   );

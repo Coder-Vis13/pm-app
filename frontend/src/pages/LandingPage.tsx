@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
 import { pingHealth } from "@/api/health";
 import { useSession } from "@/auth/useSession";
 import { LogoLink } from "@/components/brand/LogoLink";
+import { useStartDemo } from "@/components/demo/useStartDemo";
 import { HeroExplainer } from "@/components/landing/HeroExplainer";
 import { ProductShowcase } from "@/components/landing/ProductShowcase";
 import { SectionIntro } from "@/components/landing/SectionIntro";
@@ -21,15 +22,21 @@ import { CONTAINER, FOCUS_RING_ON_DARK } from "@/components/landing/styles";
 import { TechStackStrip } from "@/components/landing/TechStackStrip";
 import { useReveal } from "@/components/landing/useReveal";
 import { Button } from "@/components/ui/button";
-import { APP_PATH, type AppRouteState } from "@/lib/app-route";
+import { APP_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/app-route";
 import { BRAND_GLYPHS, type BrandGlyph } from "@/lib/brand-glyphs";
 import { CONTACT_LINKS } from "@/lib/contact-links";
-import { startDemo } from "@/lib/demo";
+import { DEMO_START_ERROR_MESSAGE, demoStartLabel } from "@/lib/demo-start";
 import { FEATURES, type Feature } from "@/lib/landing-copy";
+import { END_DEMO_STATE } from "@/lib/leave-demo";
 import { enterDelay, revealDelay } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const SOURCE_REPO_URL = "https://github.com/Coder-Vis13/pm-app";
+
+const AUTH_ACTIONS = [
+  { path: SIGN_UP_PATH, label: "Sign up" },
+  { path: SIGN_IN_PATH, label: "Sign in" },
+];
 
 const FEATURE_ICONS: Record<Feature["id"], LucideIcon> = {
   plan: Waypoints,
@@ -38,18 +45,11 @@ const FEATURE_ICONS: Record<Feature["id"], LucideIcon> = {
   history: History,
 };
 
-/**
- * `settingUp`: signing in and setting up the Demo Workspace.
- * `awaitingSession`: set up; waiting for the session to reach the AuthProvider.
- */
-type DemoStatus = "idle" | "settingUp" | "awaitingSession" | "error";
-
 /** Public landing page at `/` (DM-1, DM-2, DM-3; ticket 16). */
 export function LandingPage() {
   const navigate = useNavigate();
   const { isAnonymous } = useSession();
-  const [status, setStatus] = useState<DemoStatus>("idle");
-  const [appState, setAppState] = useState<AppRouteState>({});
+  const demo = useStartDemo();
   const pageRef = useReveal<HTMLDivElement>();
 
   // Wake a sleeping backend so the app loads faster.
@@ -57,30 +57,18 @@ export function LandingPage() {
     void pingHealth();
   }, []);
 
-  // Navigate once the new session has reached the AuthProvider, so the
-  // `/app` session guard doesn't bounce the visitor back here.
-  useEffect(() => {
-    if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH, { state: appState });
-  }, [status, isAnonymous, navigate, appState]);
-
-  const isWorking = status === "settingUp" || status === "awaitingSession";
   // DM-2: an anonymous session continues its demo instead of starting one.
-  const showContinue = isAnonymous && status === "idle";
-
-  const handleTryDemo = async () => {
-    if (isWorking) return;
-    setStatus("settingUp");
-    try {
-      const { projectId } = await startDemo();
-      setAppState({ projectId });
-      setStatus("awaitingSession");
-    } catch {
-      setStatus("error");
-    }
-  };
+  const showContinue = isAnonymous && demo.status === "idle";
+  // A Demo Visitor choosing Sign up or Sign in leaves the demo.
+  const openAuthPage = (path: string) =>
+    navigate(path, { state: isAnonymous ? END_DEMO_STATE : null });
 
   const primaryClass =
     "landing-cta group/cta relative h-12 overflow-hidden rounded-xl bg-white px-5 text-[15px] text-brand-700 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.55)] hover:bg-brand-50 focus-visible:ring-white/60";
+  const secondaryClass = cn(
+    "inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/5 px-4 text-[15px] font-medium text-white hover:bg-white/10",
+    FOCUS_RING_ON_DARK,
+  );
 
   return (
     <div ref={pageRef} className="relative isolate min-h-screen overflow-x-clip bg-white text-neutral-950">
@@ -142,34 +130,38 @@ export function LandingPage() {
                     <Button
                       size="lg"
                       className={primaryClass}
-                      onClick={handleTryDemo}
-                      disabled={isWorking}
+                      onClick={() => void demo.start()}
+                      disabled={demo.isStarting}
                     >
-                      {isWorking && <Loader2 className="animate-spin" aria-hidden />}
-                      {isWorking
-                        ? "Setting up your Demo Workspace…"
-                        : status === "error"
-                          ? "Retry"
-                          : "Try the demo — no sign-up"}
-                      {!isWorking && <ArrowRight className="landing-cta-arrow" aria-hidden />}
+                      {demo.isStarting && <Loader2 className="animate-spin" aria-hidden />}
+                      {demoStartLabel(demo.status, "Try the demo — no sign-up")}
+                      {!demo.isStarting && <ArrowRight className="landing-cta-arrow" aria-hidden />}
                     </Button>
                   )}
+                  {AUTH_ACTIONS.map(({ path, label }) => (
+                    <button
+                      key={path}
+                      type="button"
+                      className={cn(secondaryClass, "disabled:opacity-60")}
+                      onClick={() => openAuthPage(path)}
+                      disabled={demo.isStarting}
+                    >
+                      {label}
+                    </button>
+                  ))}
                   <a
                     href={SOURCE_REPO_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className={cn(
-                      "inline-flex h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/5 px-4 text-[15px] font-medium text-white hover:bg-white/10",
-                      FOCUS_RING_ON_DARK,
-                    )}
+                    className={secondaryClass}
                   >
                     <BrandIcon icon="github" className="size-4" />
                     View the source
                   </a>
                 </div>
-                {status === "error" ? (
+                {demo.status === "error" ? (
                   <p role="alert" className="text-sm font-medium text-rose-200">
-                    Couldn't start the demo. Please try again.
+                    {DEMO_START_ERROR_MESSAGE}
                   </p>
                 ) : (
                   !showContinue && (

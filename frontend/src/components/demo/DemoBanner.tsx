@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { resetDemoWorkspace } from "@/api/demo";
 import { useSession } from "@/auth/useSession";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
 import { getErrorMessage } from "@/components/sidebar/sidebar-errors";
+import { SIGN_UP_PATH } from "@/lib/app-route";
+import { END_DEMO_STATE } from "@/lib/leave-demo";
 
 interface DemoBannerProps {
   /** Opens the reseeded Project the reset returned. */
@@ -14,7 +17,8 @@ interface DemoBannerProps {
 /**
  * Slim banner shown above every `/app` page while the session is anonymous
  * (DM-15). Reset demo asks for confirmation before restoring the original
- * sample data (DM-16, spec §5.6).
+ * sample data (DM-16, spec §5.6). Create account ends the demo and opens
+ * sign-up; the demo data isn't carried over.
  */
 export function DemoBanner({ onReset }: DemoBannerProps) {
   const { isAnonymous } = useSession();
@@ -59,6 +63,10 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
         >
           Reset demo
         </button>
+        <span aria-hidden>·</span>
+        <Link to={SIGN_UP_PATH} state={END_DEMO_STATE} className={INLINE_LINK_CLASS}>
+          Create account
+        </Link>
       </div>
 
       {confirmOpen && (
