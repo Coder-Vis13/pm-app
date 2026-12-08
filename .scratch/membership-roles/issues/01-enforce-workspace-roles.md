@@ -17,7 +17,7 @@
 - [x] API test: a Workspace Admin who is only an implicit Project Viewer can manage that Project's Members, but can't edit its Tasks
 - [x] API test: a Workspace Member with no Project Role can view the Project, but can't edit its Tasks or be made an Assignee
 - [x] The frontend receives the caller's Workspace Role; **New project** is hidden or disabled for a Workspace Viewer
-- [ ] Manual: as a Workspace Viewer (role set via SQL), New project is unavailable; as Editor it works
+- [x] Manual: as a Workspace Viewer (role set via SQL), New project is unavailable; as Editor it works
 
 ## Comments
 
@@ -25,5 +25,5 @@
   - `requireWorkspaceRole(userId, workspaceId, minRole)` in `backend/src/services/accessService.ts`; Owner-as-Admin lives in `effectiveWorkspaceRole`. Tests: `backend/test/roles.test.ts`.
   - `GET /api/workspaces` returns each Workspace's `role`; the sidebar's New project (+) shows only for Editor/Admin (`frontend/src/lib/workspace-roles.ts`).
   - Fix found by tests: assigning a non-Project-Member returned 500 after bumping `updated_at`; now 400 "Only Project Members can be Assignees", before any write.
-  - Not covered: sidebar component test (frontend tests have no DOM env). The Manual box is still open for the owner. Note the sidebar uses the first (oldest) Workspace until ticket 05, so test with a user whose first Workspace is the one where they're a Viewer.
+  - Not covered: sidebar component test (frontend tests have no DOM env). Manual check passed (owner, 2026-12-09). Note the sidebar uses the first (oldest) Workspace until ticket 05, so test with a user whose first Workspace is the one where they're a Viewer.
   - Pre-existing, unrelated failure: `backend/test/demo.test.ts` "Health is no worse than before ticket 24" (fails on cd30af2 too).

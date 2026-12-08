@@ -33,4 +33,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 - 2026-12-09: Tickets created from the combined spec's Membership & Roles phase. Owner decision: Membership & Roles ships before Invitations.
 - 2026-12-09: Started 01 on integration branch `feature/membership-roles`.
-- 2026-12-09: 01 Done. `requireWorkspaceRole` is ready for 03/04/Invitations. Manual check still to do by the owner (see ticket comments).
+- 2026-12-09: 01 Done. `requireWorkspaceRole` is ready for 03/04/Invitations. Manual check passed (owner).
