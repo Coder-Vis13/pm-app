@@ -15,9 +15,9 @@ All in `frontend/`:
 
 **Blocked by:** 25, 26, 27, 28, 29, 31, 33, 34, 35, 36
 
-**Status:** ready-for-agent
+**Status:** in progress (built and reviewed; waiting for the owner to decide on the edited Insights screenshot)
 
-- [x] Both screenshots are captured from the current demo and share one size
+- [ ] Both screenshots are captured from the current demo and share one size
 - [x] Both alt texts match their images, with no mention of the Engineering Section or the old 3 Insights
 - [x] No landing page claim contradicts the demo
 - [x] Frontend tests, lint and build pass
@@ -29,6 +29,6 @@ All in `frontend/`:
 - **Capture:** local stack (local Supabase, backend and frontend from this branch), after Reset demo, headless Chromium at 1440×900 CSS px, 2x. Both images are WebP (quality 88) at 2288×1724, up from 2288×1360.
 - **Owner to confirm: the Insights shot is edited.** The heading through Workflow signals is about 1,280 CSS px tall with the four cards listed first, too tall for one frame shared with the task table. The second card (Waiting, Resolve payment-service integration) and fourth card (Handoff, Implement mobile onboarding) were hidden before the screenshot. Everything shown is the app's own rendering and data.
 - **Task table:** the Build & Test Section, with the Subtask of "Set up crash reporting" expanded.
-- **Copy:** no change to `landing-copy.ts` or `LandingPage.tsx`. Borderline: the Insights feature block and the hero's Focus line speak only of In Progress Tasks, while a Focus Insight can also be about Tasks Started (the visitor's own is).
+- **Copy:** no change to `landing-copy.ts` or `LandingPage.tsx`. Borderline: the Insights feature block and the hero's Focus line speak only of In Progress Tasks, while a Focus Insight can also be about Tasks Started (the Demo Visitor's own is).
 - **Checks:** frontend tests (103), lint and build pass. In headless Chromium at 1440 and 390 px wide, both images load, switching keeps the frame's height, and there is no horizontal overflow or console error. Text is readable at 1440 px (images shown 1040 px wide); at 390 px (334 px wide) it is too small to read.
 
