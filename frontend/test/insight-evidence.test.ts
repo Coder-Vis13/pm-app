@@ -45,6 +45,25 @@ test("a measure at or below its Baseline has no bar pair", () => {
   ]);
 });
 
+test("a pair whose two sides read as the same words is not shown", () => {
+  // 17 and 15 Working Hours both read "2 working days".
+  const metrics = {
+    idleHours: 80,
+    currentIdleHours: 17,
+    baselines: { idleHours: 20, currentIdleHours: 15 },
+  };
+
+  assert.deepEqual(bars("waiting", metrics), [
+    "Idle Time: 10 working days (100) vs 3 working days (25)",
+  ]);
+});
+
+test("an Insight whose only higher measure reads the same has no evidence", () => {
+  const metrics = { idleHours: 17, baselines: { idleHours: 15 } };
+
+  assert.equal(insightEvidence("waiting", metrics), null);
+});
+
 test("an Insight with no measure above its Baseline has no evidence", () => {
   const metrics = {
     concurrentInProgress: 2,
