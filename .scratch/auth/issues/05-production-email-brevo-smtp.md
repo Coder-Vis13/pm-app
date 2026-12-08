@@ -12,13 +12,14 @@ This is an **owner task** (accounts, dashboards and secrets only the owner can h
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** done
 
-- [ ] Brevo sender verified; SMTP credentials stored only in the Supabase dashboard (never committed)
-- [ ] Production Supabase: custom SMTP set to Brevo, confirmation on, Site URL / redirect URLs set to the production frontend
-- [ ] Manual (production): sign up with a real address outside the Supabase team → confirmation email arrives (inbox or spam) → link confirms and lands on the production frontend → sign in works
-- [ ] Demo still works in production (anonymous sign-in sends no email)
+- [x] Brevo sender verified; SMTP credentials stored only in the Supabase dashboard (never committed)
+- [x] Production Supabase: custom SMTP set to Brevo, confirmation on, Site URL / redirect URLs set to the production frontend
+- [x] Manual (production): sign up with a real address outside the Supabase team → confirmation email arrives (inbox or spam) → link confirms and lands on the production frontend → sign in works
+- [x] Demo still works in production (anonymous sign-in sends no email)
 
 ## Comments
 
 - 2026-12-08: Wizard for this ticket: `scripts/auth-production-email-wizard.sh`. Run it from the repo root with `./scripts/auth-production-email-wizard.sh`. It is one-off: delete it once ticket 05 closes.
+- 2026-12-09: Done. Auth work is deployed to production; owner confirmed the setup and all production checks (confirmation email arrived in the inbox, link landed on the frontend, sign out and sign in worked, demo sent no email). One-off wizard deleted. Still open: the spam-folder line for the release notes (place not decided).

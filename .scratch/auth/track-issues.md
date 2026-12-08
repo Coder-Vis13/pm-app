@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**05: [Production email: Brevo SMTP and confirmation on](issues/05-production-email-brevo-smtp.md)** (owner ticket).
+Nothing: every Authentication ticket is Done. Membership & Roles comes next, in its own folder.
 
 ## Sequence
 
@@ -22,7 +22,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 02 | [Sign in with email and password](issues/02-sign-in-with-email-and-password.md) | 01 | Done |
 | 03 | [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md) | 02 | Done |
 | 04 | [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md) | 01, 02 | Done |
-| 05 | [Production email: Brevo SMTP and confirmation on](issues/05-production-email-brevo-smtp.md) | 01 | In Progress |
+| 05 | [Production email: Brevo SMTP and confirmation on](issues/05-production-email-brevo-smtp.md) | 01 | Done |
 
 ## Picking the next ticket
 
@@ -46,3 +46,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 05 In Progress on `feature/auth`.
 - 2026-12-08: Ticket 05 wizard written (`scripts/auth-production-email-wizard.sh`); still In Progress until the owner runs it and the production checks pass.
 - 2026-12-08: Ticket 05 wizard review fixes made; still In Progress, wizard not yet run.
+- 2026-12-09: Ticket 05 done; `feature/auth` is merged into `main` and live, owner confirmed all production checks. Authentication phase complete. Still open: spam-folder release note.
