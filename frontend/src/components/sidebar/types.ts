@@ -3,6 +3,7 @@ import type { Project, Section } from "../../types/database";
 export type NavTarget =
   | { type: "home" }
   | { type: "my-tasks" }
+  | { type: "workspace-members" }
   | { type: "project"; projectId: string }
   | { type: "section"; projectId: string; sectionId: string };
 

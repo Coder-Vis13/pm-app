@@ -6,6 +6,7 @@ export function navTargetKey(target: NavTarget): string {
   switch (target.type) {
     case "home":
     case "my-tasks":
+    case "workspace-members":
       return target.type;
     case "project":
       return `project:${target.projectId}`;

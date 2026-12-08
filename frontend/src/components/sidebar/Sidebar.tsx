@@ -1,4 +1,4 @@
-import { Home, ListTodo } from "lucide-react";
+import { Home, ListTodo, Users } from "lucide-react";
 import type { SidebarState } from "./useSidebarState";
 import type { ProjectWithSections } from "./types";
 import { AccountMenu } from "./AccountMenu";
@@ -101,6 +101,12 @@ export function Sidebar({
                 icon={ListTodo}
                 selected={selected.type === "my-tasks"}
                 onClick={() => selectNav({ type: "my-tasks" })}
+              />
+              <SidebarNavItem
+                label="Members"
+                icon={Users}
+                selected={selected.type === "workspace-members"}
+                onClick={() => selectNav({ type: "workspace-members" })}
               />
             </div>
 

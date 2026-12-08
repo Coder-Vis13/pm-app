@@ -33,3 +33,12 @@ test("Home and My Tasks have different keys", () => {
     navTargetKey({ type: "my-tasks" })
   );
 });
+
+test("Workspace settings → Members has its own key", () => {
+  const members = navTargetKey({ type: "workspace-members" });
+
+  assert.equal(typeof members, "string");
+  assert.notEqual(members, navTargetKey({ type: "home" }));
+  assert.notEqual(members, navTargetKey({ type: "my-tasks" }));
+  assert.equal(members, navTargetKey({ type: "workspace-members" }));
+});

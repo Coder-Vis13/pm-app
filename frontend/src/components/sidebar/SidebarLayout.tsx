@@ -9,6 +9,7 @@ import { HomePage } from "../../pages/HomePage";
 import { MyTasksPage } from "../../pages/MyTasksPage";
 import { ProjectPage } from "../../pages/ProjectPage";
 import { SectionPage } from "../../pages/SectionPage";
+import { WorkspaceMembersPage } from "../../pages/WorkspaceMembersPage";
 import { DemoBanner } from "../demo/DemoBanner";
 
 interface SidebarLayoutProps {
@@ -33,6 +34,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     mutationError,
     clearMutationError,
     loadSidebarData,
+    workspace,
     canCreateProject,
     createProject,
     addSection,
@@ -86,6 +88,13 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   );
       case "my-tasks":
         return <MyTasksPage />;
+      case "workspace-members":
+        return (
+          <WorkspaceMembersPage
+            workspaceId={workspace?.id}
+            workspaceName={workspace?.name}
+          />
+        );
       case "project": {
         const project = projects.find((item) => item.id === selected.projectId);
         return (

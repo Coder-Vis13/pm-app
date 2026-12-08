@@ -41,7 +41,8 @@ export function useSidebarData({
     queryFn: getWorkspaces,
   });
 
-  const workspaceId = workspacesQuery.data?.[0]?.id ?? null;
+  const workspace = workspacesQuery.data?.[0];
+  const workspaceId = workspace?.id ?? null;
 
   const projectsQuery = useQuery({
     queryKey: queryKeys.projects(workspaceId ?? ""),
@@ -244,7 +245,9 @@ export function useSidebarData({
     mutationError,
     clearMutationError,
     loadSidebarData,
-    canCreateProject: canCreateProject(workspacesQuery.data?.[0]?.role),
+    /** The current Workspace; undefined while it loads. */
+    workspace,
+    canCreateProject: canCreateProject(workspace?.role),
     createProject,
     addSection,
     renameProject,
