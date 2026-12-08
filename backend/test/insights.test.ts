@@ -21,6 +21,7 @@ interface Insight {
   id: string;
   insight_type: string;
   entity_id: string;
+  entity_status: StatusType | null;
   metrics: Record<string, unknown>;
   narrative: string;
   computed_at: string;
@@ -168,6 +169,27 @@ test("changing a Task's Status recomputes the Insights on the next read", async 
   const recomputed = await readInsights(api, owner, projectId);
   assertRecomputed(recomputed, stored);
   assert.match(waitingInsightFor(recomputed, idleTask.id).narrative, /3 idle periods/);
+});
+
+// IC-11: a Task Insight outlives its Task being Done, and says which Status the
+// Task is in so the card can mark it.
+test("a Task's Insight stays after it is Done, and reports its Status when Done and when reopened", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId, idleTask } = await createProjectWithIdleTask(api, owner);
+  const before = await readAgedInsights(api, owner, projectId);
+  assert.equal(waitingInsightFor(before, idleTask.id).entity_status, "blocked");
+
+  const done = await setStatuses(api, owner, idleTask, ["done"]);
+
+  const afterDone = await readInsights(api, owner, projectId);
+  assert.equal(waitingInsightFor(afterDone, idleTask.id).entity_status, "done");
+
+  await setStatuses(api, owner, done, ["to_do"]);
+
+  const reopened = await readInsights(api, owner, projectId);
+  assert.equal(waitingInsightFor(reopened, idleTask.id).entity_status, "to_do");
 });
 
 test("adding or removing an Assignee recomputes the Insights on the next read", async (t) => {

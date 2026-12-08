@@ -145,6 +145,8 @@ export interface ProjectInsight {
   narrative: string | null;
   computed_at: string;
   entity_label?: string | null;
+  /** The Task's current Status; null on a Member's Insight. */
+  entity_status?: StatusType | null;
 }
 
 export interface TaskAssignee {

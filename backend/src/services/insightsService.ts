@@ -12,7 +12,11 @@
 
 import { supabase } from "../lib/supabaseClient";
 import { AppError } from "../lib/errors";
-import { InsightNarrativeResult, ProjectInsight } from "../types/database";
+import {
+  InsightNarrativeResult,
+  ProjectInsight,
+  StatusType,
+} from "../types/database";
 import {
   AnomalyDetectionConfig,
   detectProjectAnomalies,
@@ -76,8 +80,14 @@ async function hasTaskChangedSince(
   return results.some(({ data }) => (data ?? []).length > 0);
 }
 
-/** An Insight with its Task's title or Member's name. */
-type LabelledInsight = ProjectInsight & { entity_label: string | null };
+/**
+ * An Insight with its Task's title or Member's name, and its Task's current
+ * Status (null on a Member's Insight).
+ */
+type LabelledInsight = ProjectInsight & {
+  entity_label: string | null;
+  entity_status: StatusType | null;
+};
 
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
@@ -244,7 +254,8 @@ export async function computeProjectInsights(
   return toListedInsights(projectId, result);
 }
 
-// Adds task and member labels to persisted insight rows and puts them in list order.
+// Adds task and member labels, and each Task's current Status (IC-11), to
+// persisted insight rows and puts them in list order.
 async function toListedInsights(
   projectId: string,
   insights: ProjectInsight[]
@@ -262,7 +273,7 @@ async function toListedInsights(
     taskIds.length > 0
       ? supabase
           .from("task")
-          .select("id, title")
+          .select("id, title, status")
           .eq("project_id", projectId)
           .in("id", taskIds)
       : Promise.resolve({ data: [], error: null }),
@@ -281,20 +292,25 @@ async function toListedInsights(
     throw new AppError(usersResult.error.message, 500);
   }
 
-  const taskLabels = new Map(
-    (tasksResult.data ?? []).map((task) => [task.id, task.title])
+  const tasksById = new Map(
+    (tasksResult.data ?? []).map((task) => [task.id, task])
   );
   const userLabels = new Map(
     (usersResult.data ?? []).map((user) => [user.id, user.name])
   );
 
-  const labelled = insights.map((insight) => ({
-    ...insight,
-    entity_label:
-      insight.entity_type === "user"
-        ? userLabels.get(insight.entity_id ?? "") ?? null
-        : taskLabels.get(insight.entity_id ?? "") ?? null,
-  }));
+  const labelled = insights.map((insight) => {
+    // A Member's id never matches a Task, so their Insight gets no Status.
+    const task = tasksById.get(insight.entity_id ?? "");
+    return {
+      ...insight,
+      entity_label:
+        insight.entity_type === "user"
+          ? userLabels.get(insight.entity_id ?? "") ?? null
+          : task?.title ?? null,
+      entity_status: (task?.status ?? null) as StatusType | null,
+    };
+  });
 
   return labelled.sort(inListOrder);
 }

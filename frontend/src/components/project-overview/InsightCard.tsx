@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { InsightCardViewModel } from "@/data/project-overview/formatters";
 import { InsightIconTile } from "@/components/insights/InsightIconTile";
+import { StatusBadge } from "@/components/task/ToneBadges";
 
 interface InsightCardProps {
   card: InsightCardViewModel;
@@ -17,6 +18,7 @@ export function InsightCard({
         <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-500">
           <InsightIconTile type={card.type} />
           {card.typeLabel}
+          {card.taskDone && <StatusBadge status="done" />}
         </span>
         {card.taskId && (
           <ArrowUpRight

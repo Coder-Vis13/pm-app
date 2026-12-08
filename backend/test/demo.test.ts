@@ -396,6 +396,24 @@ test("recalculating unchanged data keeps the Insights in order, highest score fi
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 });
 
+// IC-11: Waiting and Handoff cards mark a Done Task, so each carries its Task's Status.
+test("each seeded Task Insight reports its Task's Status; a Focus Insight reports none", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+
+  const { demoVisitor, projectId, insights } = await setUpDemoAndReadInsights(api);
+
+  const tasks = await listTasks(api, demoVisitor, projectId);
+  const statuses = new Map(tasks.map((task) => [task.id, task.status]));
+  const kinds = new Set<string>();
+  for (const insight of insights as (ProjectInsight & { entity_status: string | null })[]) {
+    kinds.add(insight.insight_type);
+    const expected = insight.insight_type === "focus" ? null : statuses.get(insight.entity_id!);
+    assert.equal(insight.entity_status, expected, `${insight.insight_type}:${insight.entity_id}`);
+  }
+  assert.deepEqual([...kinds].sort(), ["focus", "handoff", "waiting"]);
+});
+
 // These assert a margin, never an exact list (IC-2): results still change as time passes.
 test("the seeded Project shows 8–12 Insights of every kind, always including the curated ones", async (t) => {
   const api = await startApi();

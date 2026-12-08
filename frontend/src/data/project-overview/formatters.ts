@@ -1,5 +1,6 @@
 import type { HealthStatus, StatusType } from "@/types/database";
 import { formatDuration, formatDurationWords } from "@/lib/duration";
+import { isAboutDoneTask } from "@/lib/insight-done";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
   STATUS_LABELS,
@@ -45,6 +46,8 @@ export interface InsightCardViewModel {
   metric: string;
   explanation: string;
   taskId?: string;
+  /** The Insight's Task is Done, so the card is marked as history (IC-11). */
+  taskDone: boolean;
 }
 
 export interface WorkflowSignalsViewModel {
@@ -316,6 +319,7 @@ export function formatInsightCards(
       metric: formatInsightMetric(type, metrics),
       explanation: formatInsightExplanation(type, metrics, insight.narrative),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
+      taskDone: isAboutDoneTask(insight),
     };
   });
 }
