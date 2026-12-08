@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**28 — [Status timeline inside "See the evidence"](issues/28-evidence-status-timeline.md)**: Not Started. 27 is Done on `feature/see-the-evidence`, which is based on 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main, 27 not pushed). 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
+**36 — [The project overview reads clearly to a recruiter](issues/36-recruiter-clarity.md)**: Not Started (owner: implement next, before 28). 27 is Done on `feature/see-the-evidence`, which is based on 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main, 27 not pushed). 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
 
 Previously:
 **21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch); only its browser check after Reset demo is left.
@@ -47,11 +47,12 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 35 | [Focus card no longer says "recently"](issues/35-focus-card-wording.md) | none | Done |
 | 26 | [Each Insight card compares with the Project's typical value](issues/26-insight-baseline-comparison.md) | none | Done |
 | 27 | ["See the evidence" panel: comparison bars and how it was found](issues/27-see-the-evidence-panel.md) | 26 | Done |
+| 36 | [The project overview reads clearly to a recruiter](issues/36-recruiter-clarity.md) | 27 | Not Started |
 | 28 | [Status timeline inside "See the evidence"](issues/28-evidence-status-timeline.md) | 27 | Not Started |
 | 29 | ["Holds up N Tasks" and most-blocking Insights first](issues/29-holds-up-n-tasks.md) | 34 | Not Started |
 | 30 | ["Finish these first"](issues/30-finish-these-first.md) | 29 | Not Started |
 | 31 | [Atlas has three fuller Sections that tell the launch story](issues/31-three-fuller-atlas-sections.md) | 24 | Done |
-| 32 | [Landing page screenshots match the current demo](issues/32-refresh-landing-screenshots.md) | 25–31, 33–35 | Not Started |
+| 32 | [Landing page screenshots match the current demo](issues/32-refresh-landing-screenshots.md) | 25–31, 33–36 | Not Started |
 
 ## Picking the next ticket
 
@@ -63,4 +64,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 ## Progress
 
 - **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 24, 25, 26, 27, 31, 33, 34, 35
-- **Remaining:** 28–30 (Insight credibility upgrade); 32 (landing page, after 25–31 and 33–35); 21 and 23 (browser checks, set aside); then 18 (deferred)
+- **Remaining:** 36 (recruiter clarity, next), 28–30 (Insight credibility upgrade); 32 (landing page, after 25–31 and 33–36); 21 and 23 (browser checks, set aside); then 18 (deferred)
