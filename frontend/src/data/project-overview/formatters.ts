@@ -1,5 +1,6 @@
 import type { HealthStatus, StatusType } from "@/types/database";
 import { formatDuration, formatDurationWords } from "@/lib/duration";
+import { formatFocusExplanation } from "@/lib/focus-explanation";
 import { isAboutDoneTask } from "@/lib/insight-done";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
@@ -262,25 +263,6 @@ function formatHandoffExplanation(metrics: Record<string, unknown>): string {
   }
 
   return "The workflow history contains a handoff for this task.";
-}
-
-function formatFocusExplanation(metrics: Record<string, unknown>): string {
-  const active = Number(metrics.concurrentInProgress ?? 0);
-  const started = Number(metrics.tasksStarted ?? 0);
-
-  if (active > 0 && started > 0) {
-    return `Currently has ${active} tasks in progress and ${started} recently started task${started === 1 ? "" : "s"}.`;
-  }
-
-  if (active > 0) {
-    return `Currently has ${active} task${active === 1 ? "" : "s"} in progress at the same time.`;
-  }
-
-  if (started > 0) {
-    return `Recently started ${started} task${started === 1 ? "" : "s"} according to the recorded workflow.`;
-  }
-
-  return "The workflow history contains active work for this team member.";
 }
 
 function formatInsightExplanation(
