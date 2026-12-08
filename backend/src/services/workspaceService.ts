@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
 import { requireWorkspaceAccess } from "./accessService";
+import type { RoleType } from "../types/database";
 
 async function requireWorkspaceOwner(userId: string, workspaceId: string) {
   await requireWorkspaceAccess(userId, workspaceId);
@@ -36,6 +37,7 @@ async function requireAccount(userId: string) {
   if (!data) throw new AppError("This account no longer exists", 401);
 }
 
+/** The caller's Workspaces, oldest first, each with the caller's Workspace `role` (the Owner's is always Admin). */
 export async function listWorkspaces(userId: string) {
   const { data: owned, error: ownedError } = await supabase
     .from("workspace")
@@ -46,18 +48,20 @@ export async function listWorkspaces(userId: string) {
 
   const { data: memberships, error: memberError } = await supabase
     .from("workspace_members")
-    .select("workspace:workspace_id(*)")
+    .select("role, workspace:workspace_id(*)")
     .eq("user_id", userId);
 
   if (memberError) throw new AppError(memberError.message, 500);
 
-  const byId = new Map<string, NonNullable<(typeof owned)[number]>>();
-  for (const workspace of owned ?? []) {
-    byId.set(workspace.id, workspace);
-  }
+  type WorkspaceRow = NonNullable<(typeof owned)[number]>;
+  const byId = new Map<string, WorkspaceRow & { role: RoleType }>();
   for (const row of memberships ?? []) {
-    const workspace = row.workspace as NonNullable<(typeof owned)[number]> | null;
-    if (workspace) byId.set(workspace.id, workspace);
+    const workspace = row.workspace as WorkspaceRow | null;
+    if (workspace) byId.set(workspace.id, { ...workspace, role: row.role as RoleType });
+  }
+  // The Workspace Owner always counts as Admin.
+  for (const workspace of owned ?? []) {
+    byId.set(workspace.id, { ...workspace, role: "admin" });
   }
   if (byId.size === 0) await requireAccount(userId);
 

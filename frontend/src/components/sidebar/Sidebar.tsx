@@ -11,6 +11,8 @@ import { cn } from "./sidebar-utils";
 interface SidebarProps {
   state: SidebarState;
   projects: ProjectWithSections[];
+  /** False for a Workspace Viewer, who can't create Projects; hides New project. */
+  canCreateProject?: boolean;
   isLoading?: boolean;
   loadError?: string | null;
   onRetryLoad?: () => void;
@@ -20,6 +22,7 @@ interface SidebarProps {
 export function Sidebar({
   state,
   projects,
+  canCreateProject = false,
   isLoading = false,
   loadError = null,
   onRetryLoad,
@@ -102,7 +105,11 @@ export function Sidebar({
             </div>
 
             <ProjectsSectionHeader
-              onAddProject={() => setDialog({ kind: "add-project" })}
+              onAddProject={
+                canCreateProject
+                  ? () => setDialog({ kind: "add-project" })
+                  : undefined
+              }
               disabled={projectsDisabled}
             />
 

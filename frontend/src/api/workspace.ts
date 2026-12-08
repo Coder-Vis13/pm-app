@@ -1,7 +1,11 @@
 import { get, post, patch, del } from "../lib/api-client";
-import type { Workspace, WorkspaceMemberWithUser } from "../types/database";
+import type {
+  Workspace,
+  WorkspaceMemberWithUser,
+  WorkspaceWithRole,
+} from "../types/database";
 
-const getWorkspaces = (): Promise<Workspace[]> =>
+const getWorkspaces = (): Promise<WorkspaceWithRole[]> =>
   get("/api/workspaces");
 
 const createWorkspace = (name: string): Promise<Workspace> =>

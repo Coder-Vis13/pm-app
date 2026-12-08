@@ -23,6 +23,11 @@ export interface Workspace {
   created_at: string;
 }
 
+/** A row of `GET /api/workspaces`: a Workspace with the caller's Workspace Role in it. */
+export interface WorkspaceWithRole extends Workspace {
+  role: RoleType;
+}
+
 export interface WorkspaceMember {
   id: string;
   workspace_id: string | null;

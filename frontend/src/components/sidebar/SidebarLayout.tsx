@@ -33,6 +33,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     mutationError,
     clearMutationError,
     loadSidebarData,
+    canCreateProject,
     createProject,
     addSection,
     renameProject,
@@ -243,6 +244,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
             setDialog: openDialog,
           }}
           projects={projects}
+          canCreateProject={canCreateProject}
           isLoading={isLoading}
           loadError={loadError}
           onRetryLoad={() => void loadSidebarData()}

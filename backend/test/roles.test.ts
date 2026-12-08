@@ -77,6 +77,28 @@ test("the Workspace Owner counts as Admin, whatever their Workspace Member row s
   await json(await createProjectAs(api, owner, workspace.id), 201);
 });
 
+test("the Workspace list tells the caller their Workspace Role", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const workspace = await ownedWorkspace(api, owner);
+  const viewer = await workspaceMember(workspace.id, "viewer");
+  // The Owner counts as Admin, whatever their Workspace Member row says.
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .update({ role: "editor" })
+    .eq("workspace_id", workspace.id)
+    .eq("user_id", owner.id);
+  assert.ifError(error);
+
+  const asViewer = await json(await api.requestAs(viewer, "/api/workspaces"), 200);
+  const asOwner = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+
+  const roleIn = (rows: { id: string; role: string }[]) => rows.find((row) => row.id === workspace.id)?.role;
+  assert.equal(roleIn(asViewer), "viewer");
+  assert.equal(roleIn(asOwner), "admin");
+});
+
 function editTask(api: TestApi, user: TestUser, task: Task) {
   return api.requestAs(
     user,
