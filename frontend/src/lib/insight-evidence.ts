@@ -3,7 +3,7 @@ import { MEASURES, readMeasure, SUBJECTS } from "./insight-measures.ts";
 
 export interface EvidenceBar {
   value: string;
-  /** The bar's width, as a share of the larger figure in its pair. */
+  /** The bar's width, as a share of this Task's or Member's figure. */
   percent: number;
 }
 
@@ -19,7 +19,7 @@ export interface EvidencePair {
 export interface InsightEvidence {
   subjectLabel: string;
   typicalLabel: string;
-  /** One for each measure the Insight stores with its Baseline. */
+  /** One for each measure above its Baseline. */
   barPairs: EvidencePair[];
 }
 
@@ -34,21 +34,21 @@ function barPercent(amount: number, largest: number): number {
 function toBarPairs(type: InsightType, metrics: Record<string, unknown>): EvidencePair[] {
   return MEASURES[type].flatMap(({ key, panelLabel, format }) => {
     const read = readMeasure(metrics, key);
-    if (!read) return [];
+    // A figure at or below the typical one is no evidence (ticket 36).
+    if (!read || read.value <= read.baseline) return [];
     const { value, baseline } = read;
 
-    const largest = Math.max(value, baseline);
     const bar = (amount: number): EvidenceBar => ({
       value: format(amount),
-      percent: barPercent(amount, largest),
+      percent: barPercent(amount, value),
     });
     return [{ key, label: panelLabel, subject: bar(value), typical: bar(baseline) }];
   });
 }
 
 /**
- * What "See the evidence" shows for an Insight (IC-5). Null on an Insight stored
- * without its Baselines, so its card has no button.
+ * What "See the evidence" shows for an Insight (IC-5). Null when no measure is
+ * above its Baseline, or none has one stored, so the card has no button.
  */
 export function insightEvidence(
   type: InsightType,
