@@ -17,12 +17,20 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-5**
 
 **Blocked by:** 26 (Each Insight card compares with the Project's typical value)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Every Insight card has a "See the evidence ▾" button that is closed by default and toggles the panel, with the arrow flipping
-- [ ] The panel shows one bar pair (this vs Baseline) for each of the Insight's measures, labelled in glossary terms
-- [ ] The sentence names the correct method, sample size, and (for Isolation Forest) score and cutoff. IQR wording is correct for IQR Insights.
-- [ ] Accessible: keyboard toggle, `aria-expanded`, visible focus ring, bars labelled for screen readers
-- [ ] Insights without method or Baseline data (stored before ticket 26) show a sensible fallback or no button
-- [ ] Frontend lint and build pass, with unit tests for the sentence and bar formatting
-- [ ] Checked in the browser on the demo overview, for one Insight of each kind
+- [x] Every Insight card has a "See the evidence ▾" button that is closed by default and toggles the panel, with the arrow flipping
+- [x] The panel shows one bar pair (this vs Baseline) for each of the Insight's measures, labelled in glossary terms
+- [x] The sentence names the correct method, sample size, and (for Isolation Forest) score and cutoff. IQR wording is correct for IQR Insights.
+- [x] Accessible: keyboard toggle, `aria-expanded`, visible focus ring, bars labelled for screen readers
+- [x] Insights without method or Baseline data (stored before ticket 26) show a sensible fallback or no button
+- [x] Frontend lint and build pass, with unit tests for the sentence and bar formatting
+- [x] Checked in the browser on the demo overview, for one Insight of each kind
+
+## Comments
+
+2026-12-08: Built on `feature/see-the-evidence`, on top of `feature/insight-baseline-comparison`, and code-reviewed with the findings fixed (a53fcdc). Frontend tests (84), lint and build pass. Backend unchanged.
+
+Browser check on the demo overview against the local Supabase stack: all 9 cards had the button, closed by default; Waiting, Handoff and Focus panels read correctly; Enter and Space toggled it with a visible focus ring; the card body still opened its Task. Not checked in the browser: narrow widths, and Insights stored before ticket 26 (no button; tests only).
+
+Differs from the example wording: the sentence says "35 of this Project's Tasks", because the sample counts only the rows detection compared.
