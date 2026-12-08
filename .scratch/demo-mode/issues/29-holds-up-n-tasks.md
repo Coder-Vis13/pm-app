@@ -13,7 +13,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 
 **Blocked by:** 34
 
-**Status:** ready-for-agent
+**Status:** in-progress (built and reviewed on `feature/holds-up-n-tasks`; browser check pending)
 
 - [x] Waiting and Handoff Insights carry a held-up count that includes indirect Dependents, counts each Task once, and excludes Done Tasks
 - [x] Cards show "Holds up N Task(s)", with correct singular and plural, only when N > 0
@@ -33,3 +33,5 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-6**
 - Order: Done Task Insights last; then count, Task before Member at the same count, score, and the old tie-breaks. So Focus Insights follow every unfinished Task Insight.
 - Chip filtering already keeps list order (covered in `frontend/test/insight-chips.test.ts`). The card line has no component test (no component test setup).
 - On a fresh demo the order starts "Finalize API contract" (holds up 3), then "Resolve payment-service integration" (2). Focus cards are 7th and 8th, so they show only after "Show all" or under the Focus chip.
+
+2026-12-08: Code-review fixes, behaviour unchanged. The `countTasksHeldUp` unit tests are now HTTP tests in `backend/test/insights.test.ts`, the "a Done Task holds up none" rule is inside `countTasksHeldUp`, and the glossary defines **Tasks Held Up**. Counting past a Done Task partway down a chain still awaits an owner decision. Browser check still to do.
