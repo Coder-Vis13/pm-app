@@ -90,7 +90,7 @@ async function hasTaskChangedSince(
 /**
  * An Insight with its Task's title or Member's name, its Task's current Status
  * and how many Tasks that Task holds up (IC-6). The last two are null on a
- * Member's Insight; a Done Task holds up none.
+ * Member Insight.
  */
 type LabelledInsight = ProjectInsight & {
   entity_label: string | null;
@@ -98,13 +98,17 @@ type LabelledInsight = ProjectInsight & {
   tasks_held_up: number | null;
 };
 
+function isMemberInsight(insight: ProjectInsight): boolean {
+  return insight.entity_type === "user";
+}
+
 function compareText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
  * What to fix first (IC-6): Insights about Done Tasks last; otherwise the most
- * Tasks held up first, a Member's Insight (which holds up none) after the Task
+ * Tasks held up first, a Member Insight (which holds up none) after the Task
  * Insights with that count, then the highest score. Ties go by type and by the
  * Task's title or Member's name (IC-10). Never by row id: every compute stores
  * new rows with new ids. The Task or Member's own id only separates two with the
@@ -114,7 +118,7 @@ function inListOrder(a: LabelledInsight, b: LabelledInsight): number {
   return (
     Number(a.entity_status === "done") - Number(b.entity_status === "done") ||
     (b.tasks_held_up ?? 0) - (a.tasks_held_up ?? 0) ||
-    Number(a.tasks_held_up === null) - Number(b.tasks_held_up === null) ||
+    Number(isMemberInsight(a)) - Number(isMemberInsight(b)) ||
     (b.score ?? 0) - (a.score ?? 0) ||
     compareText(a.insight_type, b.insight_type) ||
     compareText(a.entity_label ?? "", b.entity_label ?? "") ||
@@ -311,10 +315,10 @@ async function toListedInsights(
   insights: ProjectInsight[]
 ): Promise<ProjectInsight[]> {
   const hasTaskInsights = insights.some(
-    (insight) => insight.entity_type !== "user"
+    (insight) => !isMemberInsight(insight)
   );
   const userIds = insights
-    .filter((insight) => insight.entity_type === "user")
+    .filter(isMemberInsight)
     .map((insight) => insight.entity_id)
     .filter((id): id is string => Boolean(id));
 
@@ -351,19 +355,22 @@ async function toListedInsights(
     (usersResult.data ?? []).map((user) => [user.id, user.name])
   );
 
-  const labelled = insights.map((insight) => {
+  const labelled = insights.map((insight): LabelledInsight => {
     const id = insight.entity_id ?? "";
-    const isMember = insight.entity_type === "user";
-    const task = isMember ? undefined : tasksById.get(id);
+    if (isMemberInsight(insight)) {
+      return {
+        ...insight,
+        entity_label: userLabels.get(id) ?? null,
+        entity_status: null,
+        tasks_held_up: null,
+      };
+    }
+    const task = tasksById.get(id);
     return {
       ...insight,
-      entity_label: (isMember ? userLabels.get(id) : task?.title) ?? null,
+      entity_label: task?.title ?? null,
       entity_status: (task?.status ?? null) as StatusType | null,
-      tasks_held_up: isMember
-        ? null
-        : task?.status === "done"
-          ? 0
-          : countTasksHeldUp(id, dependencies, activeTasks),
+      tasks_held_up: countTasksHeldUp(id, dependencies, activeTasks),
     };
   });
 
