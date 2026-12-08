@@ -10,7 +10,7 @@ Scope: the Membership & Roles phase only. Invitations come next, in their own fo
 
 ## Next up
 
-01 (or 02; both have no blockers).
+02 (no blockers). After 02: 03, 04, 05 are all unblocked.
 
 ## Sequence
 
@@ -18,7 +18,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
-| 01 | [Workspace Roles are enforced: a Workspace Viewer can't create Projects](issues/01-enforce-workspace-roles.md) | none | In Progress |
+| 01 | [Workspace Roles are enforced: a Workspace Viewer can't create Projects](issues/01-enforce-workspace-roles.md) | none | Done |
 | 02 | [Workspace settings → Members page (read-only)](issues/02-workspace-members-page.md) | none | Not Started |
 | 03 | [Change a Member's Workspace Role](issues/03-change-workspace-role.md) | 01, 02 | Not Started |
 | 04 | [Remove a Member, or leave a Workspace](issues/04-remove-member-or-leave.md) | 01, 02 | Not Started |
@@ -33,3 +33,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 - 2026-12-09: Tickets created from the combined spec's Membership & Roles phase. Owner decision: Membership & Roles ships before Invitations.
 - 2026-12-09: Started 01 on integration branch `feature/membership-roles`.
+- 2026-12-09: 01 Done. `requireWorkspaceRole` is ready for 03/04/Invitations. Manual check still to do by the owner (see ticket comments).
