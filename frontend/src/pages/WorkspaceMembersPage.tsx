@@ -85,7 +85,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
                         {row.isCurrentUser && (
                           <span className="font-normal text-neutral-500">(you)</span>
                         )}
-                        {row.isOwner && <Badge variant="secondary">Owner</Badge>}
+                        {row.isOwner && <Badge variant="secondary">Workspace Owner</Badge>}
                       </span>
                     </TableCell>
                     <TableCell className="px-4 text-neutral-600">
