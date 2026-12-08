@@ -8,10 +8,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Done
 
-- [ ] A sidebar entry opens Workspace settings → Members for the current Workspace
-- [ ] The table shows each Member's name, email and Workspace Role; the Workspace Owner is marked
-- [ ] API test: the Members list includes email and identifies the Owner (if the response changed)
+- [x] A sidebar entry opens Workspace settings → Members for the current Workspace
+- [x] The table shows each Member's name, email and Workspace Role; the Workspace Owner is marked
+- [x] API test: the Members list includes email and identifies the Owner (if the response changed)
 - [ ] Manual: as a registered user, the page lists yourself as Owner
 - [ ] Manual: in a Demo Workspace, the page lists the Demo Visitor and every Persona with their Roles
