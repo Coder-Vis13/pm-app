@@ -24,15 +24,50 @@ function member(
 }
 
 test("each row shows the Member's name, email and Workspace Role, and marks the Workspace Owner", () => {
-  const rows = workspaceMemberRows([
-    member("u1", "Olive", "olive@example.com", "admin", true),
-    member("u2", "Ben", "ben@example.com", "viewer"),
-  ]);
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ben", "ben@example.com", "viewer"),
+    ],
+    null
+  );
 
   assert.deepEqual(rows, [
-    { key: "row-u1", name: "Olive", email: "olive@example.com", role: "Admin", isOwner: true },
-    { key: "row-u2", name: "Ben", email: "ben@example.com", role: "Viewer", isOwner: false },
+    {
+      key: "row-u1",
+      name: "Olive",
+      email: "olive@example.com",
+      role: "admin",
+      isOwner: true,
+      isCurrentUser: false,
+    },
+    {
+      key: "row-u2",
+      name: "Ben",
+      email: "ben@example.com",
+      role: "viewer",
+      isOwner: false,
+      isCurrentUser: false,
+    },
   ]);
+});
+
+test("the row for the signed-in user is marked as theirs", () => {
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ben", "ben@example.com", "viewer"),
+    ],
+    "u2"
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.isCurrentUser]),
+    [
+      ["Olive", false],
+      ["Ben", true],
+    ]
+  );
 });
 
 test("the Workspace Owner comes first, then the other Members by name", () => {
@@ -40,7 +75,7 @@ test("the Workspace Owner comes first, then the other Members by name", () => {
     member("u1", "Mateo", "mateo@example.com", "editor"),
     member("u2", "Zoe", "zoe@example.com", "admin", true),
     member("u3", "anna", "anna@example.com", "viewer"),
-  ]);
+  ], null);
 
   assert.deepEqual(
     rows.map((row) => row.name),
@@ -49,7 +84,7 @@ test("the Workspace Owner comes first, then the other Members by name", () => {
 });
 
 test("a Member with no email, such as a Demo Visitor, shows none", () => {
-  const [row] = workspaceMemberRows([member("u1", "Guest", null, "admin", true)]);
+  const [row] = workspaceMemberRows([member("u1", "Guest", null, "admin", true)], null);
 
   assert.equal(row.email, null);
 });

@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { queryKeys } from "@/lib/query-keys";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
 
 import { ErrorState } from "./section-task-ui";
@@ -38,8 +39,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
     enabled: Boolean(workspaceId),
   });
 
-  const rows = workspaceMemberRows(membersQuery.data ?? []);
-  const currentMemberKey = membersQuery.data?.find((m) => m.user_id === currentUserId)?.id;
+  const rows = workspaceMemberRows(membersQuery.data ?? [], currentUserId);
 
   return (
     <div className="p-8">
@@ -82,7 +82,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
                     <TableCell className="px-4 font-medium text-neutral-800">
                       <span className="inline-flex items-center gap-2">
                         {row.name}
-                        {row.key === currentMemberKey && (
+                        {row.isCurrentUser && (
                           <span className="font-normal text-neutral-500">(you)</span>
                         )}
                         {row.isOwner && <Badge variant="secondary">Owner</Badge>}
@@ -91,7 +91,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
                     <TableCell className="px-4 text-neutral-600">
                       {row.email ?? <span className="text-neutral-400">No email</span>}
                     </TableCell>
-                    <TableCell className="px-4 text-neutral-600">{row.role}</TableCell>
+                    <TableCell className="px-4 text-neutral-600">{ROLE_LABELS[row.role]}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

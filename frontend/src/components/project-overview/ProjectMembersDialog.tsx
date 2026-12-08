@@ -24,6 +24,7 @@ import {
 import { ApiError } from "@/lib/api-client";
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
 import { queryKeys } from "@/lib/query-keys";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import type { RoleType } from "@/types/database";
 
 interface ProjectMembersDialogProps {
@@ -34,12 +35,6 @@ interface ProjectMembersDialogProps {
 }
 
 const ROLES: RoleType[] = ["admin", "editor", "viewer"];
-
-const ROLE_LABELS: Record<RoleType, string> = {
-  admin: "Admin",
-  editor: "Editor",
-  viewer: "Viewer",
-};
 
 const ROLE_ITEMS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
