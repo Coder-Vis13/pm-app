@@ -1,5 +1,5 @@
 import type { InsightType } from "@/data/project-overview/formatters";
-import { formatDurationWords } from "./duration.ts";
+import { formatDurationOrNone } from "./duration.ts";
 
 // What the Insight card and its evidence panel share: the measures behind each
 // type, how to read one against its Baseline and what the two sides are called.
@@ -18,13 +18,8 @@ export interface Measure {
   format: (amount: number) => string;
 }
 
-/** A duration in working days or less; a Baseline of nothing reads "None". */
-function formatTime(hours: number): string {
-  return hours > 0 ? formatDurationWords(hours) : "None";
-}
-
 function time(key: string, panelLabel: string, cardLabel?: Measure["cardLabel"]): Measure {
-  return { key, panelLabel, cardLabel, format: formatTime };
+  return { key, panelLabel, cardLabel, format: formatDurationOrNone };
 }
 
 function count(key: string, panelLabel: string, cardLabel?: Measure["cardLabel"]): Measure {

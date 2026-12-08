@@ -1,30 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDuration, formatDurationWords } from "../src/lib/duration.ts";
+import { formatDurationOrNone, formatDurationWords } from "../src/lib/duration.ts";
 
 // Ticket 21: durations read like a person would say them, never "440.0h".
-
-test("a short figure: working days of 8 hours, no trailing .0", () => {
-  assert.equal(formatDuration(440), "55d");
-  assert.equal(formatDuration(43), "5d 3h");
-  assert.equal(formatDuration(5), "5h");
-  assert.equal(formatDuration(5.4), "5h");
-  assert.equal(formatDuration(7.6), "1d");
-});
-
-test("under an hour shows minutes; exactly zero shows 0h", () => {
-  assert.equal(formatDuration(0.5), "30m");
-  assert.equal(formatDuration(0), "0h");
-});
-
-test("a figure rounds before it picks a unit", () => {
-  assert.equal(formatDuration(0.999), "1h");
-  assert.equal(formatDuration(47.6), "6d");
-});
-
-test("a sliver of time reads <1m, never 0h", () => {
-  assert.equal(formatDuration(0.004), "<1m");
-});
 
 test("in a sentence: working days from 8 hours up", () => {
   assert.equal(formatDurationWords(370.9), "46 working days");
@@ -49,4 +27,11 @@ test("in a sentence: rounds before it picks a unit", () => {
 test("in a sentence: a sliver of time reads <1 minute, never 0 minutes", () => {
   assert.equal(formatDurationWords(0.004), "<1 minute");
   assert.equal(formatDurationWords(0), "<1 minute");
+});
+
+// Ticket 36: Workflow Signals and Insight cards word a duration the same way.
+test("a figure on its own reads as in a sentence, and no time reads None", () => {
+  assert.equal(formatDurationOrNone(989), "124 working days");
+  assert.equal(formatDurationOrNone(5), "5 hours");
+  assert.equal(formatDurationOrNone(0), "None");
 });

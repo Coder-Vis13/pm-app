@@ -1,5 +1,5 @@
 import type { HealthStatus, StatusType } from "@/types/database";
-import { formatDuration, formatDurationWords } from "@/lib/duration";
+import { formatDurationOrNone, formatDurationWords } from "@/lib/duration";
 import { formatFocusExplanation } from "@/lib/focus-explanation";
 import {
   compareWithBaseline,
@@ -283,7 +283,7 @@ export function formatWorkflowSignals(
 ): WorkflowSignalsViewModel {
   const { workflowMetrics } = raw;
   return {
-    waitingHours: formatDuration(workflowMetrics.totalIdleHours),
+    waitingHours: formatDurationOrNone(workflowMetrics.totalIdleHours),
     handoffCount: workflowMetrics.handoffCount,
     focusMemberCount: workflowMetrics.focusMemberCount,
   };
