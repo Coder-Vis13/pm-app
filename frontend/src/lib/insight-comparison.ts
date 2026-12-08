@@ -1,5 +1,6 @@
 import type { InsightType } from "@/data/project-overview/formatters";
 import { formatDurationWords } from "./duration.ts";
+import { startedInThisProject } from "./focus-explanation.ts";
 import { MEASURES, readMeasure, SUBJECTS } from "./insight-measures.ts";
 import { plural } from "./plural.ts";
 
@@ -85,11 +86,10 @@ function focusContext(metrics: Record<string, unknown>, shown: string): string {
 
   if (shown === "tasksStarted") {
     return active > 0
-      ? `Has ${plural(active, "task")} in progress right now.`
-      : "Has no tasks in progress right now.";
+      ? `Has ${plural(active, "Task")} in progress right now.`
+      : "Has no Tasks in progress right now.";
   }
-  // Tasks Started has no time limit, so the wording must not suggest one (IC-12).
-  return `Has started ${plural(started, "Task")} in this Project.`;
+  return `Has ${startedInThisProject(started)}.`;
 }
 
 const CONTEXT: Record<

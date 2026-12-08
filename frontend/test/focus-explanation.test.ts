@@ -34,11 +34,11 @@ test("only Tasks Started", () => {
 test("only In Progress Tasks", () => {
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 5, tasksStarted: 0 }),
-    "Currently has 5 tasks in progress at the same time.",
+    "Currently has 5 Tasks in progress at the same time.",
   );
   assert.equal(
     formatFocusExplanation({ concurrentInProgress: 1 }),
-    "Currently has 1 task in progress at the same time.",
+    "Currently has 1 Task in progress at the same time.",
   );
 });
 

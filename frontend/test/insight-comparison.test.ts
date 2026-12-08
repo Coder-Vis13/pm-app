@@ -99,7 +99,7 @@ test("the sentence gives the facts the comparison doesn't, so no figure is said 
     ["focus", { concurrentInProgress: 4, tasksStarted: 1 }, { concurrentInProgress: 2, tasksStarted: 6 },
       "Has started 1 Task in this Project."],
     ["focus", { concurrentInProgress: 2, tasksStarted: 15 }, { concurrentInProgress: 2, tasksStarted: 6 },
-      "Has 2 tasks in progress right now."],
+      "Has 2 Tasks in progress right now."],
     ["handoff", { handoffCount: 4, maxGapHours: 56 }, { maxGapHours: 0 },
       "Handed off 4 times; this was the longest wait for a new Assignee."],
     ["handoff", { handoffCount: 1, maxGapHours: 240 }, { maxGapHours: 0 },
