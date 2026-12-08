@@ -8,6 +8,7 @@ import {
 } from "@/lib/insight-comparison";
 import { isAboutDoneTask } from "@/lib/insight-done";
 import { insightEvidence, type InsightEvidence } from "@/lib/insight-evidence";
+import { heldUpLine } from "@/lib/insight-held-up";
 import { markIfYou } from "@/lib/insight-title";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
@@ -69,6 +70,8 @@ export interface InsightCardViewModel {
   taskId?: string;
   /** The Insight's Task is Done, so the card is marked as history (IC-11). */
   taskDone: boolean;
+  /** "Holds up N Tasks" (IC-6); null when there is nothing to say. */
+  heldUp: string | null;
 }
 
 export interface WorkflowSignalsViewModel {
@@ -305,6 +308,7 @@ export function formatInsightCards(
       ),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
+      heldUp: heldUpLine(insight.tasks_held_up),
     };
   });
 }
