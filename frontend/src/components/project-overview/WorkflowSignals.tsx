@@ -16,7 +16,7 @@ function signalTotals(
   signals: WorkflowSignalsViewModel
 ): { type: InsightType; value: ReactNode; caption: string }[] {
   return [
-    { type: "waiting", value: signals.waitingHours, caption: "total idle time" },
+    { type: "waiting", value: signals.waitingHours, caption: "total idle working time" },
     { type: "handoff", value: signals.handoffCount, caption: "total handoffs" },
     {
       type: "focus",

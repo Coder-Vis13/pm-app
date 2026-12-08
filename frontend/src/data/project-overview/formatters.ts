@@ -1,7 +1,11 @@
 import type { HealthStatus, StatusType } from "@/types/database";
 import { formatDuration, formatDurationWords } from "@/lib/duration";
 import { formatFocusExplanation } from "@/lib/focus-explanation";
-import { formatBaselineComparison } from "@/lib/insight-comparison";
+import {
+  compareWithBaseline,
+  formatComparisonContext,
+  type BaselineComparison,
+} from "@/lib/insight-comparison";
 import { isAboutDoneTask } from "@/lib/insight-done";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
@@ -45,10 +49,9 @@ export interface InsightCardViewModel {
   type: InsightType;
   typeLabel: string;
   title: string;
-  metric: string;
   explanation: string;
   /** A measure against the Project's Baseline (IC-4); null if the Insight has none. */
-  comparison: string | null;
+  comparison: BaselineComparison | null;
   taskId?: string;
   /** The Insight's Task is Done, so the card is marked as history (IC-11). */
   taskDone: boolean;
@@ -169,47 +172,6 @@ export const INSIGHT_TYPE_LABELS: Record<InsightType, string> = {
   focus: "Focus",
 };
 
-function formatInsightMetric(
-  type: InsightType,
-  metrics: Record<string, unknown>
-): string {
-  if (type === "waiting") {
-    const idleHours = Number(metrics.idleHours ?? 0);
-    const currentIdleHours = Number(metrics.currentIdleHours ?? 0);
-    const hours = idleHours > 0 ? idleHours : currentIdleHours;
-    const segments = Number(metrics.idleSegmentCount ?? 0);
-
-    if (
-      "idleHours" in metrics ||
-      "currentIdleHours" in metrics ||
-      "idleSegmentCount" in metrics
-    ) {
-      return `${formatDuration(hours)} waiting · ${segments} idle period${
-        segments === 1 ? "" : "s"
-      }`;
-    }
-
-    return "Waiting activity detected";
-  }
-
-  if (type === "handoff") {
-    const handoffs = Number(metrics.handoffCount ?? 0);
-    const gap = Number(metrics.maxGapHours ?? metrics.averageGapHours ?? 0);
-    if (handoffs > 0) {
-      return `${handoffs} handoff${handoffs === 1 ? "" : "s"}`;
-    }
-    if (gap > 0) return `${formatDuration(gap)} unassigned`;
-    return "Handed off";
-  }
-
-  const active = Number(metrics.concurrentInProgress ?? 0);
-  if (active > 0) {
-    return `${active} task${active === 1 ? "" : "s"} in progress`;
-  }
-  return "Many tasks at once";
-}
-
-
 function formatWaitingExplanation(
   metrics: Record<string, unknown>,
   narrative?: string | null
@@ -295,15 +257,17 @@ export function formatInsightCards(
       (isUserInsight
         ? (projectMeta.userLabels[insight.entity_id ?? ""] ?? "Member")
         : (projectMeta.taskLabels[insight.entity_id ?? ""] ?? "Task"));
+    const comparison = compareWithBaseline(type, metrics);
 
     return {
       id: insight.id,
       type,
       typeLabel: INSIGHT_TYPE_LABELS[type],
       title,
-      metric: formatInsightMetric(type, metrics),
-      explanation: formatInsightExplanation(type, metrics, insight.narrative),
-      comparison: formatBaselineComparison(type, metrics),
+      explanation: comparison
+        ? formatComparisonContext(type, metrics, comparison)
+        : formatInsightExplanation(type, metrics, insight.narrative),
+      comparison,
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
     };

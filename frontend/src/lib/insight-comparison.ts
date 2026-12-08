@@ -1,66 +1,70 @@
 import type { InsightType } from "@/data/project-overview/formatters";
+import { formatDurationWords } from "./duration.ts";
 import { plural } from "./plural.ts";
 
 interface Measure {
   /** The field's name in the Insight's `metrics`. */
   key: string;
-  /** The measure with its value, in words. */
-  describe: (value: number) => string;
-  /** The Baseline on its own, as it follows "typical". */
-  formatBaseline: (baseline: number) => string;
+  /** What the measure is called, given the Insight's other metrics. */
+  label: (value: number, metrics: Record<string, unknown>) => string;
+  /** A value or Baseline of this measure on its own. */
+  format: (amount: number) => string;
 }
 
-/** Working Hours, to the whole hour; a sliver reads "under 1 h", never "0 h". */
-function formatHours(hours: number): string {
-  const rounded = Math.round(hours);
-  return hours > 0 && rounded === 0 ? "under 1 h" : `${rounded} h`;
+/** A duration in working days or less; a Baseline of nothing reads "None". */
+function formatTime(hours: number): string {
+  return hours > 0 ? formatDurationWords(hours) : "None";
 }
 
-function hours(key: string, label: string): Measure {
-  return {
-    key,
-    describe: (value) => `${label} ${formatHours(value)}`,
-    formatBaseline: formatHours,
-  };
+function time(key: string, label: Measure["label"]): Measure {
+  return { key, label, format: formatTime };
 }
 
-function count(key: string, describe: (value: number) => string): Measure {
-  return { key, describe, formatBaseline: String };
+function count(key: string, label: (value: number) => string): Measure {
+  return { key, label, format: String };
 }
 
-/** Each type's measures. On a tie, the one listed first is shown. */
+/**
+ * Each type's measures. Waiting and Handoff Insights are about time, so they
+ * show the first one listed that has a value, never a count. Focus Insights
+ * are about counts and show the one furthest above its Baseline.
+ */
 const MEASURES: Record<InsightType, Measure[]> = {
-  waiting: [
-    hours("idleHours", "Idle"),
-    hours("currentIdleHours", "Currently Idle"),
-    count("idleSegmentCount", (n) => `Idle ${plural(n, "time")}`),
-  ],
+  waiting: [time("idleHours", () => "Idle")],
   handoff: [
-    count("handoffCount", (n) => plural(n, "Handoff")),
-    hours("maxGapHours", "Longest Unassigned Gap"),
-    hours("averageGapHours", "Average Unassigned Gap"),
-    hours("statusTransitionDelayHours", "Average Status Interval"),
+    time("maxGapHours", (_, metrics) =>
+      Number(metrics.handoffCount ?? 0) > 1 ? "Longest Unassigned Gap" : "Unassigned Gap"
+    ),
+    time("statusTransitionDelayHours", () => "Average Status Interval"),
   ],
   focus: [
-    count("concurrentInProgress", (n) => `${plural(n, "Task")} In Progress`),
-    count("tasksStarted", (n) => `${plural(n, "Task")} Started`),
+    count("concurrentInProgress", (n) => `${n === 1 ? "Task" : "Tasks"} In Progress`),
+    count("tasksStarted", (n) => `${n === 1 ? "Task" : "Tasks"} Started`),
   ],
 };
 
+export interface BaselineComparison {
+  /** The compared measure's field in the Insight's `metrics`. */
+  key: string;
+  value: string;
+  label: string;
+  typical: string;
+  typicalLabel: string;
+}
+
 /**
- * The line on an Insight card comparing the measure furthest above the
- * Project's Baseline for it (largest value ÷ Baseline) with that Baseline
- * (IC-4), e.g. "Idle 46 h · typical here: 6 h". Null if there is nothing to
- * compare, as on an Insight stored without Baselines.
+ * One of the Insight's measures set against the Project's Baseline for it
+ * (IC-4). Null if there is nothing to compare, as on an Insight stored without
+ * Baselines.
  */
-export function formatBaselineComparison(
+export function compareWithBaseline(
   type: InsightType,
   metrics: Record<string, unknown>
-): string | null {
+): BaselineComparison | null {
   const baselines = (metrics.baselines ?? {}) as Record<string, unknown>;
-  let furthest: { line: string; ratio: number } | null = null;
+  let chosen: { comparison: BaselineComparison; ratio: number } | null = null;
 
-  for (const { key, describe, formatBaseline } of MEASURES[type]) {
+  for (const { key, label, format } of MEASURES[type]) {
     const value = metrics[key];
     const baseline = baselines[key];
     if (typeof value !== "number" || typeof baseline !== "number") continue;
@@ -68,14 +72,81 @@ export function formatBaselineComparison(
     if (value <= 0) continue;
 
     const ratio = baseline > 0 ? value / baseline : Infinity;
-    if (furthest && ratio <= furthest.ratio) continue;
+    if (chosen && ratio <= chosen.ratio) continue;
 
-    const typical = type === "focus" ? "typical" : "typical here";
-    furthest = {
-      line: `${describe(value)} · ${typical}: ${formatBaseline(baseline)}`,
+    chosen = {
+      comparison: {
+        key,
+        value: format(value),
+        label: label(value, metrics),
+        typical: format(baseline),
+        typicalLabel: type === "focus" ? "Typical" : "Typical here",
+      },
       ratio,
     };
+    if (type !== "focus") break;
   }
 
-  return furthest?.line ?? null;
+  return chosen?.comparison ?? null;
+}
+
+function waitingContext(metrics: Record<string, unknown>): string {
+  const current = Number(metrics.currentIdleHours ?? 0);
+  const periods = Number(metrics.idleSegmentCount ?? 0);
+
+  if (periods <= 1) {
+    return current > 0
+      ? "Still Idle, in one unbroken stretch."
+      : "Spent in a single idle period.";
+  }
+  const spread = `Spread across ${plural(periods, "idle period")}`;
+  return current > 0
+    ? `${spread}; the current one has lasted ${formatDurationWords(current)}.`
+    : `${spread}.`;
+}
+
+function handoffContext(metrics: Record<string, unknown>, shown: string): string {
+  const handoffs = Number(metrics.handoffCount ?? 0);
+
+  if (shown !== "maxGapHours") {
+    return handoffs > 0
+      ? `Handed off ${plural(handoffs, "time")}.`
+      : "No Handoffs recorded.";
+  }
+  return handoffs > 1
+    ? `Handed off ${handoffs} times; this was the longest wait for a new Assignee.`
+    : "It had no Assignee for this long before being handed off.";
+}
+
+function focusContext(metrics: Record<string, unknown>, shown: string): string {
+  const active = Number(metrics.concurrentInProgress ?? 0);
+  const started = Number(metrics.tasksStarted ?? 0);
+
+  if (shown === "tasksStarted") {
+    return active > 0
+      ? `Has ${plural(active, "task")} in progress right now.`
+      : "Has no tasks in progress right now.";
+  }
+  // Tasks Started has no time limit, so the wording must not suggest one (IC-12).
+  return `Has worked on ${plural(started, "task")} while ${
+    started === 1 ? "it was" : "they were"
+  } in progress.`;
+}
+
+const CONTEXT: Record<
+  InsightType,
+  (metrics: Record<string, unknown>, shown: string) => string
+> = {
+  waiting: waitingContext,
+  handoff: handoffContext,
+  focus: focusContext,
+};
+
+/** The card's sentence beside a comparison: the facts the comparison doesn't show. */
+export function formatComparisonContext(
+  type: InsightType,
+  metrics: Record<string, unknown>,
+  comparison: BaselineComparison
+): string {
+  return CONTEXT[type](metrics, comparison.key);
 }
