@@ -271,7 +271,7 @@ export function formatInsightCards(
         ? formatComparisonContext(type, metrics, comparison)
         : formatInsightExplanation(type, metrics, insight.narrative),
       comparison,
-      evidence: insightEvidence(type, metrics, insight.score),
+      evidence: insightEvidence(type, metrics),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
     };

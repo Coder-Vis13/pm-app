@@ -75,19 +75,16 @@ interface Subject {
   subjectLabel: string;
   /** What a Baseline is called beside it. */
   typicalLabel: string;
-  /** What detection compared it with. */
-  sampleNoun: string;
 }
 
 const TASK: Subject = {
   subjectLabel: "This Task",
   typicalLabel: "Typical here",
-  sampleNoun: "Tasks",
 };
 
 /** What each type of Insight is about: a Task or a Member. */
 export const SUBJECTS: Record<InsightType, Subject> = {
   waiting: TASK,
   handoff: TASK,
-  focus: { subjectLabel: "This Member", typicalLabel: "Typical", sampleNoun: "Members" },
+  focus: { subjectLabel: "This Member", typicalLabel: "Typical" },
 };

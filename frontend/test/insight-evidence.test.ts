@@ -3,62 +3,14 @@ import assert from "node:assert/strict";
 import { insightEvidence } from "../src/lib/insight-evidence.ts";
 import type { InsightType } from "../src/data/project-overview/formatters.ts";
 
-// IC-5: "See the evidence" says how an Insight was found and sets each of its
-// measures against the Project's Baseline.
+// IC-5: "See the evidence" sets each of an
+// Insight's measures against the Project's Baseline.
 
-const FOREST = {
-  method: "isolation_forest",
-  sampleSize: 18,
-  threshold: 0.65,
-  idleHours: 46,
-  baselines: { idleHours: 5 },
-};
-
-test("an Isolation Forest Insight names the model, its sample, score and cutoff", () => {
-  assert.equal(
-    insightEvidence("waiting", FOREST, 0.7123)?.sentence,
-    "Found by an Isolation Forest model trained on 18 of this Project's Tasks." +
-      " Its score of 0.71 is above the 0.65 cutoff for flagging."
-  );
-});
-
-test("an IQR Insight names the outlier test and what it compared, without a score", () => {
-  const iqr = { method: "iqr", sampleSize: 5, threshold: 0.5 };
-  const focus = { ...iqr, tasksStarted: 9, baselines: { tasksStarted: 3 } };
-  const handoff = { ...iqr, sampleSize: 12, handoffCount: 3, baselines: { handoffCount: 0 } };
-
-  assert.equal(
-    insightEvidence("focus", focus, 0.8)?.sentence,
-    "Found by an outlier test (IQR) comparing 5 of this Project's Members."
-  );
-  assert.equal(
-    insightEvidence("handoff", handoff, 1)?.sentence,
-    "Found by an outlier test (IQR) comparing 12 of this Project's Tasks."
-  );
-});
-
-test("a score just above the cutoff shows enough decimals to differ from it", () => {
-  assert.match(
-    insightEvidence("waiting", FOREST, 0.652)!.sentence,
-    /Its score of 0\.652 is above the 0\.650 cutoff for flagging\.$/
-  );
-  assert.match(
-    insightEvidence("waiting", FOREST, 0.65004)!.sentence,
-    /Its score of 0\.65004 is above the 0\.65000 cutoff for flagging\.$/
-  );
-});
-
-test("a score equal to the cutoff is at it, not above it", () => {
-  // Isolation Forest flags at or above the cutoff.
-  assert.match(
-    insightEvidence("waiting", FOREST, 0.65)!.sentence,
-    /Its score of 0\.65 is at the 0\.65 cutoff for flagging\.$/
-  );
-});
+const WAITING = { idleHours: 46, baselines: { idleHours: 5 } };
 
 /** Each bar pair read as "measure: this figure (width) vs typical (width)". */
 function bars(type: InsightType, metrics: Record<string, unknown>) {
-  const evidence = insightEvidence(type, { ...FOREST, ...metrics }, 0.7)!;
+  const evidence = insightEvidence(type, { ...WAITING, ...metrics })!;
   return evidence.barPairs.map(
     ({ label, subject, typical }) =>
       `${label}: ${subject.value} (${subject.percent}) vs ${typical.value} (${typical.percent})`
@@ -108,7 +60,7 @@ test("a Focus Insight compares a Member's counts", () => {
     tasksStarted: 6,
     baselines: { concurrentInProgress: 1.5, tasksStarted: 6 },
   };
-  const evidence = insightEvidence("focus", { ...FOREST, ...metrics }, 0.7)!;
+  const evidence = insightEvidence("focus", { ...WAITING, ...metrics })!;
 
   assert.equal(evidence.subjectLabel, "This Member");
   assert.equal(evidence.typicalLabel, "Typical");
@@ -119,7 +71,7 @@ test("a Focus Insight compares a Member's counts", () => {
 });
 
 test("a Task's Insight is set against what is typical here", () => {
-  const evidence = insightEvidence("waiting", FOREST, 0.7)!;
+  const evidence = insightEvidence("waiting", WAITING)!;
 
   assert.equal(evidence.subjectLabel, "This Task");
   assert.equal(evidence.typicalLabel, "Typical here");
@@ -131,11 +83,16 @@ test("a tiny value beside a large one still shows a bar", () => {
   assert.equal(pair, "Idle Time: 100 working days (100) vs 1 hour (2)");
 });
 
-test("an Insight stored without its method or Baselines has no evidence", () => {
-  const { method, sampleSize, baselines, ...old } = FOREST;
+test("an Insight stored without its Baselines has no evidence", () => {
+  assert.equal(insightEvidence("waiting", { idleHours: 46 }), null);
+  assert.equal(insightEvidence("waiting", {}), null);
+});
 
-  assert.equal(insightEvidence("waiting", old, 0.7), null);
-  assert.equal(insightEvidence("waiting", { ...old, method, sampleSize }, 0.7), null);
-  assert.equal(insightEvidence("waiting", { ...old, baselines }, 0.7), null);
-  assert.equal(insightEvidence("waiting", {}, null), null);
+test("the evidence names no method, score or cutoff", () => {
+  const stored = { ...WAITING, method: "isolation_forest", sampleSize: 18, threshold: 0.65 };
+
+  assert.doesNotMatch(
+    JSON.stringify(insightEvidence("waiting", stored)),
+    /Isolation|IQR|score|cutoff|0\.65|18/
+  );
 });

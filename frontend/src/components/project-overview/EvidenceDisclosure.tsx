@@ -2,7 +2,10 @@ import { useId, useState } from "react";
 import type { EvidenceBar, InsightEvidence } from "@/lib/insight-evidence";
 import { cn } from "@/lib/utils";
 
-/** One figure of a pair: its name, its bar and the figure itself. */
+/**
+ * One figure of a pair: its name, its bar and the figure itself. On a narrow card
+ * the bar takes its own line, so it stays long enough to compare.
+ */
 function BarRow({
   name,
   bar,
@@ -13,10 +16,13 @@ function BarRow({
   fill: string;
 }) {
   return (
-    <div className="contents">
+    <div className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 @2xs:contents">
       <dt className="text-neutral-500">{name}</dt>
       {/* The bar only draws the figure beside it, so screen readers skip it. */}
-      <dd aria-hidden="true" className="h-1.5 rounded-full bg-neutral-100">
+      <dd
+        aria-hidden="true"
+        className="col-span-2 row-start-2 h-1.5 rounded-full bg-neutral-100 @2xs:col-span-1 @2xs:row-start-auto"
+      >
         <div
           className={cn("h-full rounded-full", fill)}
           style={{ width: `${bar.percent}%` }}
@@ -28,8 +34,8 @@ function BarRow({
 }
 
 /**
- * "See the evidence": a text button that opens the Insight's comparison bars and
- * how it was found, closed by default (IC-5). It sits above the card's
+ * "See the evidence": a text button that opens the Insight's comparison bars,
+ * closed by default (IC-5). It sits above the card's
  * open-the-Task click area, so using it never opens the Task.
  */
 export function EvidenceDisclosure({
@@ -57,7 +63,7 @@ export function EvidenceDisclosure({
         See the evidence <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
 
-      <div id={id} hidden={!open} className="mt-3 text-xs tabular-nums">
+      <div id={id} hidden={!open} className="@container mt-3 text-xs tabular-nums">
         <div className="space-y-3">
           {evidence.barPairs.map((pair) => (
             <div
@@ -68,14 +74,13 @@ export function EvidenceDisclosure({
               <p id={`${id}-${pair.key}`} className="mb-1 font-medium text-neutral-900">
                 {pair.label}
               </p>
-              <dl className="grid grid-cols-[5rem_1fr_auto] items-center gap-x-2 gap-y-1">
+              <dl className="space-y-1.5 @2xs:grid @2xs:grid-cols-[5rem_1fr_auto] @2xs:items-center @2xs:gap-x-2 @2xs:gap-y-1 @2xs:space-y-0">
                 <BarRow name={evidence.subjectLabel} bar={pair.subject} fill="bg-brand-600" />
                 <BarRow name={evidence.typicalLabel} bar={pair.typical} fill="bg-neutral-400" />
               </dl>
             </div>
           ))}
         </div>
-        <p className="mt-3 leading-relaxed text-neutral-500">{evidence.sentence}</p>
       </div>
     </div>
   );

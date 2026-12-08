@@ -508,7 +508,7 @@ The demo is what recruiters see first, and its Insights are its weakest part:
 - **Isolation Forest never runs in the demo.** Detection switches from the IQR rule to Isolation Forest at 15 rows with evidence; Atlas never gets there, so the most impressive part of the pipeline is invisible.
 - A card shows a Narrative but nothing that proves it came from comparing real data, so it reads like a hard-coded alert.
 
-Goal: with the fewest changes, make Insights plentiful, believable to everyday users, and visibly backed by real analysis for technical readers. Principle: **show the evidence in plain language on the card; keep the method and the math one click away.**
+Goal: with the fewest changes, make Insights plentiful, believable to everyday users, and visibly backed by real analysis for technical readers. Principle: **show the evidence in plain language on the card; keep the comparisons one click away and the method and math off screen.**
 
 ### Requirements
 
@@ -528,7 +528,7 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 **IC-5 "See the evidence ▾".** Each card has a small, labelled text button **"See the evidence ▾"** (not an icon) that expands an inline panel on the card. Closed by default; uses `aria-expanded`; no hover-only content. The panel contains:
 - **Comparison bars**: this Task (or Member) against the Baseline for each of its measures.
 - **Status timeline** (Waiting and Handoff Insights): a thin strip coloured by Status from Task History, so the Idle stretch is visible (e.g. a long red Blocked segment). For Focus Insights, the Member's In Progress Tasks instead.
-- **One sentence on how it was found**, naming the method specifically, with the score against the cutoff and how many items it was compared with, e.g. *"Found by an Isolation Forest model trained on this Project's 18 Tasks. Its score of 0.71 is above the 0.65 cutoff for flagging."* or *"Found by an outlier test (IQR) comparing the Project's 5 Members."* Avoid "anomaly" in user-facing text (glossary).
+- **No method, score or cutoff.** The panel never says how the Insight was found (owner decision, 2026-12-08). Avoid "anomaly" in user-facing text (glossary).
 - Backend, **minimal ML change**: the detection algorithm (IQR and Isolation Forest) is not changed. `anomalyDetectionService` only adds two fields to each result, the method used and the sample size. The Baselines (medians) are computed in `insightsService`, where Insights are stored, from the already-extracted metrics. All three are stored in the Insight's `metrics` JSON.
 
 **IC-6 "Holds up N Tasks".** Waiting and Handoff cards show how many unfinished Tasks depend on the flagged Task, directly or through a chain of Dependencies (e.g. *"Holds up 3 Tasks"*; hidden when 0). Insights are listed by that count first, then by score, so "what to fix first" comes first. Insights about Done Tasks come last and never show the count (IC-11).
@@ -556,9 +556,10 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 
 ### Decisions log
 
-- Showing the method (IQR / Isolation Forest), score and cutoff on the card face was rejected: everyday users don't care about the math. The card shows the Baseline comparison; method and numbers sit behind "See the evidence" (IC-4, IC-5).
+- Showing the method (IQR / Isolation Forest), score and cutoff on the card face was rejected: everyday users don't care about the math. The card shows the Baseline comparison; "See the evidence" shows the comparisons behind it (IC-4, IC-5).
+- Showing the score against the cutoff inside "See the evidence" was dropped (owner decision, 2026-12-08): a recruiter does not know how it is calculated, so it adds nothing.
+- Naming the method ("Isolation Forest", "outlier test (IQR)") inside the panel was also dropped (owner decision, 2026-12-08), for the same reason. Method and sample size are still stored.
 - Rejected button names: "Why flagged?" (sounds accusatory); an ⓘ icon (easy to miss).
-- Rejected method labels: "Machine learning" (too vague); the method is named specifically, inside the evidence panel only.
 - Rejected section names: "Biggest wins" (reads as past achievements), "Top priorities" (clashes with **Priority**).
 - Rejected Health Gain wording: "+11 Health", "Health 58 → 69", "Raises Project Health by 11 points" (all need the hidden score; see IC-9).
 

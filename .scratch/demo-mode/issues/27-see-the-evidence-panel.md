@@ -34,3 +34,9 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-5**
 Browser check on the demo overview against the local Supabase stack: all 9 cards had the button, closed by default; Waiting, Handoff and Focus panels read correctly; Enter and Space toggled it with a visible focus ring; the card body still opened its Task. Not checked in the browser: narrow widths, and Insights stored before ticket 26 (no button; tests only).
 
 Differs from the example wording: the sentence says "35 of this Project's Tasks", because the sample counts only the rows detection compared.
+
+2026-12-08, follow-up (owner feedback: the score and cutoff mean nothing to a recruiter): the sentence "Its score of … is above the … cutoff for flagging." is removed. The panel now names only the method and how many were compared. This supersedes the score and cutoff wording above.
+
+Also from the follow-up browser check: at an 800px-wide window the bars had shrunk to dots, so on a narrow card each bar now sits on its own line under its figure.
+
+2026-12-08, second follow-up (owner decision): the "how it was found" sentence is removed altogether, so the panel names no method ("Isolation Forest", "outlier test (IQR)") or sample size. It shows the comparison bars only. This supersedes the sentence and method rules above.
