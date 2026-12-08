@@ -46,6 +46,11 @@ export interface SectionProgressRow {
   progressPercent: number;
 }
 
+/** What the evidence panel loads once it is opened (IC-5). */
+export type EvidenceSource =
+  | { kind: "timeline"; taskId: string; markGaps: boolean }
+  | { kind: "in-progress"; projectId: string; memberId: string };
+
 export interface InsightCardViewModel {
   id: string;
   type: InsightType;
@@ -56,6 +61,8 @@ export interface InsightCardViewModel {
   comparison: BaselineComparison | null;
   /** What "See the evidence" opens (IC-5); null if the Insight predates it. */
   evidence: InsightEvidence | null;
+  /** Null when the Insight names no Task or Member. */
+  evidenceSource: EvidenceSource | null;
   taskId?: string;
   /** The Insight's Task is Done, so the card is marked as history (IC-11). */
   taskDone: boolean;
@@ -247,6 +254,19 @@ function formatInsightExplanation(
   return formatFocusExplanation(metrics);
 }
 
+function toEvidenceSource(
+  type: InsightType,
+  projectId: string,
+  entityId: string | null,
+  isUserInsight: boolean
+): EvidenceSource | null {
+  if (!entityId) return null;
+  if (isUserInsight) {
+    return { kind: "in-progress", projectId, memberId: entityId };
+  }
+  return { kind: "timeline", taskId: entityId, markGaps: type === "handoff" };
+}
+
 export function formatInsightCards(
   raw: ProjectOverviewRawData,
   currentUserId: string | null
@@ -274,6 +294,12 @@ export function formatInsightCards(
         : formatInsightExplanation(type, metrics, insight.narrative),
       comparison,
       evidence: insightEvidence(type, metrics),
+      evidenceSource: toEvidenceSource(
+        type,
+        raw.overview.projectId,
+        insight.entity_id,
+        isUserInsight
+      ),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
     };
