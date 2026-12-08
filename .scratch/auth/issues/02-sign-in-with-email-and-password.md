@@ -10,14 +10,15 @@
 
 **Blocked by:** 01
 
-**Status:** in-progress (code merged; manual browser checks outstanding)
+**Status:** done
 
-- [ ] Manual: a confirmed user signs in and lands in `/app` with their Workspace and name
-- [ ] Manual: wrong password → clear error; unconfirmed email → "confirm your email" error
-- [ ] Manual: reload in `/app` keeps the user signed in
-- [ ] Manual: with a real session, opening `/`, `/login` or `/signup` redirects to `/app`
-- [ ] Manual: with a demo session, `/` still shows the landing page with "Continue your demo"
+- [x] Manual: a confirmed user signs in and lands in `/app` with their Workspace and name
+- [x] Manual: wrong password → clear error; unconfirmed email → "confirm your email" error
+- [x] Manual: reload in `/app` keeps the user signed in
+- [x] Manual: with a real session, opening `/`, `/login` or `/signup` redirects to `/app`
+- [x] Manual: with a demo session, `/` still shows the landing page with "Continue your demo"
 
 ## Comments
 
 - 2026-12-08: Implemented and review fixes applied on `feature/auth`. Frontend tests 126/126, build and lint pass. Local Supabase returns `invalid_credentials` and `email_not_confirmed` as the page expects. The five manual checks have not been run (browser extension not connected). Deviations: the guard, not the page, navigates after sign-in; sign-in rate limits show the generic retry error. Left as is: the public pages render nothing until the initial session is known, which also delays the landing page's health ping.
+- 2026-12-08: Owner ran the five manual checks against the local stack; all passed. Done.

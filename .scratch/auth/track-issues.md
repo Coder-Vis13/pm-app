@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**02: [Sign in with email and password](issues/02-sign-in-with-email-and-password.md)**: run its five manual browser checks, then mark it Done. (05 is also unblocked; it's an owner ticket).
+**03: [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md)** (04 and 05 are also unblocked; 05 is an owner ticket).
 
 ## Sequence
 
@@ -19,7 +19,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
 | 01 | [Sign up with email and password, confirmed by email (locally)](issues/01-sign-up-with-email-confirmation.md) | none | Done |
-| 02 | [Sign in with email and password](issues/02-sign-in-with-email-and-password.md) | 01 | In Progress |
+| 02 | [Sign in with email and password](issues/02-sign-in-with-email-and-password.md) | 01 | Done |
 | 03 | [Account menu with Sign out (real users only)](issues/03-account-menu-and-sign-out.md) | 02 | Not Started |
 | 04 | [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md) | 01, 02 | Not Started |
 | 05 | [Production email: Brevo SMTP and confirmation on](issues/05-production-email-brevo-smtp.md) | 01 | Not Started |
@@ -36,3 +36,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 01 done on `feature/auth` (sign-up page, local confirmation via Mailpit, review fixes). Known pre-existing failure on `main`: demo.test.ts "seeded Project's Health is no worse than before ticket 24" (6 overdue Tasks), not yet ticketed.
 - 2026-12-08: Ticket 02 In Progress on `feature/auth`.
 - 2026-12-08: Ticket 02 code and review fixes merged into `feature/auth`; still In Progress until the manual browser checks pass.
+- 2026-12-08: Ticket 02 done; owner confirmed all manual checks. Ticket 03 not started, at the owner's request.
