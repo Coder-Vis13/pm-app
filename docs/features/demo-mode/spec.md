@@ -536,18 +536,9 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 
 **IC-7 Insights update straight after a change.** On read, recompute Insights when any Task History or assignee change in the Project is newer than the stored Insights' `computed_at`, not only when they are 15 minutes old (extends §5.9). So a visitor who unblocks or finishes a Task sees the Insights change on their next look.
 
-**IC-8 "Finish these first".** A small section **above the Insights list** on the Project overview, titled **"Finish these first"**, subtitle *"Ranked by how many problems finishing each would clear."*
-- For each unfinished Task, rerun the existing Health calculation (`computeProjectHealth` in `workflowMetricsService.ts`) with that Task set to Done and everything else unchanged. Record which **Attention Items** that clears (the Task itself no longer Idle or Overdue; Dependent Tasks whose Open Dependencies all go away) and whether the Project Health rating would change.
-- It lists the **top 3** Tasks, ranked by: (1) would change the rating; then (2) most Attention Items cleared; then (3) most Tasks held up (IC-6).
-- Tasks that clear no Attention Item are left out; if none clears any, the section is hidden. (Finishing an ordinary Task can even *lower* the internal score slightly, because the Idle/Overdue shares are taken over fewer unfinished Tasks; such Tasks never appear.)
-- Each row opens the Task when clicked and reads, e.g.:
-  > **Resolve payment-service integration**
-  > Unblocks 3 Tasks · no longer Overdue · no longer Blocked
-  > ⬤ At Risk → ⬤ Healthy if finished ← only when the rating would change, in the Health badge colours
-- Together with IC-7, finishing a listed Task visibly changes the rating, the Attention count and Insights, which shows the whole loop working.
-- On screen, never use "bottleneck" (glossary).
+**IC-8 "Finish these first" (dropped, 2026-12-08).** A ranked list of Tasks to finish above the Insights. It was built (ticket 30) and then removed before merging (owner decision): it mostly repeated the Insights, which already list what holds up the most Tasks first and show their evidence, and it depended on rules a user can't see. The unmerged work is on `feature/finish-these-first`.
 
-**IC-9 No Health Score on screen.** The 0–100 Health Score stays internal: it only decides the rating (Healthy / At Risk / Critical), as today. It is never shown, and "Finish these first" never talks in points. Reason: the leading PM tools (Linear, Asana, ClickUp, Jira, monday.com) use status ratings such as On Track / At Risk / Off Track, not a score out of 100; there is no accepted standard for such a score, and showing one invites "how was this calculated?". The "Project health" card stays as it is: rating badge, summary, Progress, Tasks done, and **"Attention: N need review"**, which counts Attention Items, so "Finish these first" ties directly to a number already on screen.
+**IC-9 No Health Score on screen.** The 0–100 Health Score stays internal: it only decides the rating (Healthy / At Risk / Critical), as today. It is never shown. Reason: the leading PM tools (Linear, Asana, ClickUp, Jira, monday.com) use status ratings such as On Track / At Risk / Off Track, not a score out of 100; there is no accepted standard for such a score, and showing one invites "how was this calculated?". The "Project health" card stays as it is: rating badge, summary, Progress, Tasks done, and **"Attention: N need review"**, which counts Attention Items.
 
 **IC-10 Identical data gives identical Insights.** Recalculating unchanged data flags the same Insights with the same scores, in every Demo Workspace. Isolation Forest runs with a fixed random seed, and receives its rows in an order based on their measured values, not their ids. The detection method and cutoff are unchanged. Results may still change as durations grow with time. Reason: IC-7 recalculates after every change, so a Task near the cutoff made cards come and go.
 
@@ -566,7 +557,7 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 
 ### To discuss later
 
-- **Demo-only nudge.** A one-line hint in Demo Workspaces, e.g. *"Mark one Done and watch Health and Insights update"*, near "Finish these first". Deferred, not rejected. (Rejected alternatives: a tip in the demo banner, which may not be on the page that shows the Task; a pop-up when the Task appears, which is intrusive and fiddly.)
+- **Demo-only nudge.** A one-line hint in Demo Workspaces, e.g. *"Mark one Done and watch Health and Insights update"*, near the Insights. Deferred, not rejected. (Rejected alternatives: a tip in the demo banner, which may not be on the page that shows the Task; a pop-up when the Task appears, which is intrusive and fiddly.)
 - **Tickets 21–23** (browser checks, merging `feature/demo-subtask-sections` and `feature/demo-atlas-sections`) are set aside, not dropped. IC-1 edits the same fixture as ticket 23, so plan the merge order before implementing IC-1.
 
 ### Out of scope for this upgrade

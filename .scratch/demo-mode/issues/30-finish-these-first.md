@@ -20,7 +20,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-8, 
 
 **Blocked by:** 29 ("Holds up N Tasks" and most-blocking Insights first)
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 - [ ] The Project overview data includes the top 3 Tasks, with the Attention Items each would clear and any rating change, worked out by the existing Health calculation
 - [ ] Ranking follows rating change, then Attention Items cleared, then Tasks held up. Tasks clearing nothing are excluded.
@@ -29,3 +29,7 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-8, 
 - [ ] No Health Score or points appear anywhere on screen
 - [ ] Backend `npm test` and `npm run build` pass, and frontend lint and build pass
 - [ ] Checked in the browser on the demo: the section shows sensible Tasks, and after marking the top one Done (with ticket 25 in), the rating, Attention count and the section itself update
+
+## Comments
+
+2026-12-08: Dropped by the owner. It mostly repeated the Insights and depended on rules a user can't see. It had been built on `feature/finish-these-first`, which stays unmerged. If it is ever revived: it listed Tasks that still had their own Open Dependency, and its row wording used "Unblocks", which clashes with the **Blocked** Status.
