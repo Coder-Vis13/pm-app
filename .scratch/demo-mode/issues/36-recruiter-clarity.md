@@ -12,7 +12,7 @@
 
 **Blocked by:** 27 ("See the evidence" panel)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A Healthy Project with Attention Items has a summary that agrees with them, and the rating is unchanged
 - [x] "See the evidence" shows only pairs above the Baseline, and no button when none is
@@ -20,11 +20,11 @@
 - [x] The Focus sentence reads as above, with the singular correct for 1 Task
 - [x] A Focus Insight about the signed-in user is marked "(you)", and other Members are not
 - [x] Backend `npm test` and `npm run build` pass, and frontend tests, lint and build pass, with unit tests for each change
-- [ ] Checked in the browser on a fresh demo overview
+- [x] Checked in the browser on a fresh demo overview
 
 ## Comments
 
-Built test-first; the browser check is still to do.
+Built test-first.
 
 - With no Attention Items, both Healthy summaries are unchanged.
 - "See the evidence" shows a pair only when the stored figure is above its Baseline and the two sides also read differently (17h against 15h, both "2 working days", is left out). No pair left means no button.
@@ -32,3 +32,7 @@ Built test-first; the browser check is still to do.
 - The fallback sentence for an Insight stored without Baselines uses the new Focus wording too. Spec IC-5 and IC-12 are updated to match.
 - Every Focus sentence capitalises "Task"/"Tasks", and the "started N Tasks in this Project" wording is built in one place (`focus-explanation.ts`).
 - The Healthy summaries are tested through the HTTP API (`backend/test/metrics.test.ts`).
+
+2026-12-08, browser check on a fresh demo overview against the local Supabase stack: Healthy summary "on track, but has work to review" beside 12 need review; all 9 cards kept the button and no pair read the same on both sides; Workflow Signals read "124 working days"; "Guest (you)" and "Has started 6 Tasks in this Project." showed. Not checked in the browser: narrow widths, and a card with no pair left (tests only).
+
+Open: "on track" is a term `docs/glossary.md` avoids under Project Health (kept, as this ticket asks for it). A card's own comparison line can still read the same on both sides.
