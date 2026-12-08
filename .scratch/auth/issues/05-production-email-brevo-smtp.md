@@ -12,7 +12,7 @@ This is an **owner task** (accounts, dashboards and secrets only the owner can h
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Brevo sender verified; SMTP credentials stored only in the Supabase dashboard (never committed)
 - [ ] Production Supabase: custom SMTP set to Brevo, confirmation on, Site URL / redirect URLs set to the production frontend
