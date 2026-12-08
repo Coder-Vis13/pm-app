@@ -733,12 +733,13 @@ export function createDemoData(): DemoData {
 
   // Atlas's Insights (spec IC-1, IC-2), checked offline over many runs:
   // - Waiting (Isolation Forest, 35 Tasks with Idle Time): the payments work has been
-  //   Blocked since July, the API contract keeps waiting on the payment provider, and
-  //   the regression suite is stuck behind them. Everything else waits briefly.
+  //   Blocked since July, the API contract goes Waiting on the payment provider again
+  //   and again, and the regression suite was Blocked for a month and is Waiting again.
+  //   Every other Task is Idle only briefly.
   // - Handoff (Isolation Forest, 36 Tasks): the payments work, mobile onboarding and
-  //   the onboarding design sat unowned for weeks; release analytics changed hands
-  //   four times.
-  // - Focus (IQR): the visitor started the most Tasks; Lina has the most In Progress.
+  //   the onboarding design had Unassigned Gaps of weeks; release analytics had four
+  //   Handoffs.
+  // - Focus (IQR): the Demo Visitor has the most Tasks Started; Lina has the most In Progress.
   // Isolation Forest is random, so each flagged Task stands out on its own measure
   // (total, count or current Idle; average gap, longest gap, count or status delay)
   // to stay well above the 0.65 cutoff on every load, and the finished Subtasks add
@@ -825,7 +826,7 @@ export function createDemoData(): DemoData {
     createHistory("h-100", taskIds.supportBriefing, userIds.jordan, "2026-09-17T09:00:00.000Z", "to_do"),
     createHistory("h-101", taskIds.betaRecruiting, userIds.jordan, "2026-09-10T09:00:00.000Z", "to_do"),
     createHistory("h-102", taskIds.betaRecruiting, userIds.jordan, "2026-09-14T09:00:00.000Z", "in_progress"),
-    // Short, ordinary Waiting stretches: the Baseline the stuck Tasks stand out against.
+    // Short, ordinary Waiting stretches: the Baseline the long Idle Time stands out against.
     createHistory("h-103", taskIds.pilotInterviews, userIds.visitor, "2026-08-05T09:00:00.000Z", "waiting"),
     createHistory("h-104", taskIds.pilotInterviews, userIds.visitor, "2026-08-05T13:00:00.000Z", "in_progress"),
     createHistory("h-105", taskIds.competitorAudit, userIds.visitor, "2026-08-06T10:00:00.000Z", "waiting"),
@@ -850,13 +851,13 @@ export function createDemoData(): DemoData {
     createHistory("h-124", taskIds.betaRecruiting, userIds.jordan, "2026-09-22T17:00:00.000Z", "in_progress"),
     createHistory("h-125", taskIds.pushCopy, userIds.visitor, "2026-09-10T09:00:00.000Z", "waiting"),
     createHistory("h-126", taskIds.pushCopy, userIds.visitor, "2026-09-10T13:00:00.000Z", "in_progress"),
-    // The regression suite has been blocked on the payments work for weeks.
+    // The regression suite is Blocked for a month, then In Progress again.
     createHistory("h-127", taskIds.regression, userIds.jordan, "2026-08-14T09:00:00.000Z", "blocked"),
     createHistory("h-128", taskIds.regression, userIds.priya, "2026-09-14T09:00:00.000Z", "in_progress"),
     // QA planning paused once, briefly.
     createHistory("h-129", taskIds.qaPlan, userIds.lina, "2026-08-26T09:00:00.000Z", "waiting"),
     createHistory("h-130", taskIds.qaPlan, userIds.lina, "2026-08-26T15:00:00.000Z", "in_progress"),
-    // The API contract keeps waiting on answers from the payment provider.
+    // The API contract is Waiting on answers from the payment provider, again and again.
     createHistory("h-131", taskIds.apiContract, userIds.priya, "2026-08-06T09:00:00.000Z", "waiting"),
     createHistory("h-132", taskIds.apiContract, userIds.priya, "2026-08-07T09:00:00.000Z", "in_progress"),
     createHistory("h-133", taskIds.apiContract, userIds.priya, "2026-08-17T09:00:00.000Z", "waiting"),
@@ -871,6 +872,7 @@ export function createDemoData(): DemoData {
     createHistory("h-142", taskIds.launchCommunications, userIds.visitor, "2026-09-11T14:00:00.000Z", "waiting"),
     createHistory("h-143", taskIds.appStoreSubmission, userIds.visitor, "2026-09-07T09:00:00.000Z", "waiting"),
     createHistory("h-144", taskIds.paywallDesign, userIds.lina, "2026-08-13T09:00:00.000Z", "blocked"),
+    createHistory("h-145", taskIds.paywallDesign, userIds.lina, "2026-08-18T17:00:00.000Z", "in_progress"),
     createHistory("h-146", taskIds.storeScreenshots, userIds.lina, "2026-09-15T09:00:00.000Z", "waiting"),
     createHistory("h-147", taskIds.storeScreenshots, userIds.lina, "2026-09-15T13:00:00.000Z", "to_do"),
     createHistory("h-148", taskIds.offlineCaching, userIds.priya, "2026-09-17T09:00:00.000Z", "waiting"),
@@ -879,7 +881,6 @@ export function createDemoData(): DemoData {
     createHistory("h-151", taskIds.stagedRollout, userIds.visitor, "2026-09-15T12:00:00.000Z", "to_do"),
     createHistory("h-152", taskIds.supportBriefing, userIds.jordan, "2026-09-18T09:00:00.000Z", "waiting"),
     createHistory("h-153", taskIds.supportBriefing, userIds.jordan, "2026-09-18T14:00:00.000Z", "to_do"),
-    createHistory("h-145", taskIds.paywallDesign, userIds.lina, "2026-08-18T17:00:00.000Z", "in_progress"),
     // Finished Subtasks with ordinary short waits: more Baseline for the Insights.
     createHistory("h-154", taskIds.interviewThemes, userIds.priya, "2026-08-05T09:00:00.000Z", "to_do"),
     createHistory("h-155", taskIds.interviewThemes, userIds.priya, "2026-08-06T09:00:00.000Z", "in_progress"),
@@ -956,18 +957,20 @@ export function createDemoData(): DemoData {
     createAssigneeEvent("e-047", taskIds.stagedRollout, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-14T09:00:00.000Z"),
     createAssigneeEvent("e-048", taskIds.supportBriefing, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-17T09:00:00.000Z"),
     createAssigneeEvent("e-049", taskIds.betaRecruiting, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-14T09:00:00.000Z"),
-    // The visitor hands work to Lina, who ends up with the most Tasks In Progress (Focus).
+    // Lina replaces the Demo Visitor on two Tasks and joins a third (Reassignments, not
+    // Handoffs), so she ends up on the most Tasks In Progress (Focus).
     createAssigneeEvent("e-050", taskIds.progressIndicator, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-09-04T09:00:00.000Z"),
     createAssigneeEvent("e-051", taskIds.pushCopy, DEMO_PROJECT_IDS.atlas, userIds.lina, "assignee_added", "2026-09-09T09:00:00.000Z"),
     createAssigneeEvent("e-052", taskIds.securityReview, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-09-21T09:00:00.000Z"),
-    // Release analytics changes hands three times (Handoff).
+    // Release analytics loses its last Assignee three more times: four Handoffs in all.
     createAssigneeEvent("e-053", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_removed", "2026-08-17T09:00:00.000Z"),
     createAssigneeEvent("e-054", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-08-24T09:00:00.000Z"),
     createAssigneeEvent("e-055", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_removed", "2026-08-25T09:00:00.000Z"),
     createAssigneeEvent("e-056", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-03T09:00:00.000Z"),
     createAssigneeEvent("e-057", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_removed", "2026-09-08T09:00:00.000Z"),
     createAssigneeEvent("e-058", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-16T09:00:00.000Z"),
-    // The payments work is dropped twice, then sits unowned for seven weeks (Handoff).
+    // Mateo takes the payments work back and drops it again: two Handoffs, the second
+    // after a seven-week Unassigned Gap.
     createAssigneeEvent("e-059", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-07-03T17:00:00.000Z"),
     createAssigneeEvent("e-060", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_removed", "2026-07-06T09:00:00.000Z"),
     createAssigneeEvent("e-061", taskIds.interviewThemes, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-06T09:00:00.000Z"),
