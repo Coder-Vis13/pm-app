@@ -45,7 +45,7 @@ Findings from looking at the running app (2026-12-05, Home, project overview, th
 
 **Blocked by:** none
 
-**Status:** implemented, browser check pending (branch `ticket-21`). Notes: the landing screenshot alt text in `ProductShowcase.tsx` now says "Insights panel"; the screenshot itself still shows the old overview, so re-capture it after the browser check. Handoff keeps the landing page's `UserRoundX` icon so the three places match. The My Tasks active tab got the same brand underline as the Section page.
+**Status:** done (closed by the owner 2026-12-08 without the browser check; branch `feature/colour-polish`). Notes: the landing screenshot alt text in `ProductShowcase.tsx` now says "Insights panel"; the screenshot itself still shows the old overview, so re-capture it after the browser check. Handoff keeps the landing page's `UserRoundX` icon so the three places match. The My Tasks active tab got the same brand underline as the Section page.
 
 - [x] Avatars use a per-Member colour from a fixed muted palette, picked by hashing the user id, and text on them meets AA
 - [x] Each Project shows a colour tile (picked by hashing its id) on its Home card and beside the overview title; the sidebar shows no tile (revised)

@@ -6,10 +6,10 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**21 and 23 — browser checks** (set aside, owner decision 2026-12-08), then 18 (deferred). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's `feature/recruiter-clarity`, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main). 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
+**23 — browser check** (set aside, owner decision 2026-12-08), then 18 (deferred). 21 is Done: the owner closed it without its browser check (2026-12-08). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's `feature/recruiter-clarity`, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main). 23's browser check stays set aside (owner decision, 2026-12-08).
 
 Previously:
-**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch); only its browser check after Reset demo is left.
+**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: Done. Built and code-reviewed on `feature/colour-polish`. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch); only its browser check after Reset demo is left.
 
 ## Sequence
 
@@ -37,7 +37,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
 | 20 | ["Edit team" on the project overview does nothing](issues/20-edit-team-dialog.md) | none | Done |
-| 21 | [Colour and UI/UX polish: identity colours, Insight icons and clearer selection](issues/21-colour-and-ux-polish.md) | none | In Progress |
+| 21 | [Colour and UI/UX polish: identity colours, Insight icons and clearer selection](issues/21-colour-and-ux-polish.md) | none | Done |
 | 22 | [Demo Subtasks sit in their parent's Section](issues/22-demo-subtasks-in-parent-section.md) | none | Done |
 | 23 | [Every Atlas Section shows 5–8 Tasks](issues/23-populate-atlas-sections.md) | 22 | In Progress |
 | 24 | [Demo shows 8–12 Insights, with Waiting ones from Isolation Forest](issues/24-demo-shows-more-insights.md) | none | Done |
@@ -63,6 +63,6 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36
 - **Dropped:** 30
-- **Remaining:** 21 and 23 (browser checks, set aside); then 18 (deferred)
+- **Remaining:** 23 (browser check, set aside); then 18 (deferred)
