@@ -15,7 +15,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
 
-import { ErrorState } from "./section-task-ui";
+import { ErrorState, LoadingState } from "./section-task-ui";
 
 interface WorkspaceMembersPageProps {
   /** The current Workspace; undefined while it loads. */
@@ -65,7 +65,7 @@ export function WorkspaceMembersPage({ workspaceId, workspaceName }: WorkspaceMe
             }
           />
         ) : !workspaceId || membersQuery.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading members...</p>
+          <LoadingState message="Loading members..." />
         ) : (
           <div className="overflow-hidden rounded-lg border border-neutral-200">
             <Table>
