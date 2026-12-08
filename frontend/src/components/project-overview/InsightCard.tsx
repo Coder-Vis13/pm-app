@@ -33,6 +33,11 @@ export function InsightCard({
       <p className="mt-auto text-sm leading-relaxed text-neutral-500">
         {card.explanation}
       </p>
+      {card.comparison && (
+        <p className="mt-2 text-xs font-medium tabular-nums text-neutral-700">
+          {card.comparison}
+        </p>
+      )}
     </>
   );
 

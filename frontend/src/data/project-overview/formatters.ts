@@ -1,6 +1,7 @@
 import type { HealthStatus, StatusType } from "@/types/database";
 import { formatDuration, formatDurationWords } from "@/lib/duration";
 import { formatFocusExplanation } from "@/lib/focus-explanation";
+import { formatBaselineComparison } from "@/lib/insight-comparison";
 import { isAboutDoneTask } from "@/lib/insight-done";
 import { HEALTH_LABELS } from "@/lib/task-format";
 import {
@@ -46,6 +47,8 @@ export interface InsightCardViewModel {
   title: string;
   metric: string;
   explanation: string;
+  /** A measure against the Project's Baseline (IC-4); null if the Insight has none. */
+  comparison: string | null;
   taskId?: string;
   /** The Insight's Task is Done, so the card is marked as history (IC-11). */
   taskDone: boolean;
@@ -300,6 +303,7 @@ export function formatInsightCards(
       title,
       metric: formatInsightMetric(type, metrics),
       explanation: formatInsightExplanation(type, metrics, insight.narrative),
+      comparison: formatBaselineComparison(type, metrics),
       taskId: isUserInsight ? undefined : insight.entity_id ?? undefined,
       taskDone: isAboutDoneTask(insight),
     };
