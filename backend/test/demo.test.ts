@@ -31,7 +31,7 @@ const ATLAS_SUBTASK_COUNT = 10;
 /** Atlas's Dependencies in the fixture. */
 const ATLAS_DEPENDENCY_COUNT = 6;
 /** Atlas's Sections in the fixture. */
-const ATLAS_SECTION_COUNT = 4;
+const ATLAS_SECTION_COUNT = 3;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -101,7 +101,7 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   const sections = await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/sections`), 200);
   assert.deepEqual(
     sections.map((section: { name: string }) => section.name),
-    ["Discovery", "Design", "Engineering", "Launch"]
+    ["Research & Design", "Build & Test", "Launch Readiness"]
   );
 
   const tasks = await listTasks(api, demoVisitor, projectId!);
@@ -126,7 +126,7 @@ test("setup seeds only Atlas's Sections, Tasks and Dependencies, with the visito
   assert.ok(myTasks.some((task: Task) => task.title === "Plan the staged rollout"));
 });
 
-test("each Atlas Section shows its own number of top-level Tasks", async (t) => {
+test("each Atlas Section lists its own top-level Tasks, in the launch story's order", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const demoVisitor = await createAnonymousUser();
@@ -135,17 +135,48 @@ test("each Atlas Section shows its own number of top-level Tasks", async (t) => 
 
   const sections = await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/sections`), 200);
   const tasks = await listTasks(api, demoVisitor, projectId!);
-  const topLevelCount = (sectionId: string) =>
-    tasks.filter((task) => task.section_id === sectionId && task.parent_task_id === null).length;
-  const countsByName = Object.fromEntries(
-    sections.map((section: { id: string; name: string }) => [section.name, topLevelCount(section.id)])
+  const topLevelTitles = (sectionId: string) =>
+    tasks
+      .filter((task) => task.section_id === sectionId && task.parent_task_id === null)
+      .sort((a, b) => a.position - b.position)
+      .map((task) => task.title);
+  const titlesByName = Object.fromEntries(
+    sections.map((section: { id: string; name: string }) => [section.name, topLevelTitles(section.id)])
   );
-  const expected = { Discovery: 5, Design: 7, Engineering: 8, Launch: 6 };
-  assert.deepEqual(countsByName, expected);
-  assert.equal(
-    Object.values(expected).reduce((sum, count) => sum + count, 0) + ATLAS_SUBTASK_COUNT,
-    ATLAS_TASK_COUNT
-  );
+  assert.deepEqual(titlesByName, {
+    "Research & Design": [
+      "Define launch scope",
+      "Interview pilot customers",
+      "Audit competitor onboarding",
+      "Size the launch markets",
+      "Approve product requirements",
+      "Design onboarding flow",
+      "Build the mobile design kit",
+      "Write onboarding microcopy",
+      "Design the paywall screens",
+      "Usability-test the onboarding prototype",
+    ],
+    "Build & Test": [
+      "Finalize API contract",
+      "Resolve payment-service integration",
+      "Implement mobile onboarding",
+      "Build release analytics",
+      "Set up crash reporting",
+      "Add offline caching to the home feed",
+      "Conduct security review",
+      "Create QA test plan",
+      "Run regression suite",
+    ],
+    "Launch Readiness": [
+      "Recruit beta testers",
+      "Write push notification copy",
+      "Design App Store screenshots",
+      "Write launch communications",
+      "Brief the support team",
+      "Plan the staged rollout",
+      "Prepare App Store submission",
+    ],
+  });
 });
 
 test("every seeded Subtask sits in its parent Task's Section", async (t) => {
