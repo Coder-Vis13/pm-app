@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 
 import { AuthError } from "@/components/auth/AuthError";
-import type { useStartDemo } from "@/components/demo/useStartDemo";
+import type { useAuthActions } from "@/components/auth/useAuthActions";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { DEMO_START_ERROR_MESSAGE, demoStartLabel } from "@/lib/demo-start";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ export function TryDemoOption({
   demo,
   disabled,
 }: {
-  demo: ReturnType<typeof useStartDemo>;
+  demo: ReturnType<typeof useAuthActions>["demo"];
   /** True while the page's own form is being submitted. */
   disabled: boolean;
 }) {

@@ -19,7 +19,7 @@ export function useStartDemo() {
   const inFlight = useRef(false);
 
   // Navigate once the new session has reached the AuthProvider, so the
-  // `/app` session guard doesn't bounce the visitor back.
+  // `/app` session guard doesn't bounce the Demo Visitor back.
   useEffect(() => {
     if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH, { state: appState });
   }, [status, isAnonymous, navigate, appState]);

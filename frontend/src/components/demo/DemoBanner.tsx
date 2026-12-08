@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import { resetDemoWorkspace } from "@/api/demo";
 import { useSession } from "@/auth/useSession";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
@@ -23,6 +23,7 @@ interface DemoBannerProps {
 export function DemoBanner({ onReset }: DemoBannerProps) {
   const { isAnonymous } = useSession();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -64,9 +65,14 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
           Reset demo
         </button>
         <span aria-hidden>·</span>
-        <Link to={SIGN_UP_PATH} state={END_DEMO_STATE} className={INLINE_LINK_CLASS}>
+        {/* A button: a link opened in a new tab would lose the state that ends the demo. */}
+        <button
+          type="button"
+          onClick={() => navigate(SIGN_UP_PATH, { state: END_DEMO_STATE })}
+          className={INLINE_LINK_CLASS}
+        >
           Create account
-        </Link>
+        </button>
       </div>
 
       {confirmOpen && (

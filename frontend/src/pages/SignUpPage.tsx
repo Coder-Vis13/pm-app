@@ -6,9 +6,7 @@ import { AuthError } from "@/components/auth/AuthError";
 import { AuthField, EmailField, PasswordField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthSubmitButton } from "@/components/auth/AuthSubmitButton";
-import { useSubmitGuard } from "@/components/auth/useSubmitGuard";
-import { TryDemoOption } from "@/components/demo/TryDemoOption";
-import { useStartDemo } from "@/components/demo/useStartDemo";
+import { useAuthActions } from "@/components/auth/useAuthActions";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { Input } from "@/components/ui/input";
 import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
@@ -26,13 +24,12 @@ export function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [outcome, setOutcome] = useState<SignUpOutcome | null>(null);
-  const { isSubmitting, isInFlight, start, finish } = useSubmitGuard();
-  const demo = useStartDemo();
+  const { isSubmitting, isBusy, startSubmit, finishSubmit, demo } = useAuthActions();
   const linkError = confirmationLinkError(useLocation().hash);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isInFlight() || demo.isInFlight()) return;
+    if (isBusy()) return;
 
     const inputError = signUpInputError({ name, email, password });
     if (inputError) {
@@ -40,7 +37,7 @@ export function SignUpPage() {
       return;
     }
 
-    start();
+    startSubmit();
     setOutcome(null);
     try {
       const reply = await supabase.auth.signUp({
@@ -56,13 +53,14 @@ export function SignUpPage() {
     } catch {
       setOutcome({ kind: "error", message: "Couldn't reach the server. Please try again." });
     } finally {
-      finish();
+      finishSubmit();
     }
   };
 
   return (
     <AuthLayout
-      secondary={<TryDemoOption demo={demo} disabled={isSubmitting} />}
+      demo={demo}
+      isSubmitting={isSubmitting}
       footer={
         <>
           Already have an account?{" "}
