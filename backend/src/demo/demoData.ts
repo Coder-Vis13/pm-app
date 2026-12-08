@@ -647,6 +647,16 @@ export function createDemoData(): DemoData {
     }),
   ];
 
+  // Atlas's Insights (spec IC-1, IC-2), checked offline over many runs:
+  // - Waiting (Isolation Forest, 25 Tasks with Idle Time): the payments work has been
+  //   Blocked since July, the API contract keeps waiting on the payment provider, and
+  //   the regression suite is stuck behind them. Everything else waits briefly.
+  // - Handoff (Isolation Forest): mobile onboarding and the onboarding design sat
+  //   unowned for weeks; release analytics changed hands three times.
+  // - Focus (IQR): the visitor started the most Tasks; Lina has the most In Progress.
+  // Isolation Forest is random, so each flagged Task stands out on its own measure
+  // (total, count or current Idle; gap, count or status delay) to stay well above the
+  // 0.65 cutoff on every load. Re-run the offline check after changing this history.
   const taskHistory: TaskHistory[] = [
     createHistory("h-001", taskIds.scope, userIds.visitor, "2026-08-01T09:00:00.000Z", "to_do"),
     createHistory("h-002", taskIds.scope, userIds.visitor, "2026-08-02T09:00:00.000Z", "in_progress"),
@@ -656,7 +666,7 @@ export function createDemoData(): DemoData {
     createHistory("h-006", taskIds.requirements, userIds.priya, "2026-08-15T17:00:00.000Z", "done"),
     createHistory("h-007", taskIds.onboardingDesign, userIds.priya, "2026-08-04T09:00:00.000Z", "to_do"),
     createHistory("h-008", taskIds.onboardingDesign, userIds.priya, "2026-08-05T09:00:00.000Z", "in_progress"),
-    createHistory("h-009", taskIds.onboardingDesign, userIds.mateo, "2026-09-03T17:00:00.000Z", "done"),
+    createHistory("h-009", taskIds.onboardingDesign, userIds.mateo, "2026-09-17T15:00:00.000Z", "done"),
     createHistory("h-010", taskIds.apiContract, userIds.visitor, "2026-08-01T09:00:00.000Z", "to_do"),
     createHistory("h-011", taskIds.apiContract, userIds.visitor, "2026-08-02T09:00:00.000Z", "in_progress"),
     createHistory("h-012", taskIds.apiContract, userIds.priya, "2026-09-22T09:00:00.000Z", "waiting"),
@@ -668,7 +678,7 @@ export function createDemoData(): DemoData {
     createHistory("h-018", taskIds.qaPlan, userIds.lina, "2026-08-15T09:00:00.000Z", "in_progress"),
     createHistory("h-019", taskIds.regression, userIds.jordan, "2026-08-12T09:00:00.000Z", "to_do"),
     createHistory("h-020", taskIds.regression, userIds.jordan, "2026-08-13T09:00:00.000Z", "in_progress"),
-    createHistory("h-021", taskIds.regression, userIds.priya, "2026-09-22T09:00:00.000Z", "waiting"),
+    createHistory("h-021", taskIds.regression, userIds.priya, "2026-09-16T09:00:00.000Z", "waiting"),
     createHistory("h-022", taskIds.paymentIntegration, userIds.mateo, "2026-07-01T09:00:00.000Z", "to_do"),
     createHistory("h-023", taskIds.paymentIntegration, userIds.mateo, "2026-07-02T09:00:00.000Z", "in_progress"),
     createHistory("h-024", taskIds.paymentIntegration, userIds.mateo, "2026-07-25T09:00:00.000Z", "blocked"),
@@ -695,8 +705,6 @@ export function createDemoData(): DemoData {
     createHistory("h-064", taskIds.scope, userIds.visitor, "2026-08-02T17:00:00.000Z", "in_progress"),
     createHistory("h-065", taskIds.requirements, userIds.priya, "2026-08-05T09:00:00.000Z", "waiting"),
     createHistory("h-066", taskIds.requirements, userIds.priya, "2026-08-06T09:00:00.000Z", "in_progress"),
-    createHistory("h-067", taskIds.onboardingDesign, userIds.priya, "2026-08-06T09:00:00.000Z", "waiting"),
-    createHistory("h-068", taskIds.onboardingDesign, userIds.priya, "2026-08-07T09:00:00.000Z", "in_progress"),
     createHistory("h-069", taskIds.securityReview, userIds.lina, "2026-09-18T09:00:00.000Z", "in_progress"),
     createHistory("h-070", taskIds.progressIndicator, userIds.lina, "2026-09-03T09:00:00.000Z", "in_progress"),
     createHistory("h-071", taskIds.pilotInterviews, userIds.visitor, "2026-08-03T09:00:00.000Z", "to_do"),
@@ -731,27 +739,74 @@ export function createDemoData(): DemoData {
     createHistory("h-100", taskIds.supportBriefing, userIds.jordan, "2026-09-17T09:00:00.000Z", "to_do"),
     createHistory("h-101", taskIds.betaRecruiting, userIds.jordan, "2026-09-10T09:00:00.000Z", "to_do"),
     createHistory("h-102", taskIds.betaRecruiting, userIds.jordan, "2026-09-14T09:00:00.000Z", "in_progress"),
+    // Short, ordinary Waiting stretches: the Baseline the stuck Tasks stand out against.
+    createHistory("h-103", taskIds.pilotInterviews, userIds.visitor, "2026-08-05T09:00:00.000Z", "waiting"),
+    createHistory("h-104", taskIds.pilotInterviews, userIds.visitor, "2026-08-05T13:00:00.000Z", "in_progress"),
+    createHistory("h-105", taskIds.competitorAudit, userIds.visitor, "2026-08-06T10:00:00.000Z", "waiting"),
+    createHistory("h-106", taskIds.competitorAudit, userIds.visitor, "2026-08-06T15:00:00.000Z", "in_progress"),
+    createHistory("h-107", taskIds.marketSizing, userIds.priya, "2026-08-10T09:00:00.000Z", "waiting"),
+    createHistory("h-108", taskIds.marketSizing, userIds.priya, "2026-08-10T15:00:00.000Z", "in_progress"),
+    createHistory("h-109", taskIds.onboardingCopy, userIds.visitor, "2026-08-17T09:00:00.000Z", "waiting"),
+    createHistory("h-110", taskIds.onboardingCopy, userIds.visitor, "2026-08-17T12:00:00.000Z", "in_progress"),
+    createHistory("h-111", taskIds.usabilityTest, userIds.jordan, "2026-08-19T09:00:00.000Z", "waiting"),
+    createHistory("h-112", taskIds.usabilityTest, userIds.jordan, "2026-08-20T13:00:00.000Z", "in_progress"),
+    createHistory("h-113", taskIds.crashReporting, userIds.mateo, "2026-08-20T09:00:00.000Z", "waiting"),
+    createHistory("h-114", taskIds.crashReporting, userIds.mateo, "2026-08-21T17:00:00.000Z", "in_progress"),
+    createHistory("h-115", taskIds.emptyState, userIds.visitor, "2026-08-10T09:00:00.000Z", "waiting"),
+    createHistory("h-116", taskIds.emptyState, userIds.visitor, "2026-08-10T12:00:00.000Z", "in_progress"),
+    createHistory("h-117", taskIds.releaseAnalytics, userIds.visitor, "2026-08-17T09:00:00.000Z", "waiting"),
+    createHistory("h-118", taskIds.releaseAnalytics, userIds.visitor, "2026-08-17T14:00:00.000Z", "in_progress"),
+    createHistory("h-119", taskIds.mobileOnboarding, userIds.visitor, "2026-08-10T09:00:00.000Z", "waiting"),
+    createHistory("h-120", taskIds.mobileOnboarding, userIds.visitor, "2026-08-11T09:00:00.000Z", "in_progress"),
+    createHistory("h-121", taskIds.securityReview, userIds.lina, "2026-09-21T09:00:00.000Z", "waiting"),
+    createHistory("h-122", taskIds.securityReview, userIds.lina, "2026-09-21T13:00:00.000Z", "in_progress"),
+    createHistory("h-123", taskIds.betaRecruiting, userIds.jordan, "2026-09-16T09:00:00.000Z", "waiting"),
+    createHistory("h-124", taskIds.betaRecruiting, userIds.jordan, "2026-09-17T17:00:00.000Z", "in_progress"),
+    createHistory("h-125", taskIds.pushCopy, userIds.visitor, "2026-09-10T09:00:00.000Z", "waiting"),
+    createHistory("h-126", taskIds.pushCopy, userIds.visitor, "2026-09-10T13:00:00.000Z", "in_progress"),
+    // The regression suite has been blocked on the payments work for weeks.
+    createHistory("h-127", taskIds.regression, userIds.jordan, "2026-08-14T09:00:00.000Z", "blocked"),
+    createHistory("h-128", taskIds.regression, userIds.priya, "2026-09-14T09:00:00.000Z", "in_progress"),
+    // QA planning paused once, briefly.
+    createHistory("h-129", taskIds.qaPlan, userIds.lina, "2026-09-16T09:00:00.000Z", "waiting"),
+    createHistory("h-130", taskIds.qaPlan, userIds.lina, "2026-09-16T15:00:00.000Z", "in_progress"),
+    // The API contract keeps waiting on answers from the payment provider.
+    createHistory("h-131", taskIds.apiContract, userIds.priya, "2026-08-06T09:00:00.000Z", "waiting"),
+    createHistory("h-132", taskIds.apiContract, userIds.priya, "2026-08-07T09:00:00.000Z", "in_progress"),
+    createHistory("h-133", taskIds.apiContract, userIds.priya, "2026-08-17T09:00:00.000Z", "waiting"),
+    createHistory("h-134", taskIds.apiContract, userIds.priya, "2026-08-19T09:00:00.000Z", "in_progress"),
+    createHistory("h-135", taskIds.apiContract, userIds.priya, "2026-09-01T09:00:00.000Z", "waiting"),
+    createHistory("h-136", taskIds.apiContract, userIds.priya, "2026-09-02T09:00:00.000Z", "in_progress"),
+    createHistory("h-137", taskIds.progressIndicator, userIds.lina, "2026-09-08T09:00:00.000Z", "waiting"),
+    createHistory("h-138", taskIds.progressIndicator, userIds.lina, "2026-09-08T14:00:00.000Z", "in_progress"),
+    createHistory("h-139", taskIds.designKit, userIds.lina, "2026-08-12T09:00:00.000Z", "waiting"),
+    createHistory("h-140", taskIds.designKit, userIds.lina, "2026-08-14T17:00:00.000Z", "in_progress"),
+    createHistory("h-141", taskIds.deepLinkRouting, userIds.visitor, "2026-09-04T13:00:00.000Z", "waiting"),
+    createHistory("h-142", taskIds.launchCommunications, userIds.visitor, "2026-09-11T14:00:00.000Z", "waiting"),
+    createHistory("h-143", taskIds.appStoreSubmission, userIds.visitor, "2026-09-07T09:00:00.000Z", "waiting"),
+    createHistory("h-144", taskIds.paywallDesign, userIds.lina, "2026-08-13T09:00:00.000Z", "blocked"),
+    createHistory("h-145", taskIds.paywallDesign, userIds.lina, "2026-08-13T15:00:00.000Z", "in_progress"),
   ];
 
   const assigneeEvents: AssigneeEvent[] = [
     createAssigneeEvent("e-001", taskIds.onboardingDesign, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-05T09:00:00.000Z"),
     createAssigneeEvent("e-002", taskIds.onboardingDesign, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_removed", "2026-08-06T09:00:00.000Z"),
-    createAssigneeEvent("e-003", taskIds.onboardingDesign, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-08-20T09:00:00.000Z"),
+    createAssigneeEvent("e-003", taskIds.onboardingDesign, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-08-24T09:00:00.000Z"),
     createAssigneeEvent("e-004", taskIds.apiContract, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-08-02T09:00:00.000Z"),
     createAssigneeEvent("e-005", taskIds.apiContract, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-08-03T09:00:00.000Z"),
     createAssigneeEvent("e-006", taskIds.apiContract, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-04T09:00:00.000Z"),
     createAssigneeEvent("e-007", taskIds.mobileOnboarding, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-07T09:00:00.000Z"),
     createAssigneeEvent("e-008", taskIds.mobileOnboarding, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_removed", "2026-08-08T09:00:00.000Z"),
-    createAssigneeEvent("e-009", taskIds.mobileOnboarding, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-08-12T09:00:00.000Z"),
+    createAssigneeEvent("e-009", taskIds.mobileOnboarding, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-15T09:00:00.000Z"),
     createAssigneeEvent("e-010", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-08-12T09:00:00.000Z"),
-    createAssigneeEvent("e-011", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-08-20T09:00:00.000Z"),
+    createAssigneeEvent("e-011", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-08-14T09:00:00.000Z"),
     createAssigneeEvent("e-012", taskIds.qaPlan, DEMO_PROJECT_IDS.atlas, userIds.lina, "assignee_added", "2026-08-15T09:00:00.000Z"),
     createAssigneeEvent("e-013", taskIds.regression, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-08-13T09:00:00.000Z"),
-    createAssigneeEvent("e-014", taskIds.regression, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_removed", "2026-08-20T09:00:00.000Z"),
-    createAssigneeEvent("e-015", taskIds.regression, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-09-01T09:00:00.000Z"),
+    createAssigneeEvent("e-014", taskIds.regression, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_removed", "2026-08-14T09:00:00.000Z"),
+    createAssigneeEvent("e-015", taskIds.regression, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-17T09:00:00.000Z"),
     createAssigneeEvent("e-016", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-07-02T09:00:00.000Z"),
     createAssigneeEvent("e-017", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_removed", "2026-07-03T09:00:00.000Z"),
-    createAssigneeEvent("e-018", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-08-25T09:00:00.000Z"),
+    createAssigneeEvent("e-018", taskIds.paymentIntegration, DEMO_PROJECT_IDS.atlas, userIds.priya, "assignee_added", "2026-07-06T09:00:00.000Z"),
     createAssigneeEvent("e-019", taskIds.appStoreSubmission, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-06T09:00:00.000Z"),
     createAssigneeEvent("e-020", taskIds.launchCommunications, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-11T09:00:00.000Z"),
     createAssigneeEvent("e-021", taskIds.securityReview, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-17T09:00:00.000Z"),
@@ -776,6 +831,15 @@ export function createDemoData(): DemoData {
     createAssigneeEvent("e-047", taskIds.stagedRollout, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_added", "2026-09-14T09:00:00.000Z"),
     createAssigneeEvent("e-048", taskIds.supportBriefing, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-17T09:00:00.000Z"),
     createAssigneeEvent("e-049", taskIds.betaRecruiting, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-14T09:00:00.000Z"),
+    // The visitor hands work to Lina, who ends up with the most Tasks In Progress (Focus).
+    createAssigneeEvent("e-050", taskIds.progressIndicator, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-09-04T09:00:00.000Z"),
+    createAssigneeEvent("e-051", taskIds.pushCopy, DEMO_PROJECT_IDS.atlas, userIds.lina, "assignee_added", "2026-09-09T09:00:00.000Z"),
+    createAssigneeEvent("e-052", taskIds.securityReview, DEMO_PROJECT_IDS.atlas, userIds.visitor, "assignee_removed", "2026-09-21T09:00:00.000Z"),
+    // Release analytics changes hands three times (Handoff).
+    createAssigneeEvent("e-053", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_removed", "2026-08-24T09:00:00.000Z"),
+    createAssigneeEvent("e-054", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_added", "2026-08-26T09:00:00.000Z"),
+    createAssigneeEvent("e-055", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.mateo, "assignee_removed", "2026-08-27T09:00:00.000Z"),
+    createAssigneeEvent("e-056", taskIds.releaseAnalytics, DEMO_PROJECT_IDS.atlas, userIds.jordan, "assignee_added", "2026-09-02T09:00:00.000Z"),
   ];
 
   const taskAssignees: TaskAssignee[] = [
@@ -785,16 +849,12 @@ export function createDemoData(): DemoData {
     createTaskAssignee("ta-004", taskIds.apiContract, userIds.priya),
     createTaskAssignee("ta-005", taskIds.mobileOnboarding, userIds.visitor),
     createTaskAssignee("ta-006", taskIds.mobileOnboarding, userIds.priya),
-    createTaskAssignee("ta-007", taskIds.releaseAnalytics, userIds.visitor),
     createTaskAssignee("ta-008", taskIds.releaseAnalytics, userIds.jordan),
-    createTaskAssignee("ta-009", taskIds.qaPlan, userIds.visitor),
     createTaskAssignee("ta-010", taskIds.qaPlan, userIds.lina),
     createTaskAssignee("ta-011", taskIds.regression, userIds.priya),
     createTaskAssignee("ta-012", taskIds.paymentIntegration, userIds.priya),
     createTaskAssignee("ta-013", taskIds.appStoreSubmission, userIds.visitor),
     createTaskAssignee("ta-014", taskIds.launchCommunications, userIds.visitor),
-    createTaskAssignee("ta-015", taskIds.securityReview, userIds.visitor),
-    createTaskAssignee("ta-016", taskIds.progressIndicator, userIds.visitor),
     createTaskAssignee("ta-017", taskIds.deepLinkRouting, userIds.visitor),
     createTaskAssignee("ta-018", taskIds.accessibilityPass, userIds.visitor),
     createTaskAssignee("ta-025", taskIds.securityReview, userIds.lina),
@@ -813,6 +873,7 @@ export function createDemoData(): DemoData {
     createTaskAssignee("ta-038", taskIds.stagedRollout, userIds.visitor),
     createTaskAssignee("ta-039", taskIds.supportBriefing, userIds.jordan),
     createTaskAssignee("ta-040", taskIds.betaRecruiting, userIds.jordan),
+    createTaskAssignee("ta-041", taskIds.pushCopy, userIds.lina),
   ];
 
   const taskDependencies: TaskDep[] = [

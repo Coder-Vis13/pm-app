@@ -247,7 +247,17 @@ test("seeding moves the fixture by the whole weeks between its anchor and now, r
   );
   assert.deepEqual(
     sortedTimes(history).map((time) => new Date(time).toISOString()),
-    ["2026-10-10T09:00:00.000Z", "2026-10-11T09:00:00.000Z", "2026-12-01T09:00:00.000Z"]
+    [
+      "2026-10-10T09:00:00.000Z",
+      "2026-10-11T09:00:00.000Z",
+      "2026-10-15T09:00:00.000Z",
+      "2026-10-16T09:00:00.000Z",
+      "2026-10-26T09:00:00.000Z",
+      "2026-10-28T09:00:00.000Z",
+      "2026-11-10T09:00:00.000Z",
+      "2026-11-11T09:00:00.000Z",
+      "2026-12-01T09:00:00.000Z",
+    ]
   );
 });
 
@@ -295,7 +305,14 @@ test("setup stores no Insights; the first read computes them from the seeded his
   assert.ok(insights.length > 0);
 });
 
-test("the seeded Project's Insights are the curated Waiting, Handoff and Focus ones", async (t) => {
+interface SeededInsight {
+  insight_type: "waiting" | "handoff" | "focus";
+  entity_id: string;
+  metrics: { threshold: number };
+}
+
+// Isolation Forest is random, so these assert a margin, never an exact list (IC-2).
+test("the seeded Project shows 8–12 Insights of every kind, always including the curated ones", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const demoVisitor = await createAnonymousUser();
@@ -303,18 +320,75 @@ test("the seeded Project's Insights are the curated Waiting, Handoff and Focus o
   const { projectId } = await setUpDemo(api, demoVisitor);
 
   const tasks = await listTasks(api, demoVisitor, projectId!);
-  const paymentIntegration = tasks.find((task) => task.title === "Resolve payment-service integration")!;
-  const insights = await json(await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`), 200);
-  assert.deepEqual(
-    insights
-      .map((insight: { insight_type: string; entity_id: string }) => `${insight.insight_type}:${insight.entity_id}`)
-      .sort(),
-    [
-      `focus:${demoVisitor.id}`,
-      `handoff:${paymentIntegration.id}`,
-      `waiting:${paymentIntegration.id}`,
-    ].sort()
+  const taskId = (title: string) => tasks.find((task) => task.title === title)!.id;
+  const insights: SeededInsight[] = await json(
+    await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`),
+    200
   );
+
+  assert.ok(insights.length >= 8 && insights.length <= 12, `${insights.length} Insights`);
+  for (const kind of ["waiting", "handoff", "focus"] as const) {
+    const count = insights.filter((insight) => insight.insight_type === kind).length;
+    assert.ok(count >= 2, `${count} ${kind} Insights`);
+  }
+
+  const keys = new Set(insights.map((insight) => `${insight.insight_type}:${insight.entity_id}`));
+  // The story: payments work is stuck and holds up the API contract and QA;
+  // onboarding and analytics work sat unowned; the visitor and Lina are spread thin.
+  for (const expected of [
+    `waiting:${taskId("Resolve payment-service integration")}`,
+    `waiting:${taskId("Finalize API contract")}`,
+    `waiting:${taskId("Run regression suite")}`,
+    `handoff:${taskId("Implement mobile onboarding")}`,
+    `handoff:${taskId("Design onboarding flow")}`,
+    `handoff:${taskId("Build release analytics")}`,
+    `focus:${demoVisitor.id}`,
+    `focus:${LINA}`,
+  ]) {
+    assert.ok(keys.has(expected), `missing ${expected}`);
+  }
+
+  const flaggedTaskIds = new Set(
+    insights.filter((insight) => insight.insight_type !== "focus").map((insight) => insight.entity_id)
+  );
+  assert.ok(flaggedTaskIds.size >= 6, `${flaggedTaskIds.size} distinct Tasks`);
+
+  const members = new Set(
+    insights.filter((insight) => insight.insight_type === "focus").map((insight) => insight.entity_id)
+  );
+  for (const id of flaggedTaskIds) {
+    const assignees = await json(await api.requestAs(demoVisitor, `/api/tasks/${id}/assignees`), 200);
+    for (const assignee of assignees) members.add(assignee.user_id);
+  }
+  assert.ok(members.size >= 3, `${members.size} distinct Members`);
+});
+
+test("enough seeded Tasks have Idle Time that Waiting Insights come from Isolation Forest", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  let idleTaskCount = 0;
+  for (const task of tasks) {
+    const segments = await json(await api.requestAs(demoVisitor, `/api/history/tasks/${task.id}/segments`), 200);
+    if (segments.some((segment: { status: string }) => segment.status === "waiting" || segment.status === "blocked")) {
+      idleTaskCount++;
+    }
+  }
+  // Detection switches from the IQR rule to Isolation Forest at 15 Tasks with Idle evidence.
+  assert.ok(idleTaskCount >= 15, `only ${idleTaskCount} Tasks have Idle Time`);
+
+  const insights: SeededInsight[] = await json(
+    await api.requestAs(demoVisitor, `/api/insights/projects/${projectId}`),
+    200
+  );
+  const waiting = insights.filter((insight) => insight.insight_type === "waiting");
+  assert.ok(waiting.length > 0);
+  // The IQR rule flags above 0.5; Isolation Forest above its 0.65 cutoff.
+  assert.ok(waiting.every((insight) => insight.metrics.threshold === 0.65), JSON.stringify(waiting));
 });
 
 test("the five Personas are Workspace Members; the fifth can be added to Atlas and removed", async (t) => {
