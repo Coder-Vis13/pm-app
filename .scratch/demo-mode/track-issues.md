@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**27 — ["See the evidence" panel](issues/27-see-the-evidence-panel.md)**: Not Started. 26 is Done on `feature/insight-baseline-comparison`, which is based on 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main). 26's card wording, units and layout were revised after owner feedback and approved (see its Comments); the revisions are committed (c925f78), not pushed. 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
+**27 — ["See the evidence" panel](issues/27-see-the-evidence-panel.md)**: In Progress on `feature/see-the-evidence`, based on 26's `feature/insight-baseline-comparison`. 26 is Done there; that branch is based on 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main). 26's card wording, units and layout were revised after owner feedback and approved (see its Comments); the revisions are committed (c925f78), not pushed. 21 and 23's browser checks stay set aside (owner decision, 2026-12-08).
 
 Previously:
 **21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: In Progress. Built and code-reviewed on `feature/colour-polish`; only the browser check (before/after screenshots) is left. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch); only its browser check after Reset demo is left.
@@ -46,7 +46,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 34 | [Insight cards show when their Task is Done](issues/34-done-marker-on-insight-cards.md) | none | Done |
 | 35 | [Focus card no longer says "recently"](issues/35-focus-card-wording.md) | none | Done |
 | 26 | [Each Insight card compares with the Project's typical value](issues/26-insight-baseline-comparison.md) | none | Done |
-| 27 | ["See the evidence" panel: comparison bars and how it was found](issues/27-see-the-evidence-panel.md) | 26 | Not Started |
+| 27 | ["See the evidence" panel: comparison bars and how it was found](issues/27-see-the-evidence-panel.md) | 26 | In Progress |
 | 28 | [Status timeline inside "See the evidence"](issues/28-evidence-status-timeline.md) | 27 | Not Started |
 | 29 | ["Holds up N Tasks" and most-blocking Insights first](issues/29-holds-up-n-tasks.md) | 34 | Not Started |
 | 30 | ["Finish these first"](issues/30-finish-these-first.md) | 29 | Not Started |
