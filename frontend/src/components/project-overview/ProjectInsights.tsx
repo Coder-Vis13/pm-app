@@ -79,12 +79,9 @@ export function ProjectInsights({
         })}
       </div>
 
-      {/* Cards in a row share a height, except beside one with its evidence
-          open: the neighbour keeps its own height instead of stretching. */}
-      <div
-        id="project-insight-cards"
-        className="grid gap-3 sm:grid-cols-2 sm:[&>*:nth-child(odd):has([data-evidence-open])+*]:self-start sm:[&>*:nth-child(odd):has(+*_[data-evidence-open])]:self-start"
-      >
+      {/* One column, because cards expand: opening one only pushes the rest
+          down, leaving no gap beside it and keeping the reading order. */}
+      <div id="project-insight-cards" className="flex flex-col gap-3">
         {visible.map((card) => (
           <InsightCard
             key={card.id}

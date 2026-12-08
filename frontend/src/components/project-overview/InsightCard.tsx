@@ -15,22 +15,20 @@ interface InsightCardProps {
 /** This Insight's figure beside the typical one. */
 function ComparisonPanel({ comparison }: { comparison: BaselineComparison }) {
   return (
-    <div className="pt-4">
-      <dl className="grid grid-cols-2 gap-3 border-t border-neutral-100 pt-3 tabular-nums">
-        <div className="flex flex-col justify-between gap-0.5">
-          <dt className="text-xs text-neutral-500">{comparison.label}</dt>
-          <dd className="text-sm font-semibold text-brand-700">
-            {comparison.value}
-          </dd>
-        </div>
-        <div className="flex flex-col justify-between gap-0.5">
-          <dt className="text-xs text-neutral-500">{comparison.typicalLabel}</dt>
-          <dd className="text-sm font-medium text-neutral-700">
-            {comparison.typical}
-          </dd>
-        </div>
-      </dl>
-    </div>
+    <dl className="grid grid-cols-2 gap-3 border-t border-neutral-100 pt-3 tabular-nums @2xl:border-t-0 @2xl:border-l @2xl:py-0.5 @2xl:pl-5">
+      <div className="flex flex-col justify-between gap-0.5">
+        <dt className="text-xs text-neutral-500">{comparison.label}</dt>
+        <dd className="text-sm font-semibold text-brand-700">
+          {comparison.value}
+        </dd>
+      </div>
+      <div className="flex flex-col justify-between gap-0.5">
+        <dt className="text-xs text-neutral-500">{comparison.typicalLabel}</dt>
+        <dd className="text-sm font-medium text-neutral-700">
+          {comparison.typical}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -44,7 +42,7 @@ export function InsightCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col rounded-xl border border-neutral-200 bg-white p-4 transition-[translate,box-shadow,border-color,background-color] duration-200 ease-soft sm:p-5",
+        "group @container relative rounded-xl border border-neutral-200 bg-white p-4 transition-[translate,box-shadow,border-color,background-color] duration-200 ease-soft sm:p-5",
         taskId &&
           "hover:border-neutral-300 hover:shadow-md motion-safe:hover:-translate-y-0.5"
       )}
@@ -63,35 +61,39 @@ export function InsightCard({
         )}
       </div>
 
-      <h4
-        id={titleId}
-        className="mb-1 text-[15px] font-semibold tracking-tight text-neutral-900"
-      >
-        {taskId ? (
-          // Stretched over the whole card, so clicking anywhere on it opens the
-          // Task. A button can't wrap the card: it would hold the evidence button.
-          <button
-            type="button"
-            onClick={() => onTaskSelect?.(taskId)}
-            className="text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+      {/* Wide cards set the figures beside the text, in a column of fixed width
+          so they line up down the list. */}
+      <div className="grid gap-4 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:items-center @2xl:gap-6">
+        <div>
+          <h4
+            id={titleId}
+            className="mb-1 text-[15px] font-semibold tracking-tight text-neutral-900"
           >
-            {card.title}
-          </button>
-        ) : (
-          card.title
-        )}
-      </h4>
-      <p className="text-sm leading-relaxed text-neutral-500">
-        {card.explanation}
-      </p>
-
-      {/* At the bottom, so comparisons line up across a row of cards. */}
-      <div className="mt-auto">
+            {taskId ? (
+              // Stretched over the whole card, so clicking anywhere on it opens
+              // the Task. A button can't wrap the card: it would hold the
+              // evidence button.
+              <button
+                type="button"
+                onClick={() => onTaskSelect?.(taskId)}
+                className="text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+              >
+                {card.title}
+              </button>
+            ) : (
+              card.title
+            )}
+          </h4>
+          <p className="text-sm leading-relaxed text-neutral-500">
+            {card.explanation}
+          </p>
+        </div>
         {card.comparison && <ComparisonPanel comparison={card.comparison} />}
-        {card.evidence && (
-          <EvidenceDisclosure evidence={card.evidence} titleId={titleId} />
-        )}
       </div>
+
+      {card.evidence && (
+        <EvidenceDisclosure evidence={card.evidence} titleId={titleId} />
+      )}
     </div>
   );
 }

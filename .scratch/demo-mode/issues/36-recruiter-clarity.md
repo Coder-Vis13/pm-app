@@ -36,3 +36,5 @@ Built test-first.
 2026-12-08, browser check on a fresh demo overview against the local Supabase stack: Healthy summary "on track, but has work to review" beside 12 need review; all 9 cards kept the button and no pair read the same on both sides; Workflow Signals read "124 working days"; "Guest (you)" and "Has started 6 Tasks in this Project." showed. Not checked in the browser: narrow widths, and a card with no pair left (tests only).
 
 Open: "on track" is a term `docs/glossary.md` avoids under Project Health (kept, as this ticket asks for it). A card's own comparison line can still read the same on both sides.
+
+2026-12-08, follow-up (owner feedback: opening a panel left a blank area beside the neighbouring card): Insight cards are now one full-width column instead of a two-column grid. On a wide card the figures sit beside the text and the evidence bar pairs use two columns. Card content is unchanged. Checked in the browser on desktop, and at 340px and 640px card widths by constraining the card list (not at real window sizes).
