@@ -20,5 +20,17 @@ Spec: `docs/features/demo-mode/spec.md`, "Insight credibility upgrade", **IC-5**
 - [ ] Opening the panel on a Focus Insight lists the Member's In Progress Tasks in this Project, and each opens the Task
 - [ ] History is fetched when the panel is opened, and a loading state and error state are shown
 - [ ] Accessible: each segment's Status and duration is available as text
-- [ ] Frontend lint and build pass, with unit tests for turning Task History into timeline segments
+- [x] Frontend lint and build pass, with unit tests for turning Task History into timeline segments
 - [ ] Checked in the browser on the demo overview
+
+## Comments
+
+2026-12-08: Built, not yet checked in the browser (the unticked boxes wait for that).
+
+- Segment widths and durations are in **Working Hours**, as on the card, so weekends take no width. Start and end are calendar dates.
+- Each Status and its duration is listed as visible text under the strip; the tooltips only repeat it.
+- Only **Unassigned Gaps** are marked (a Handoff closed them). A Task still unassigned, or not yet first assigned, is not marked.
+- A Done Task's strip ends when it became Done; Done itself shows no duration.
+- The button still appears only when there is a comparison bar pair (ticket 36), so an Insight with none has no timeline either.
+- No new endpoints. The Status stretches come from `/api/history/tasks/:taskId/segments` (no longer marked `DEL LATER`). A Focus panel reads the Project's Tasks, then the Assignees of each In Progress one.
+- `frontend/src/lib/working-hours.ts` repeats the backend's calendar for gap placement; change them together.
