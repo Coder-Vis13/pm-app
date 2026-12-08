@@ -211,6 +211,12 @@ function buildHealthSummary(
     context;
 
   if (status === "healthy") {
+    // With Attention Items, the summary must agree with them (ticket 36).
+    if (stalledCount + overdueCount + dependencyBlockedCount > 0) {
+      return completionRate >= 0.75
+        ? "Project is on track with strong completion momentum, but has work to review."
+        : "Project is on track, but has work to review.";
+    }
     if (completionRate >= 0.75) {
       return "Project is progressing well with strong completion momentum.";
     }
@@ -246,7 +252,7 @@ function buildHealthSummary(
   return `${prefix} ${issues.join("; ")}.`;
 }
 
-function computeProjectHealth(
+export function computeProjectHealth(
   tasks: ActiveTaskRow[],
   deps: TaskDep[],
   totalIdleHours: number,

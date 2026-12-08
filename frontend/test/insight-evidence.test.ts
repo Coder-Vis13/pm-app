@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { insightEvidence } from "../src/lib/insight-evidence.ts";
 import type { InsightType } from "../src/data/project-overview/formatters.ts";
 
-// IC-5: "See the evidence" sets each of an
-// Insight's measures against the Project's Baseline.
+// IC-5: "See the evidence" sets an Insight's measures against the Project's
+// Baseline, showing only the measures above it (ticket 36).
 
 const WAITING = { idleHours: 46, baselines: { idleHours: 5 } };
 
@@ -17,7 +17,22 @@ function bars(type: InsightType, metrics: Record<string, unknown>) {
   );
 }
 
-test("a Waiting Insight has a bar pair for each of its measures, scaled to the larger", () => {
+test("a Waiting Insight has a bar pair for each measure above its Baseline, scaled to it", () => {
+  const metrics = {
+    idleHours: 80,
+    idleSegmentCount: 4,
+    currentIdleHours: 40,
+    baselines: { idleHours: 20, idleSegmentCount: 2, currentIdleHours: 0 },
+  };
+
+  assert.deepEqual(bars("waiting", metrics), [
+    "Idle Time: 10 working days (100) vs 3 working days (25)",
+    "Idle periods: 4 (100) vs 2 (50)",
+    "Current idle period: 5 working days (100) vs None (0)",
+  ]);
+});
+
+test("a measure at or below its Baseline has no bar pair", () => {
   const metrics = {
     idleHours: 80,
     idleSegmentCount: 1,
@@ -27,9 +42,17 @@ test("a Waiting Insight has a bar pair for each of its measures, scaled to the l
 
   assert.deepEqual(bars("waiting", metrics), [
     "Idle Time: 10 working days (100) vs 3 working days (25)",
-    "Idle periods: 1 (50) vs 2 (100)",
-    "Current idle period: None (0) vs None (0)",
   ]);
+});
+
+test("an Insight with no measure above its Baseline has no evidence", () => {
+  const metrics = {
+    concurrentInProgress: 2,
+    tasksStarted: 5,
+    baselines: { concurrentInProgress: 2, tasksStarted: 6 },
+  };
+
+  assert.equal(insightEvidence("focus", metrics), null);
 });
 
 test("a Handoff Insight's measures are labelled in glossary terms", () => {
@@ -42,7 +65,7 @@ test("a Handoff Insight's measures are labelled in glossary terms", () => {
       averageGapHours: 0,
       maxGapHours: 0,
       handoffCount: 0,
-      statusTransitionDelayHours: 16,
+      statusTransitionDelayHours: 8,
     },
   };
 
@@ -50,14 +73,14 @@ test("a Handoff Insight's measures are labelled in glossary terms", () => {
     "Longest Unassigned Gap: 1 working day (100) vs None (0)",
     "Average Unassigned Gap: 4 hours (100) vs None (0)",
     "Handoffs: 3 (100) vs 0 (0)",
-    "Average Status Interval: 2 working days (100) vs 2 working days (100)",
+    "Average Status Interval: 2 working days (100) vs 1 working day (50)",
   ]);
 });
 
 test("a Focus Insight compares a Member's counts", () => {
   const metrics = {
     concurrentInProgress: 4,
-    tasksStarted: 6,
+    tasksStarted: 9,
     baselines: { concurrentInProgress: 1.5, tasksStarted: 6 },
   };
   const evidence = insightEvidence("focus", { ...WAITING, ...metrics })!;
@@ -66,7 +89,7 @@ test("a Focus Insight compares a Member's counts", () => {
   assert.equal(evidence.typicalLabel, "Typical");
   assert.deepEqual(bars("focus", metrics), [
     "Tasks In Progress: 4 (100) vs 1.5 (38)",
-    "Tasks Started: 6 (100) vs 6 (100)",
+    "Tasks Started: 9 (100) vs 6 (67)",
   ]);
 });
 

@@ -89,9 +89,7 @@ function focusContext(metrics: Record<string, unknown>, shown: string): string {
       : "Has no tasks in progress right now.";
   }
   // Tasks Started has no time limit, so the wording must not suggest one (IC-12).
-  return `Has worked on ${plural(started, "task")} while ${
-    started === 1 ? "it was" : "they were"
-  } in progress.`;
+  return `Has started ${plural(started, "Task")} in this Project.`;
 }
 
 const CONTEXT: Record<
