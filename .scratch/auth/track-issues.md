@@ -10,7 +10,7 @@ Scope: the Authentication phase only. Membership & Roles and Invitations come ne
 
 ## Next up
 
-**04: [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md)** (05 is also unblocked; it is an owner ticket).
+**04: [Landing page and demo connect to the auth pages](issues/04-landing-and-demo-link-to-auth.md)**: code is in; run its manual browser checks, then mark it Done. After that, 05 (owner ticket).
 
 ## Sequence
 
@@ -41,3 +41,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-08: Ticket 03 code and review cleanups merged into `feature/auth`; still In Progress until the manual browser checks pass.
 - 2026-12-08: Ticket 03 done; owner confirmed all manual checks.
 - 2026-12-08: Ticket 04 In Progress on `feature/auth`.
+- 2026-12-08: Ticket 04 code and review fixes merged into `feature/auth`; still In Progress until the manual browser checks pass.
