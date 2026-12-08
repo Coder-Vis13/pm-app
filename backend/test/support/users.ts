@@ -30,38 +30,17 @@ export async function createAnonymousUser(): Promise<TestUser> {
   return toTestUser(await publicClient().auth.signInAnonymously(), "Anonymous sign-in");
 }
 
-/**
- * Creates a confirmed, non-anonymous user via the Admin API and signs them in.
- * Uses `@test.invalid`, so test users never count as personas (`@example.invalid`).
- */
-export async function createRegisteredUser(): Promise<TestUser> {
-  const email = `test-${randomUUID()}@test.invalid`;
-  const password = randomUUID();
-
-  const created = await adminClient().auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (created.error) throw new Error(`Admin createUser failed: ${created.error.message}`);
-
-  return toTestUser(
-    await publicClient().auth.signInWithPassword({ email, password }),
-    "Password sign-in"
-  );
-}
-
-export interface SignedUpUser extends TestUser {
+export interface RegisteredUser extends TestUser {
   email: string;
 }
 
 /**
- * A user who signed up with email, password and name, then confirmed their
- * email, and has signed in. The name goes in the signup metadata, as the
- * sign-up page sends it. Created confirmed via the Admin API, so no
- * confirmation email is sent.
+ * Creates a confirmed, non-anonymous user via the Admin API and signs them in,
+ * as if they had signed up and confirmed their email (no email is sent).
+ * `name` goes in the signup metadata, as the sign-up page sends it.
+ * Uses `@test.invalid`, so test users never count as personas (`@example.invalid`).
  */
-export async function createSignedUpUser({ name }: { name: string }): Promise<SignedUpUser> {
+export async function createRegisteredUser({ name }: { name?: string } = {}): Promise<RegisteredUser> {
   const email = `test-${randomUUID()}@test.invalid`;
   const password = randomUUID();
 
@@ -69,7 +48,7 @@ export async function createSignedUpUser({ name }: { name: string }): Promise<Si
     email,
     password,
     email_confirm: true,
-    user_metadata: { name },
+    ...(name === undefined ? {} : { user_metadata: { name } }),
   });
   if (created.error) throw new Error(`Admin createUser failed: ${created.error.message}`);
 

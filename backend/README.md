@@ -42,8 +42,10 @@ Test users get `@test.invalid` emails, so they never collide with the
 personas' `@example.invalid` accounts.
 
 Each test creates its own users with `test/support/users.ts`:
-`createAnonymousUser()` (a demo visitor) and `createRegisteredUser()`
-(admin-created, non-anonymous). Both return `{ id, accessToken }`.
+`createAnonymousUser()` (a demo visitor), which returns `{ id, accessToken }`,
+and `createRegisteredUser({ name? })` (admin-created and confirmed, as after
+sign-up; `name` goes in the signup metadata), which returns
+`{ id, accessToken, email }`.
 `startApi().requestAs(user, …)` sends that token as `Authorization: Bearer`.
 
 ## Authentication
