@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, LinkIcon, XIcon } from "lucide-react";
+import { CheckIcon, LinkIcon, SendIcon, XIcon } from "lucide-react";
 
-import { cancelInvitation, copyInvitationLink, getInvitations } from "@/api/workspace";
+import {
+  cancelInvitation,
+  copyInvitationLink,
+  getInvitations,
+  resendInvitation,
+} from "@/api/workspace";
 import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +39,11 @@ export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
       setCopiedId(id);
       window.setTimeout(() => setCopiedId((current) => (current === id ? null : current)), 2000);
     },
+  });
+
+  const resend = useMutation({
+    mutationFn: (invitation: WorkspaceInvitation) => resendInvitation(invitation.id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 
   const [pendingCancel, setPendingCancel] = useState<WorkspaceInvitation | null>(null);
@@ -90,6 +100,18 @@ export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={resend.isPending}
+                onClick={() => {
+                  copyLink.reset();
+                  resend.mutate(invitation);
+                }}
+              >
+                <SendIcon aria-hidden="true" />
+                {resend.isPending && resend.variables?.id === invitation.id ? "Sending…" : "Resend"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   cancel.reset();
@@ -107,6 +129,12 @@ export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
       {copyLink.error && (
         <p role="alert" className="text-sm text-red-600">
           {errorOf(copyLink.error, "Copying the link failed. Please try again.")}
+        </p>
+      )}
+
+      {resend.error && (
+        <p role="alert" className="text-sm text-red-600">
+          {errorOf(resend.error, "Resending failed. Please try again.")}
         </p>
       )}
 

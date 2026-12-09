@@ -290,3 +290,114 @@ test("Editors, Viewers, outsiders and anonymous callers cannot list, copy a link
   // Still open after all of that.
   assert.equal((await json(await listAs(api, owner, workspace.id), 200)).length, 1);
 });
+
+// Invitations ticket 03: Resend.
+
+const resendAs = (api: { requestAs: Function }, user: TestUser, id: string) =>
+  api.requestAs(user, `/api/invitations/${id}/resend`, { method: "POST" });
+
+// An Invitation sent more than a minute ago, so Resend is allowed.
+async function invitedAMinuteAgo(
+  setupResult: Awaited<ReturnType<typeof setup>>,
+  patch: Record<string, unknown> = {}
+) {
+  const { api, owner, workspace, inviteAs } = setupResult;
+  await json(await inviteAs(owner, [freshEmail()]), 200);
+  await adminClient()
+    .from("workspace_invitation")
+    .update({ last_sent_at: new Date(Date.now() - 120_000).toISOString(), ...patch })
+    .eq("workspace_id", workspace.id);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
+  return row;
+}
+
+const tokenHashes = async (workspaceId: string) => {
+  const { data } = await adminClient()
+    .from("workspace_invitation")
+    .select("token_hash")
+    .eq("workspace_id", workspaceId);
+  return (data ?? []).map((r) => r.token_hash);
+};
+
+test("Resend emails a new link and the previous link stops working", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+  const oldHash = createHash("sha256")
+    .update(s.mailer.sent[0].text.match(/\/invite\/([\w-]+)/)![1])
+    .digest("hex");
+  assert.deepEqual(await tokenHashes(s.workspace.id), [oldHash]);
+
+  await json(await resendAs(s.api, s.owner, row.id), 204);
+
+  assert.equal(s.mailer.sent.length, 2);
+  assert.equal(s.mailer.sent[1].to, row.email);
+  const newToken = s.mailer.sent[1].text.match(/\/invite\/([\w-]+)/)![1];
+  assert.deepEqual(await tokenHashes(s.workspace.id), [
+    createHash("sha256").update(newToken).digest("hex"),
+  ]);
+  const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  assert.ok(new Date(after.last_sent_at) > new Date(row.last_sent_at));
+});
+
+test("Copy link also invalidates the link that was emailed", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+  const before = await tokenHashes(s.workspace.id);
+
+  const { url } = await json(await linkAs(s.api, s.owner, row.id), 200);
+
+  const token = url.match(/\/invite\/([\w-]+)$/)![1];
+  assert.deepEqual(await tokenHashes(s.workspace.id), [
+    createHash("sha256").update(token).digest("hex"),
+  ]);
+  assert.notDeepEqual(await tokenHashes(s.workspace.id), before);
+});
+
+test("an expired Invitation is pending again after Resend", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s, { expires_at: new Date(Date.now() - 60_000).toISOString() });
+  assert.equal(row.status, "expired");
+
+  await json(await resendAs(s.api, s.owner, row.id), 204);
+
+  const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  assert.equal(after.status, "pending");
+  const days = (new Date(after.expires_at).getTime() - Date.now()) / 86_400_000;
+  assert.ok(days > 6.9 && days <= 7);
+});
+
+test("a not-delivered Invitation stops showing Not delivered after a successful Resend", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s, { last_sent_at: null });
+  assert.equal(row.status, "not_delivered");
+
+  await json(await resendAs(s.api, s.owner, row.id), 204);
+
+  const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  assert.equal(after.status, "pending");
+});
+
+test("a second Resend within a minute returns 429", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+
+  await json(await resendAs(s.api, s.owner, row.id), 204);
+  const again = await resendAs(s.api, s.owner, row.id);
+
+  assert.equal(again.status, 429);
+  assert.equal(s.mailer.sent.length, 2);
+});
+
+test("Editors, Viewers, outsiders and anonymous callers cannot Resend", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+  const editor = await addMember(s.workspace.id, "editor");
+  const viewer = await addMember(s.workspace.id, "viewer");
+  const outsider = await createRegisteredUser();
+  const visitor = await createAnonymousUser();
+
+  for (const user of [editor, viewer, outsider, visitor]) {
+    assert.equal((await resendAs(s.api, user, row.id)).status, 403);
+  }
+  assert.equal(s.mailer.sent.length, 1);
+});

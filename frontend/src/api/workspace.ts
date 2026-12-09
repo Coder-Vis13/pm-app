@@ -60,6 +60,10 @@ const getInvitations = (workspaceId: string): Promise<WorkspaceInvitation[]> =>
 const copyInvitationLink = (invitationId: string): Promise<{ url: string }> =>
   post(`/api/invitations/${invitationId}/link`, {});
 
+/** Workspace Admin only: new link, 7 more days, re-emailed. One per minute per Invitation. */
+const resendInvitation = (invitationId: string): Promise<void> =>
+  post(`/api/invitations/${invitationId}/resend`, {});
+
 /** Workspace Admin only: the Invitation can no longer be used. */
 const cancelInvitation = (invitationId: string) => del(`/api/invitations/${invitationId}`);
 
@@ -67,6 +71,7 @@ export {
   getInvitations,
   copyInvitationLink,
   cancelInvitation,
+  resendInvitation,
   inviteMembers,
   changeWorkspaceMemberRole,
   removeWorkspaceMember,

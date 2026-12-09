@@ -6,6 +6,7 @@ import {
   createInvitationLink,
   inviteMembers,
   listInvitations,
+  resendInvitation,
 } from "../services/invitationService";
 
 /** Workspace-scoped Invitation routes, mounted at `/api/workspaces/:workspaceId/invitations`. */
@@ -47,7 +48,7 @@ export function workspaceInvitationRoutes(mailer: Mailer) {
 }
 
 /** Invitation-scoped routes for Workspace Admins, mounted at `/api/invitations`. */
-export function invitationRoutes() {
+export function invitationRoutes(mailer: Mailer) {
   const router = Router();
 
   router.post<{ id: string }>("/:id/link", async (req, res, next) => {
@@ -59,6 +60,20 @@ export function invitationRoutes() {
           actorIsAnonymous: isAnonymous(req),
         })
       );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post<{ id: string }>("/:id/resend", async (req, res, next) => {
+    try {
+      await resendInvitation({
+        invitationId: req.params.id,
+        actorId: getUserId(req),
+        actorIsAnonymous: isAnonymous(req),
+        mailer,
+      });
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

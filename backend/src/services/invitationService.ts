@@ -344,6 +344,77 @@ export async function createInvitationLink(params: {
   return { url: inviteUrl(token) };
 }
 
+export const RESEND_COOLDOWN_MS = 60 * 1000;
+
+/**
+ * Resend: rotates the token, resets expiry to 7 days from now and re-emails.
+ * At most once a minute per Invitation (429). A failed send leaves the
+ * Invitation as Not delivered (502) and does not start the cooldown.
+ */
+export async function resendInvitation(params: {
+  invitationId: string;
+  actorId: string;
+  actorIsAnonymous: boolean;
+  mailer: Mailer;
+  now?: Date;
+}): Promise<void> {
+  const now = params.now ?? new Date();
+  requireNotAnonymous(params.actorIsAnonymous);
+
+  const { data, error } = await supabase
+    .from("workspace_invitation")
+    .select("id, workspace_id, email, role, last_sent_at, send_count")
+    .eq("id", params.invitationId)
+    .is("accepted_at", null)
+    .is("cancelled_at", null)
+    .maybeSingle();
+  throwIfError(error);
+  const invitation = assertFound(data, "Invitation");
+  await requireWorkspaceRole(params.actorId, invitation.workspace_id, "admin");
+
+  if (
+    invitation.last_sent_at &&
+    now.getTime() - new Date(invitation.last_sent_at).getTime() < RESEND_COOLDOWN_MS
+  ) {
+    throw new AppError("This Invitation was sent a moment ago; wait a minute before resending", 429);
+  }
+  await requireSendBudget(invitation.workspace_id, 1, now);
+
+  const [{ data: workspace, error: workspaceError }, { data: inviter, error: inviterError }] =
+    await Promise.all([
+      supabase.from("workspace").select("name").eq("id", invitation.workspace_id).maybeSingle(),
+      supabase.from("app_user").select("name").eq("id", params.actorId).maybeSingle(),
+    ]);
+  throwIfError(workspaceError);
+  throwIfError(inviterError);
+
+  const { token, hash } = newToken();
+  const { error: updateError } = await supabase
+    .from("workspace_invitation")
+    .update({
+      token_hash: hash,
+      expires_at: new Date(now.getTime() + INVITATION_LIFETIME_MS).toISOString(),
+      last_sent_at: null,
+    })
+    .eq("id", invitation.id);
+  throwIfError(updateError);
+
+  const delivered = await sendInvitationEmail(params.mailer, {
+    to: invitation.email,
+    token,
+    role: invitation.role,
+    inviterName: inviter?.name ?? "A teammate",
+    workspaceName: assertFound(workspace, "Workspace").name,
+  });
+  if (!delivered) throw new AppError("The invitation email could not be delivered", 502);
+
+  const { error: sentError } = await supabase
+    .from("workspace_invitation")
+    .update({ last_sent_at: now.toISOString(), send_count: invitation.send_count + 1 })
+    .eq("id", invitation.id);
+  throwIfError(sentError);
+}
+
 /** Cancel: the Invitation becomes unusable and leaves the open list, so the email can be invited again. */
 export async function cancelInvitation(params: {
   invitationId: string;
