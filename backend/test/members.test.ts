@@ -206,3 +206,20 @@ for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as c
     assert.equal((await workspaceRoles(api, owner, workspace.id))[teammate.id], "editor");
   });
 }
+
+test("nobody can change the Workspace Owner's Workspace Role, not even the Owner", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+  const admin = await workspaceMember(workspace.id, "admin");
+
+  for (const actor of [admin, owner]) {
+    const response = await changeWorkspaceRole(api, actor, workspace.id, owner.id, "viewer");
+
+    const body = await json(response, 403);
+    assert.equal(body.error, "The Workspace Owner's Role can't be changed");
+  }
+  // The Owner still counts as Admin: they can still change others' Roles.
+  await json(await changeWorkspaceRole(api, owner, workspace.id, admin.id, "editor"), 200);
+});

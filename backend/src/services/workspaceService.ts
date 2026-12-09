@@ -147,6 +147,10 @@ export async function changeWorkspaceMemberRole(
 ) {
   await requireWorkspaceRole(actorId, workspaceId, "admin");
 
+  if ((await getWorkspaceOwnerId(workspaceId)) === memberUserId) {
+    throw new AppError("The Workspace Owner's Role can't be changed", 403);
+  }
+
   const { data, error } = await supabase
     .from("workspace_members")
     .update({ role })
