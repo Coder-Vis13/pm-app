@@ -91,7 +91,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       case "workspace-members":
         return <WorkspaceMembersPage
             workspace={workspace}
-            onLeft={() => selectNav({ type: "home" })}
+            onLeftWorkspace={() => selectNav({ type: "home" })}
           />;
       case "project": {
         const project = projects.find((item) => item.id === selected.projectId);

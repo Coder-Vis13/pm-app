@@ -44,7 +44,11 @@ export function useSidebarData({
     queryFn: getWorkspaces,
   });
 
-  const workspace = pickCurrentWorkspace(workspacesQuery.data, session?.user.id ?? null);
+  const userId = session?.user.id ?? null;
+  const workspace = useMemo(
+    () => pickCurrentWorkspace(workspacesQuery.data, userId),
+    [workspacesQuery.data, userId]
+  );
   const workspaceId = workspace?.id ?? null;
 
   const projectsQuery = useQuery({
