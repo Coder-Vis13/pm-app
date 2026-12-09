@@ -11,6 +11,11 @@ const ROLE_RANK: Record<RoleType, number> = {
   admin: 3,
 };
 
+/** Whether `value` is a Role (Admin, Editor or Viewer). */
+export function isRoleType(value: unknown): value is RoleType {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(ROLE_RANK, value);
+}
+
 // How the glossary writes each Role, for messages users read.
 const ROLE_NAME: Record<RoleType, string> = {
   viewer: "Viewer",

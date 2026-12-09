@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
 import {
   effectiveWorkspaceRole,
+  isRoleType,
   requireWorkspaceAccess,
   requireWorkspaceRole,
 } from "./accessService";
@@ -143,9 +144,13 @@ export async function changeWorkspaceMemberRole(
   workspaceId: string,
   actorId: string,
   memberUserId: string,
-  role: RoleType
+  role: unknown
 ) {
   await requireWorkspaceRole(actorId, workspaceId, "admin");
+
+  if (!isRoleType(role)) {
+    throw new AppError("Role must be admin, editor or viewer", 400);
+  }
 
   if ((await getWorkspaceOwnerId(workspaceId)) === memberUserId) {
     throw new AppError("The Workspace Owner's Role can't be changed", 403);

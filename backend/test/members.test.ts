@@ -223,3 +223,33 @@ test("nobody can change the Workspace Owner's Workspace Role, not even the Owner
   // The Owner still counts as Admin: they can still change others' Roles.
   await json(await changeWorkspaceRole(api, owner, workspace.id, admin.id, "editor"), 200);
 });
+
+test("changing a Member to an unknown Workspace Role returns 400", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+  const teammate = await workspaceMember(workspace.id, "editor");
+
+  for (const role of ["owner", ""]) {
+    const response = await changeWorkspaceRole(api, owner, workspace.id, teammate.id, role);
+
+    const body = await json(response, 400);
+    assert.equal(body.error, "Role must be admin, editor or viewer");
+  }
+  assert.equal((await workspaceRoles(api, owner, workspace.id))[teammate.id], "editor");
+});
+
+test("changing the Workspace Role of someone who isn't a Workspace Member returns 404", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const outsider = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+
+  const response = await changeWorkspaceRole(api, owner, workspace.id, outsider.id, "editor");
+
+  const body = await json(response, 404);
+  assert.equal(body.error, "Workspace Member not found");
+  assert.equal(outsider.id in (await workspaceRoles(api, owner, workspace.id)), false);
+});
