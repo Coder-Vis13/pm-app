@@ -58,3 +58,14 @@ per request). Routes read the caller with `getUserId(req)` and
 `isAnonymous(req)` from `src/utils/auth.ts`.
 
 The scripts in `src/test/` are older ad-hoc scripts and are not part of the suite.
+
+## Email delivery
+
+Invitation emails go through `mailerFromEnv()` (`src/lib/mailer.ts`). By default
+it sends SMTP to the local Mailpit (`SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`). With
+`MAIL_PROVIDER=brevo` it uses Brevo's HTTP API instead (Render's free tier
+blocks SMTP): `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` (the app-only address
+verified in Brevo) are required, and the server refuses to start without them.
+The display name is always "Flowsight". The API key is read from env only and
+never logged. A send Brevo refuses, including its 300-per-day cap, is reported
+as `not_delivered` and the Invitation is kept. See `.env.example`.
