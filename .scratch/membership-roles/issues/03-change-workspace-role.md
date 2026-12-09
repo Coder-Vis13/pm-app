@@ -9,7 +9,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** done
+**Status:** Done
 
 - [x] API test: a Workspace Admin changes a Member's Role; GET Members reflects it
 - [x] API test: a Workspace Editor or Viewer trying to change a Role gets 403
