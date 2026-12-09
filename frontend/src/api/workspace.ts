@@ -38,8 +38,13 @@ const changeWorkspaceMemberRole = (
 ): Promise<Omit<WorkspaceMember, "created_at">> =>
   patch(`/api/workspaces/${workspaceId}/members/${memberUserId}`, { role });
 
+/** Workspace Admin removes a Member; any Member but the Owner may remove themselves (leave). */
+const removeWorkspaceMember = (workspaceId: string, memberUserId: string) =>
+  del(`/api/workspaces/${workspaceId}/members/${memberUserId}`);
+
 export {
   changeWorkspaceMemberRole,
+  removeWorkspaceMember,
   getWorkspaces,
   createWorkspace,
   getWorkspace,

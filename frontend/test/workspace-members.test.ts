@@ -42,6 +42,8 @@ test("each row shows the Member's name, email and Workspace Role, and marks the 
       isOwner: true,
       isCurrentUser: false,
       canChangeRole: false,
+      canRemove: false,
+      canLeave: false,
     },
     {
       key: "row-u2",
@@ -52,6 +54,8 @@ test("each row shows the Member's name, email and Workspace Role, and marks the 
       isOwner: false,
       isCurrentUser: false,
       canChangeRole: false,
+      canRemove: false,
+      canLeave: false,
     },
   ]);
 });
@@ -148,6 +152,69 @@ for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as c
     assert.deepEqual(
       rows.map((row) => row.canChangeRole),
       [false, false, false]
+    );
+  });
+}
+
+// Membership & Roles ticket 04: a Workspace Admin removes Members, except the
+// Owner and themselves; every Member but the Owner can leave.
+
+test("a Workspace Admin can remove everyone except the Workspace Owner and themselves, and can leave", () => {
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ada", "ada@example.com", "admin"),
+      member("u3", "Ben", "ben@example.com", "viewer"),
+    ],
+    "u2"
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.canRemove, row.canLeave]),
+    [
+      ["Olive", false, false],
+      ["Ada", false, true],
+      ["Ben", true, false],
+    ]
+  );
+});
+
+test("the Workspace Owner can remove others but can't leave", () => {
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ben", "ben@example.com", "viewer"),
+    ],
+    "u1"
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.canRemove, row.canLeave]),
+    [
+      ["Olive", false, false],
+      ["Ben", true, false],
+    ]
+  );
+});
+
+for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as const) {
+  test(`a Workspace ${roleName} can leave but can't remove anyone`, () => {
+    const rows = workspaceMemberRows(
+      [
+        member("u1", "Olive", "olive@example.com", "admin", true),
+        member("u2", "Ed", "ed@example.com", role),
+        member("u3", "Ben", "ben@example.com", "viewer"),
+      ],
+      "u2"
+    );
+
+    assert.deepEqual(
+      rows.map((row) => [row.name, row.canRemove, row.canLeave]),
+      [
+        ["Olive", false, false],
+        ["Ben", false, false],
+        ["Ed", false, true],
+      ]
     );
   });
 }

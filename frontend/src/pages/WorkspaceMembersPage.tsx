@@ -1,8 +1,15 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { changeWorkspaceMemberRole, getWorkspaceMembers } from "@/api/workspace";
+import {
+  changeWorkspaceMemberRole,
+  getWorkspaceMembers,
+  removeWorkspaceMember,
+} from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
 import { RoleSelect } from "@/components/RoleSelect";
+import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -22,15 +29,23 @@ import { ErrorState, LoadingState } from "./section-task-ui";
 interface WorkspaceMembersPageProps {
   /** The current Workspace; undefined while it loads. */
   workspace: Workspace | undefined;
+  /** Called after the signed-in user leaves the Workspace. */
+  onLeft: () => void;
+}
+
+interface PendingRemoval {
+  userId: string;
+  name: string;
+  isSelf: boolean;
 }
 
 /**
  * Workspace settings → Members: who has access to the Workspace, with their
  * Workspace Role. A Workspace Admin can change every Role but the Workspace
- * Owner's; everyone else sees Roles read-only. Remove, Leave and Invitations
- * will live here too.
+ * Owner's and remove Members; any Member but the Owner can leave. Everyone
+ * else sees Roles read-only. Invitations will live here too.
  */
-export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
+export function WorkspaceMembersPage({ workspace, onLeft }: WorkspaceMembersPageProps) {
   const workspaceId = workspace?.id;
   const { session } = useSession();
   const currentUserId = session?.user.id ?? null;
@@ -49,6 +64,24 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
     onSuccess: async () => {
       // An Admin may change their own Role, which the Workspace list reports.
       void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces() });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.workspaceMembers(workspaceId ?? ""),
+      });
+    },
+  });
+
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
+  const removeMember = useMutation({
+    mutationFn: ({ userId }: PendingRemoval) => removeWorkspaceMember(workspaceId!, userId),
+    onSuccess: async (_result, removal) => {
+      setPendingRemoval(null);
+      if (removal.isSelf) {
+        // The Workspace list no longer has this Workspace, so the next one becomes current.
+        await queryClient.invalidateQueries({ queryKey: queryKeys.workspaces() });
+        queryClient.removeQueries({ queryKey: queryKeys.workspaceMembers(workspaceId ?? "") });
+        onLeft();
+        return;
+      }
       await queryClient.invalidateQueries({
         queryKey: queryKeys.workspaceMembers(workspaceId ?? ""),
       });
@@ -90,6 +123,9 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
                   <TableHead className="px-4">Name</TableHead>
                   <TableHead className="px-4">Email</TableHead>
                   <TableHead className="px-4">Workspace Role</TableHead>
+                  <TableHead className="px-4 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -119,6 +155,32 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
                         ROLE_LABELS[row.role]
                       )}
                     </TableCell>
+                    <TableCell className="px-4 text-right">
+                      {row.canRemove && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            removeMember.reset();
+                            setPendingRemoval({ userId: row.userId, name: row.name, isSelf: false });
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                      {row.canLeave && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            removeMember.reset();
+                            setPendingRemoval({ userId: row.userId, name: row.name, isSelf: true });
+                          }}
+                        >
+                          Leave workspace
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -134,6 +196,28 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
           </p>
         )}
       </div>
+
+      {pendingRemoval && (
+        <SidebarConfirmDialog
+          title={pendingRemoval.isSelf ? "Leave workspace" : "Remove member"}
+          message={
+            pendingRemoval.isSelf
+              ? `Leave ${workspace?.name ?? "this workspace"}? You will lose access to its Projects and be removed from its Tasks.`
+              : `Remove ${pendingRemoval.name} from ${workspace?.name ?? "this workspace"}? They will lose access to its Projects and be removed from its Tasks.`
+          }
+          confirmLabel={pendingRemoval.isSelf ? "Leave" : "Remove"}
+          isSubmitting={removeMember.isPending}
+          error={
+            removeMember.error
+              ? removeMember.error instanceof Error
+                ? removeMember.error.message
+                : "Removing the Member failed. Please try again."
+              : null
+          }
+          onConfirm={() => removeMember.mutate(pendingRemoval)}
+          onCancel={() => setPendingRemoval(null)}
+        />
+      )}
     </div>
   );
 }

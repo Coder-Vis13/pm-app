@@ -4,12 +4,23 @@ import type { RoleType, WorkspaceMemberWithUser } from "../types/database";
  * One row of the Workspace settings → Members table. `canChangeRole` says
  * whether the signed-in user may change this Workspace Role: Workspace Admins
  * may, except the Workspace Owner's. A row whose Role can be changed always
- * has the user ID the Role-change endpoint takes.
+ * has the user ID the Role-change endpoint takes. `canRemove`: a Workspace Admin
+ * may remove everyone but the Workspace Owner and themselves. `canLeave`: the
+ * signed-in user's own row, unless they are the Workspace Owner. Both need the
+ * user ID the Remove endpoint takes.
  */
 export type WorkspaceMemberRow = WorkspaceMemberRowDetails &
   (
     | { canChangeRole: true; userId: string }
     | { canChangeRole: false; userId: string | null }
+  ) &
+  (
+    | { canRemove: true; userId: string }
+    | { canRemove: false }
+  ) &
+  (
+    | { canLeave: true; userId: string }
+    | { canLeave: false }
   );
 
 interface WorkspaceMemberRowDetails {
@@ -45,9 +56,17 @@ export function workspaceMemberRows(
         isOwner: member.is_owner,
         isCurrentUser: isCurrentUser(member),
       };
-      return currentUserIsAdmin && !member.is_owner && member.user_id !== null
-        ? { ...details, userId: member.user_id, canChangeRole: true }
-        : { ...details, userId: member.user_id, canChangeRole: false };
+      const userId = member.user_id;
+      const adminCanManage = currentUserIsAdmin && !member.is_owner && userId !== null;
+      const canLeave = details.isCurrentUser && !member.is_owner && userId !== null;
+      const canRemove = adminCanManage && !details.isCurrentUser;
+      return {
+        ...details,
+        userId,
+        canChangeRole: adminCanManage,
+        canRemove,
+        canLeave,
+      } as WorkspaceMemberRow;
     })
     .sort(
       (a, b) =>
