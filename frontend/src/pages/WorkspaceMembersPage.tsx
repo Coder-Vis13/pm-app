@@ -108,10 +108,10 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
                       {row.email ?? <span className="text-neutral-400">No email</span>}
                     </TableCell>
                     <TableCell className="px-4 text-neutral-600">
-                      {row.canChangeRole && row.userId ? (
+                      {row.canChangeRole ? (
                         <RoleSelect
                           value={row.role}
-                          onChange={(role) => changeRole.mutate({ userId: row.userId!, role })}
+                          onChange={(role) => changeRole.mutate({ userId: row.userId, role })}
                           disabled={changeRole.isPending}
                           ariaLabel={`Workspace Role of ${row.name}`}
                         />
