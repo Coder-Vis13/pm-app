@@ -635,6 +635,36 @@ test("the Demo Visitor can change a Persona's Workspace Role", async (t) => {
   assert.equal(rolesByUser(members)[NOAH], "editor");
 });
 
+test("removing a Persona from the Demo Workspace removes them as Assignee from Atlas's Tasks", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId, projectId } = await setUpDemo(api, demoVisitor);
+
+  const assignedToPriya = async () => {
+    // Personas are shared by every Demo Workspace, so look only at this Project's Tasks.
+    const { data: tasks, error: taskError } = await adminClient().from("task").select("id").eq("project_id", projectId!);
+    assert.ifError(taskError);
+    const { data, error } = await adminClient()
+      .from("task_assignees")
+      .select("task_id")
+      .eq("user_id", PRIYA)
+      .in("task_id", tasks!.map((task) => task.id));
+    assert.ifError(error);
+    return data!;
+  };
+  assert.ok((await assignedToPriya()).length > 0, "the seed assigns Priya to some Tasks");
+
+  await json(
+    await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}/members/${PRIYA}`, { method: "DELETE" }),
+    204
+  );
+
+  assert.deepEqual(await assignedToPriya(), []);
+  const projectMembers = rolesByUser(await json(await api.requestAs(demoVisitor, `/api/projects/${projectId}/members`), 200));
+  assert.equal(projectMembers[PRIYA], undefined);
+});
+
 test("after Atlas is deleted, setup does not re-create it", async (t) => {
   const api = await startApi();
   t.after(api.close);
