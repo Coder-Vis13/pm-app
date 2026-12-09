@@ -1,8 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getWorkspaceMembers } from "@/api/workspace";
+import { changeWorkspaceMemberRole, getWorkspaceMembers } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -14,9 +21,17 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
-import type { Workspace } from "@/types/database";
+import type { RoleType, Workspace } from "@/types/database";
 
 import { ErrorState, LoadingState } from "./section-task-ui";
+
+const ROLES: RoleType[] = ["admin", "editor", "viewer"];
+
+const ROLE_ITEMS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+
+function isRole(value: unknown): value is RoleType {
+  return typeof value === "string" && (ROLES as string[]).includes(value);
+}
 
 interface WorkspaceMembersPageProps {
   /** The current Workspace; undefined while it loads. */
@@ -25,19 +40,33 @@ interface WorkspaceMembersPageProps {
 
 /**
  * Workspace settings → Members: who has access to the Workspace, with their
- * Workspace Role. Read-only for now; Role changes, Remove, Leave and
- * Invitations will live here.
+ * Workspace Role. A Workspace Admin can change every Role but the Workspace
+ * Owner's; everyone else sees Roles read-only. Remove, Leave and Invitations
+ * will live here too.
  */
 export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
   const workspaceId = workspace?.id;
   const { session } = useSession();
   const currentUserId = session?.user.id ?? null;
+  const queryClient = useQueryClient();
 
   // Same key as the Project Members dialog, so they share the cache.
   const membersQuery = useQuery({
     queryKey: queryKeys.workspaceMembers(workspaceId ?? ""),
     queryFn: () => getWorkspaceMembers(workspaceId!),
     enabled: Boolean(workspaceId),
+  });
+
+  const changeRole = useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: RoleType }) =>
+      changeWorkspaceMemberRole(workspaceId!, userId, role),
+    onSuccess: async () => {
+      // An Admin may change their own Role, which the Workspace list reports.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces() });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.workspaceMembers(workspaceId ?? ""),
+      });
+    },
   });
 
   const rows = workspaceMemberRows(membersQuery.data ?? [], currentUserId);
@@ -92,12 +121,50 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
                     <TableCell className="px-4 text-neutral-600">
                       {row.email ?? <span className="text-neutral-400">No email</span>}
                     </TableCell>
-                    <TableCell className="px-4 text-neutral-600">{ROLE_LABELS[row.role]}</TableCell>
+                    <TableCell className="px-4 text-neutral-600">
+                      {row.canChangeRole && row.userId ? (
+                        <Select
+                          value={row.role}
+                          items={ROLE_ITEMS}
+                          onValueChange={(value) => {
+                            if (isRole(value) && value !== row.role) {
+                              changeRole.mutate({ userId: row.userId!, role: value });
+                            }
+                          }}
+                          disabled={changeRole.isPending}
+                        >
+                          <SelectTrigger
+                            size="sm"
+                            className="w-28 border-neutral-200 text-xs"
+                            aria-label={`Workspace Role of ${row.name}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ROLES.map((role) => (
+                              <SelectItem key={role} value={role}>
+                                {ROLE_LABELS[role]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        ROLE_LABELS[row.role]
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
+        )}
+
+        {changeRole.error && (
+          <p role="alert" className="text-sm text-red-600">
+            {changeRole.error instanceof Error
+              ? changeRole.error.message
+              : "Changing the Workspace Role failed. Please try again."}
+          </p>
         )}
       </div>
     </div>

@@ -1,6 +1,8 @@
 import { get, post, patch, del } from "../lib/api-client";
 import type {
+  RoleType,
   Workspace,
+  WorkspaceMember,
   WorkspaceMemberWithUser,
   WorkspaceWithRole,
 } from "../types/database";
@@ -28,7 +30,16 @@ const getWorkspaceMembers = (
 ): Promise<WorkspaceMemberWithUser[]> =>
   get(`/api/workspaces/${workspaceId}/members`);
 
+/** Workspace Admin only; the Workspace Owner's Role can't be changed. */
+const changeWorkspaceMemberRole = (
+  workspaceId: string,
+  memberUserId: string,
+  role: RoleType
+): Promise<Omit<WorkspaceMember, "created_at">> =>
+  patch(`/api/workspaces/${workspaceId}/members/${memberUserId}`, { role });
+
 export {
+  changeWorkspaceMemberRole,
   getWorkspaces,
   createWorkspace,
   getWorkspace,
