@@ -27,6 +27,7 @@ export type InviteView =
   | { kind: "invalid" }
   | { kind: "expired" | "cancelled" | "used" }
   | { kind: "sign-in" }
+  | { kind: "sign-up" }
   | { kind: "accept" }
   | { kind: "wrong-account"; maskedEmail: string }
   | { kind: "demo" }
@@ -60,10 +61,28 @@ export function inviteView(input: {
     return { kind: "member", workspaceId: preview.workspaceId };
   }
   if (preview.status !== "pending") return { kind: preview.status };
-  if (!session) return { kind: "sign-in" };
+  // No account at all (an unconfirmed one counts as an account): sign up inline.
+  if (!session) return { kind: preview.accountExists ? "sign-in" : "sign-up" };
   if (isDemo) return { kind: "demo" };
   if (!matches) return { kind: "wrong-account", maskedEmail: preview.maskedEmail };
   return { kind: "accept" };
+}
+
+/** The first empty field's message, or `null`. The email is the Invitation's, and password strength is Supabase's call. */
+export function inviteSignUpInputError(input: { name: string; password: string }): string | null {
+  if (!input.name.trim()) return "Enter your name.";
+  if (!input.password) return "Choose a password.";
+  return null;
+}
+
+/** What to tell the invitee when `POST .../signup` fails. A 400 carries its own reason (e.g. a weak password). */
+export function inviteSignUpErrorMessage(status: number | undefined, serverMessage?: string): string {
+  if (status === 409) {
+    return "An account already exists for this email address. Sign in to accept, or confirm your email first if you haven't.";
+  }
+  if (status === 410 || status === 404) return "This invitation is no longer valid.";
+  if (status === 400 && serverMessage) return serverMessage;
+  return "Couldn't create your account. Please try again.";
 }
 
 /** The slice of `sessionStorage` we need, so tests can pass a fake. */

@@ -603,3 +603,43 @@ export async function previewInvitation(params: { token: string; now?: Date }): 
     accountExists: account !== null,
   };
 }
+
+/**
+ * Creates the account for the Invitation's email, already confirmed: holding
+ * the link proves inbox ownership, so no confirmation email is sent. The
+ * caller then signs in with the chosen password and accepts as usual. Any
+ * existing account for the email, confirmed or not, gets 409 (an unconfirmed
+ * one must confirm through its own email, so no duplicate and no takeover).
+ * Errors: 404 unknown token, 410 expired / cancelled / used, 400 bad input.
+ */
+export async function signUpFromInvitation(params: {
+  token: string;
+  name: unknown;
+  password: unknown;
+  now?: Date;
+}): Promise<{ email: string }> {
+  const invitation = await getInvitationByToken(params.token);
+  if (linkStatus(invitation, params.now ?? new Date()) !== "pending") {
+    throw new AppError("This invitation is no longer valid", 410);
+  }
+  const name = typeof params.name === "string" ? params.name.trim() : "";
+  if (!name) throw new AppError("Enter your name", 400);
+  if (typeof params.password !== "string" || !params.password) {
+    throw new AppError("Choose a password", 400);
+  }
+
+  const { error } = await supabase.auth.admin.createUser({
+    email: invitation.email,
+    password: params.password,
+    email_confirm: true,
+    user_metadata: { name },
+  });
+  if (error) {
+    if (error.code === "email_exists" || error.code === "user_already_exists") {
+      throw new AppError("An account already exists for this email address", 409);
+    }
+    if (error.code === "weak_password") throw new AppError(error.message, 400);
+    throw new AppError(error.message, 500);
+  }
+  return { email: invitation.email };
+}

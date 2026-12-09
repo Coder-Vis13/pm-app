@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
 import { createHash, randomUUID } from "crypto";
 import { startApi } from "./support/api";
 import { mailerFromEnv, type Mailer } from "../src/lib/mailer";
@@ -623,4 +624,113 @@ test("simultaneous accepts: exactly one succeeds", async (t) => {
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 410, 410, 410]);
   const members = await membersOf(s);
   assert.equal(members.filter((m: { user_id: string }) => m.user_id === invitee.id).length, 1);
+});
+
+// Invitations ticket 05: join from an invite link without an account.
+
+const signupWith = (s: Setup, token: string, body: unknown = { name: "Nina New", password: "Sup3r-secret-pw!" }) =>
+  s.api.request(`/api/invitations/by-token/${token}/signup`, sendJson("POST", body));
+
+const anonClient = () =>
+  createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+/** Signs in with the credentials the invitee just chose, as the browser does. */
+async function signInInvitee(email: string, password = "Sup3r-secret-pw!"): Promise<TestUser> {
+  const { data, error } = await anonClient().auth.signInWithPassword({ email, password });
+  assert.ifError(error);
+  return { id: data.session!.user.id, accessToken: data.session!.access_token };
+}
+
+const usersWithEmail = async (email: string) => {
+  const { data, error } = await adminClient().from("app_user").select("id").eq("email", email);
+  assert.ifError(error);
+  return data!;
+};
+
+test("signing up from a link creates a confirmed user who can then accept and join", async (t) => {
+  const s = await setup(t);
+  const { email, token } = await invitedWithToken(s, "viewer");
+
+  // The reply names the account's email: the page only has it masked and must sign in with it.
+  assert.deepEqual(await json(await signupWith(s, token), 201), { email });
+  const invitee = await signInInvitee(email); // would fail if unconfirmed
+  const joined = await json(await acceptAs(s, invitee, token), 200);
+
+  assert.equal(joined.workspaceId, s.workspace.id);
+  const mine = await membersOf(s, invitee);
+  assert.equal(mine.find((m: { user_id: string }) => m.user_id === invitee.id).role, "viewer");
+  const { data: appUser } = await adminClient().from("app_user").select("name").eq("id", invitee.id).single();
+  assert.equal(appUser!.name, "Nina New");
+  // The new user's own "My Workspace" exists too, alongside the inviting one.
+  const workspaces = await json(await s.api.requestAs(invitee, "/api/workspaces"), 200);
+  assert.ok(workspaces.length >= 2);
+  assert.ok(workspaces.some((w: { id: string }) => w.id === s.workspace.id));
+  assert.equal(s.mailer.sent.length, 1, "no confirmation email beyond the invitation itself");
+});
+
+test("sign-up for an email that already has an account returns 409 and changes nothing", async (t) => {
+  const s = await setup(t);
+  const existing = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "editor", existing);
+
+  await json(await signupWith(s, token), 409);
+
+  assert.equal((await usersWithEmail(existing.email)).length, 1);
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === existing.id));
+});
+
+test("an unconfirmed account blocks inline sign-up and cannot accept (no duplicate user)", async (t) => {
+  const s = await setup(t);
+  const email = freshEmail();
+  const password = "Sup3r-secret-pw!";
+  const created = await adminClient().auth.admin.createUser({ email, password, email_confirm: false });
+  assert.ifError(created.error);
+  const { token } = await invitedWithToken(s, "editor", { email });
+
+  await json(await signupWith(s, token, { name: "Squatter", password: "An0ther-pw-here!" }), 409);
+
+  // Still exactly one user, still unconfirmed, and the old password is untouched.
+  assert.equal((await usersWithEmail(email)).length, 1);
+  const { data: after } = await adminClient().auth.admin.getUserById(created.data.user!.id);
+  assert.ok(!after.user!.email_confirmed_at);
+  const attempt = await anonClient().auth.signInWithPassword({ email, password });
+  assert.ok(attempt.error, "an unconfirmed email cannot sign in, so it cannot accept");
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === created.data.user!.id));
+  assert.equal((await json(await previewOf(s, token), 200)).accountExists, true);
+});
+
+test("sign-up from expired, cancelled and used links returns 410, unknown tokens 404, with no auth needed", async (t) => {
+  const s = await setup(t);
+  const cancelled = await invitedWithToken(s);
+  const expiring = await invitedWithToken(s);
+  const used = await invitedWithToken(s);
+  const rows = await json(await s.api.requestAs(s.owner, `/api/workspaces/${s.workspace.id}/invitations`), 200);
+  const rowFor = (email: string) => rows.find((r: { email: string }) => r.email === email);
+  await json(await s.api.requestAs(s.owner, `/api/invitations/${rowFor(cancelled.email).id}`, { method: "DELETE" }), 204);
+  const { error } = await adminClient()
+    .from("workspace_invitation")
+    .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq("id", rowFor(expiring.email).id);
+  assert.ifError(error);
+  await json(await signupWith(s, used.token), 201);
+  await json(await acceptAs(s, await signInInvitee(used.email), used.token), 200);
+
+  for (const link of [cancelled, expiring, used]) {
+    assert.equal((await signupWith(s, link.token)).status, 410);
+    if (link !== used) assert.equal((await usersWithEmail(link.email)).length, 0);
+  }
+  assert.equal((await signupWith(s, "no-such-token")).status, 404);
+});
+
+test("sign-up validates name and password and creates no user when refused", async (t) => {
+  const s = await setup(t);
+  const { email, token } = await invitedWithToken(s);
+
+  assert.equal((await signupWith(s, token, { name: "  ", password: "Sup3r-secret-pw!" })).status, 400);
+  assert.equal((await signupWith(s, token, { name: "Nina" })).status, 400);
+  // Password strength is Supabase's policy (the local stack accepts any), so only presence is ours.
+  assert.equal((await signupWith(s, token, { name: "Nina", password: "" })).status, 400);
+  assert.equal((await usersWithEmail(email)).length, 0);
 });

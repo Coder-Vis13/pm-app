@@ -1,27 +1,31 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { acceptInvitation, getInvitePreview } from "@/api/invitation";
+import { acceptInvitation, getInvitePreview, signUpFromInvitation } from "@/api/invitation";
 import { getWorkspaces } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
 import { AuthError } from "@/components/auth/AuthError";
+import { AuthField, PasswordField } from "@/components/auth/AuthField";
 import { LogoLink } from "@/components/brand/LogoLink";
 import { INLINE_LINK_CLASS } from "@/components/link-styles";
 import { Button } from "@/components/ui/button";
-import { APP_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/app-route";
+import { Input } from "@/components/ui/input";
+import { APP_PATH, SIGN_IN_PATH } from "@/lib/app-route";
 import { ApiError } from "@/lib/api-client";
 import { browserStorage, rememberWorkspace } from "@/lib/current-workspace";
 import {
   browserSessionStorage,
   forgetInviteToken,
+  inviteSignUpErrorMessage,
+  inviteSignUpInputError,
   inviteView,
   rememberInviteToken,
 } from "@/lib/invite-page";
 import { queryKeys } from "@/lib/query-keys";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { isRegisteredSession } from "@/lib/session-kind";
-import { signOut } from "@/lib/supabase";
+import { signOut, supabase } from "@/lib/supabase";
 
 /** Public `/invite/:token`: deep links skip the landing page. Sends no Referer, so the token can't leak. */
 function useNoReferrer() {
@@ -76,8 +80,8 @@ export function InvitePage() {
     enabled: registered,
   });
 
-  const joinWorkspace = (workspaceId: string) => {
-    if (session) rememberWorkspace(browserStorage(), session.user.id, workspaceId);
+  const joinWorkspace = (workspaceId: string, userId = session?.user.id) => {
+    if (userId) rememberWorkspace(browserStorage(), userId, workspaceId);
     forgetInviteToken(browserSessionStorage());
     void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces() });
     navigate(APP_PATH, { replace: true });
@@ -87,6 +91,31 @@ export function InvitePage() {
     mutationFn: () => acceptInvitation(token),
     onSuccess: ({ workspaceId }) => joinWorkspace(workspaceId),
   });
+
+  // New invitee: create the confirmed account, sign in with it, then accept, so
+  // they land in the inviting Workspace rather than their own "My Workspace".
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [inputError, setInputError] = useState<string | null>(null);
+  const signUp = useMutation({
+    mutationFn: async () => {
+      const { email } = await signUpFromInvitation(token, { name: name.trim(), password });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.user) throw error ?? new Error("Sign-in failed");
+      const { workspaceId } = await acceptInvitation(token);
+      return { workspaceId, userId: data.user.id };
+    },
+    onSuccess: ({ workspaceId, userId }) => joinWorkspace(workspaceId, userId),
+    // A half-finished attempt may have created the account: show the right view.
+    onError: () => void queryClient.invalidateQueries({ queryKey: ["invite-preview", token] }),
+  });
+  const submitSignUp = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (signUp.isPending) return;
+    const problem = inviteSignUpInputError({ name, password });
+    setInputError(problem);
+    if (!problem) signUp.mutate();
+  };
 
   const settled = !isLoading && !preview.isLoading && (!registered || !workspaces.isLoading);
   const view = inviteView({
@@ -153,16 +182,45 @@ export function InvitePage() {
           <Button render={<Link to={SIGN_IN_PATH} />} nativeButton={false}>
             Sign in
           </Button>
-          {details && !details.accountExists && (
-            <p className="text-sm text-neutral-700">
-              No account yet?{" "}
-              <Link to={SIGN_UP_PATH} className={INLINE_LINK_CLASS}>
-                Create one
-              </Link>{" "}
-              with that email address.
-            </p>
-          )}
         </div>
+      </Frame>
+    );
+  }
+
+  if (view.kind === "sign-up") {
+    const failure =
+      signUp.error instanceof ApiError
+        ? inviteSignUpErrorMessage(signUp.error.status, signUp.error.message)
+        : signUp.isError
+          ? "Couldn't finish signing you in. Please sign in with your new password to accept."
+          : null;
+    return (
+      <Frame>
+        {heading}
+        {summary}
+        <p className="mt-3 text-sm text-neutral-700">
+          Create your account to join. No confirmation email needed: this link already proves the address is yours.
+        </p>
+        <form className="mt-5 flex flex-col gap-4" onSubmit={submitSignUp} noValidate>
+          <AuthField label="Name" htmlFor="invite-name">
+            <Input
+              id="invite-name"
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </AuthField>
+          <PasswordField
+            id="invite-password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+          />
+          {(inputError || failure) && <AuthError>{inputError ?? failure}</AuthError>}
+          <Button type="submit" disabled={signUp.isPending}>
+            {signUp.isPending ? "Joining…" : "Create account and join"}
+          </Button>
+        </form>
       </Frame>
     );
   }

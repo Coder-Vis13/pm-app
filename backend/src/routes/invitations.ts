@@ -9,6 +9,7 @@ import {
   listInvitations,
   previewInvitation,
   resendInvitation,
+  signUpFromInvitation,
 } from "../services/invitationService";
 
 /** Workspace-scoped Invitation routes, mounted at `/api/workspaces/:workspaceId/invitations`. */
@@ -57,6 +58,21 @@ export function publicInvitationRoutes() {
     try {
       res.set("Cache-Control", "no-store");
       res.json(await previewInvitation({ token: req.params.token }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post<{ token: string }>("/by-token/:token/signup", async (req, res, next) => {
+    try {
+      res.set("Cache-Control", "no-store");
+      res.status(201).json(
+        await signUpFromInvitation({
+          token: req.params.token,
+          name: req.body?.name,
+          password: req.body?.password,
+        })
+      );
     } catch (err) {
       next(err);
     }

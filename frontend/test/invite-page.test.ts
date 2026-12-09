@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   forgetInviteToken,
+  inviteSignUpErrorMessage,
+  inviteSignUpInputError,
   inviteView,
   invitePath,
   maskEmail,
@@ -80,4 +82,28 @@ test("the token survives in session storage until it is forgotten", () => {
   forgetInviteToken(storage);
   assert.equal(rememberedInviteToken(storage), null);
   assert.equal(rememberedInviteToken(null), null);
+});
+
+// Invitations ticket 05: inline sign-up for an invitee with no account.
+
+test("signed out with no account for the email, the page offers inline sign-up", () => {
+  const view = inviteView({ preview: { ...preview, accountExists: false }, session: null, memberWorkspaceIds: [] });
+  assert.equal(view.kind, "sign-up");
+});
+
+test("signed out with an existing account (even unconfirmed), the page asks to sign in", () => {
+  assert.equal(inviteView({ preview, session: null, memberWorkspaceIds: [] }).kind, "sign-in");
+});
+
+test("inline sign-up asks for a name and a password only", () => {
+  assert.equal(inviteSignUpInputError({ name: " ", password: "pw" }), "Enter your name.");
+  assert.equal(inviteSignUpInputError({ name: "Nina", password: "" }), "Choose a password.");
+  assert.equal(inviteSignUpInputError({ name: "Nina", password: "pw" }), null);
+});
+
+test("a taken email or dead link from the sign-up call explains itself", () => {
+  assert.match(inviteSignUpErrorMessage(409), /already exists/);
+  assert.match(inviteSignUpErrorMessage(410), /no longer valid/);
+  assert.match(inviteSignUpErrorMessage(400, "Password should be at least 6 characters."), /at least 6/);
+  assert.match(inviteSignUpErrorMessage(500), /Please try again/);
 });

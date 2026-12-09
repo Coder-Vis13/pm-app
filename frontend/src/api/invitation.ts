@@ -8,3 +8,10 @@ export const getInvitePreview = (token: string): Promise<InvitePreview> =>
 /** The signed-in invitee joins the Workspace with the Invitation's Role. */
 export const acceptInvitation = (token: string): Promise<{ workspaceId: string }> =>
   post(`/api/invitations/by-token/${encodeURIComponent(token)}/accept`, {});
+
+/** No sign-in needed: creates the confirmed account for the Invitation's email and returns that email, to sign in with. */
+export const signUpFromInvitation = (
+  token: string,
+  input: { name: string; password: string }
+): Promise<{ email: string }> =>
+  post(`/api/invitations/by-token/${encodeURIComponent(token)}/signup`, input);
