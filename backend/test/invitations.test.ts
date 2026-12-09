@@ -401,3 +401,87 @@ test("Editors, Viewers, outsiders and anonymous callers cannot Resend", async (t
   }
   assert.equal(s.mailer.sent.length, 1);
 });
+
+test("a failed Resend returns 502, keeps the previous link and still holds the cooldown", async (t) => {
+  const attempts: unknown[] = [];
+  const s = await setup(t, {
+    async send(mail) {
+      attempts.push(mail);
+      throw new Error("provider refused the message");
+    },
+  });
+  const oldHash = randomUUID();
+  const { error } = await adminClient()
+    .from("workspace_invitation")
+    .insert({
+      workspace_id: s.workspace.id,
+      email: freshEmail(),
+      token_hash: oldHash,
+      invited_by: s.owner.id,
+      last_sent_at: new Date(Date.now() - 120_000).toISOString(),
+      send_count: 1,
+    });
+  assert.ifError(error);
+  const [row] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+
+  assert.equal((await resendAs(s.api, s.owner, row.id)).status, 502);
+  assert.deepEqual(await tokenHashes(s.workspace.id), [oldHash]);
+  const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  assert.equal(after.status, "pending");
+
+  assert.equal((await resendAs(s.api, s.owner, row.id)).status, 429);
+  assert.equal(attempts.length, 1);
+});
+
+test("a failed Resend of a never-delivered Invitation leaves it Not delivered", async (t) => {
+  const s = await setup(t, failingMailer());
+  const oldHash = randomUUID();
+  const { error } = await adminClient()
+    .from("workspace_invitation")
+    .insert({
+      workspace_id: s.workspace.id,
+      email: freshEmail(),
+      token_hash: oldHash,
+      invited_by: s.owner.id,
+      last_sent_at: null,
+    });
+  assert.ifError(error);
+  const [row] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+
+  assert.equal((await resendAs(s.api, s.owner, row.id)).status, 502);
+
+  const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  assert.equal(after.status, "not_delivered");
+});
+
+test("simultaneous Resends send exactly one email", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+
+  const responses = await Promise.all([1, 2, 3].map(() => resendAs(s.api, s.owner, row.id)));
+  const statuses = responses.map((r: { status: number }) => r.status);
+
+  assert.deepEqual(statuses.sort(), [204, 429, 429]);
+  assert.equal(s.mailer.sent.length, 2);
+});
+
+test("Resend is refused with 429 once the Workspace has sent 50 invitations today", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+  const { error } = await adminClient()
+    .from("workspace_invitation")
+    .insert(
+      Array.from({ length: 50 }, () => ({
+        workspace_id: s.workspace.id,
+        email: freshEmail(),
+        token_hash: randomUUID(),
+        invited_by: s.owner.id,
+        last_sent_at: new Date().toISOString(),
+        send_count: 1,
+      }))
+    );
+  assert.ifError(error);
+
+  assert.equal((await resendAs(s.api, s.owner, row.id)).status, 429);
+  assert.equal(s.mailer.sent.length, 1);
+});

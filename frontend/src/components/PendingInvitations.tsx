@@ -26,7 +26,10 @@ const BADGE_CLASS: Record<WorkspaceInvitation["status"], string> = {
 export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.workspaceInvitations(workspaceId);
-  const invitations = useQuery({ queryKey, queryFn: () => getInvitations(workspaceId) });
+  const invitations = useQuery({
+    queryKey,
+    queryFn: () => getInvitations(workspaceId),
+  });
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyLink = useMutation({
@@ -65,76 +68,82 @@ export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
     <section className="space-y-3" aria-label="Pending Invitations">
       <h2 className="text-sm font-semibold text-foreground">Pending Invitations</h2>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-        {rows.map((invitation) => (
-          <li key={invitation.id} className="flex items-center justify-between gap-4 px-5 py-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate text-sm font-medium text-foreground">
-                  {invitation.email}
-                </span>
-                <Badge variant="outline" className={BADGE_CLASS[invitation.status]}>
-                  {INVITATION_BADGES[invitation.status]}
-                </Badge>
+        {rows.map((invitation) => {
+          const isResending = resend.isPending && resend.variables?.id === invitation.id;
+          const resendFailed = resend.isError && resend.variables?.id === invitation.id;
+          return (
+            <li
+              key={invitation.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {invitation.email}
+                  </span>
+                  <Badge variant="outline" className={BADGE_CLASS[invitation.status]}>
+                    {INVITATION_BADGES[invitation.status]}
+                  </Badge>
+                </div>
+                <p className="truncate text-xs text-muted-foreground">
+                  {ROLE_LABELS[invitation.role]} · Invited by{" "}
+                  {invitation.inviter_name ?? "a teammate"} · {describeLastSent(invitation)}
+                </p>
               </div>
-              <p className="truncate text-xs text-muted-foreground">
-                {ROLE_LABELS[invitation.role]} · Invited by {invitation.inviter_name ?? "a teammate"}{" "}
-                · {describeLastSent(invitation)}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {invitation.status !== "expired" && (
+              <div className="flex shrink-0 items-center gap-1">
+                {invitation.status !== "expired" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={copyLink.isPending}
+                    onClick={() => copyLink.mutate(invitation)}
+                  >
+                    {copiedId === invitation.id ? (
+                      <CheckIcon aria-hidden="true" />
+                    ) : (
+                      <LinkIcon aria-hidden="true" />
+                    )}
+                    {copiedId === invitation.id ? "Copied" : "Copy link"}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={copyLink.isPending}
-                  onClick={() => copyLink.mutate(invitation)}
+                  disabled={isResending}
+                  onClick={() => {
+                    copyLink.reset();
+                    resend.mutate(invitation);
+                  }}
                 >
-                  {copiedId === invitation.id ? (
-                    <CheckIcon aria-hidden="true" />
-                  ) : (
-                    <LinkIcon aria-hidden="true" />
-                  )}
-                  {copiedId === invitation.id ? "Copied" : "Copy link"}
+                  <SendIcon aria-hidden="true" />
+                  {isResending ? "Sending…" : "Resend"}
                 </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => {
+                    cancel.reset();
+                    setPendingCancel(invitation);
+                  }}
+                >
+                  <XIcon aria-hidden="true" />
+                  Cancel
+                </Button>
+              </div>
+              {resendFailed && (
+                <p role="alert" className="w-full text-sm text-red-600">
+                  {errorOf(resend.error, "Resending failed. Please try again.")}
+                </p>
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={resend.isPending}
-                onClick={() => {
-                  copyLink.reset();
-                  resend.mutate(invitation);
-                }}
-              >
-                <SendIcon aria-hidden="true" />
-                {resend.isPending && resend.variables?.id === invitation.id ? "Sending…" : "Resend"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  cancel.reset();
-                  setPendingCancel(invitation);
-                }}
-              >
-                <XIcon aria-hidden="true" />
-                Cancel
-              </Button>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
       {copyLink.error && (
         <p role="alert" className="text-sm text-red-600">
           {errorOf(copyLink.error, "Copying the link failed. Please try again.")}
-        </p>
-      )}
-
-      {resend.error && (
-        <p role="alert" className="text-sm text-red-600">
-          {errorOf(resend.error, "Resending failed. Please try again.")}
         </p>
       )}
 
@@ -144,7 +153,9 @@ export function PendingInvitations({ workspaceId }: { workspaceId: string }) {
           message={`Cancel the Invitation for ${pendingCancel.email}? Their link will stop working.`}
           confirmLabel="Cancel Invitation"
           isSubmitting={cancel.isPending}
-          error={cancel.error ? errorOf(cancel.error, "Cancelling failed. Please try again.") : null}
+          error={
+            cancel.error ? errorOf(cancel.error, "Cancelling failed. Please try again.") : null
+          }
           onConfirm={() => cancel.mutate(pendingCancel)}
           onCancel={() => setPendingCancel(null)}
         />

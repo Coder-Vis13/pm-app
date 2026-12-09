@@ -38,6 +38,63 @@ function throwIfError(error: { message: string } | null): void {
   if (error) throw new AppError(error.message, 500);
 }
 
+interface SendContext {
+  workspaceName: string;
+  ownerId: string;
+  inviterName: string;
+}
+
+/** What every invite email needs: the Workspace and who is inviting ("A teammate" when unnamed). */
+async function loadSendContext(workspaceId: string, actorId: string): Promise<SendContext> {
+  const [{ data: workspace, error: workspaceError }, { data: inviter, error: inviterError }] =
+    await Promise.all([
+      supabase.from("workspace").select("name, owner_user_id").eq("id", workspaceId).maybeSingle(),
+      supabase.from("app_user").select("name").eq("id", actorId).maybeSingle(),
+    ]);
+  throwIfError(workspaceError);
+  throwIfError(inviterError);
+  const row = assertFound(workspace, "Workspace");
+  return {
+    workspaceName: row.name,
+    ownerId: row.owner_user_id,
+    inviterName: inviter?.name ?? "A teammate",
+  };
+}
+
+const expiryFrom = (now: Date) => new Date(now.getTime() + INVITATION_LIFETIME_MS).toISOString();
+
+/** Rotates the Invitation's token (the old link stops working) along with any `fields`; returns the new token. */
+async function rotateToken(invitationId: string, fields: Record<string, unknown> = {}) {
+  const { token, hash } = newToken();
+  const { error } = await supabase
+    .from("workspace_invitation")
+    .update({ ...fields, token_hash: hash })
+    .eq("id", invitationId);
+  throwIfError(error);
+  return token;
+}
+
+/** Records a delivered send. */
+async function recordSent(invitationId: string, sendCount: number, now: Date) {
+  const { error } = await supabase
+    .from("workspace_invitation")
+    .update({ last_sent_at: now.toISOString(), send_count: sendCount + 1 })
+    .eq("id", invitationId);
+  throwIfError(error);
+}
+
+function deliver(
+  mailer: Mailer,
+  context: SendContext,
+  mail: { to: string; token: string; role: RoleType }
+) {
+  return sendInvitationEmail(mailer, {
+    ...mail,
+    inviterName: context.inviterName,
+    workspaceName: context.workspaceName,
+  });
+}
+
 interface OpenInvitation {
   id: string;
   email: string;
@@ -81,16 +138,9 @@ export async function inviteMembers(params: {
 
   await requireSendBudget(workspaceId, valid.length, now);
 
-  const [{ data: workspace, error: workspaceError }, { data: inviter, error: inviterError }] =
-    await Promise.all([
-      supabase.from("workspace").select("name, owner_user_id").eq("id", workspaceId).maybeSingle(),
-      supabase.from("app_user").select("name").eq("id", actorId).maybeSingle(),
-    ]);
-  throwIfError(workspaceError);
-  throwIfError(inviterError);
-  const workspaceRow = assertFound(workspace, "Workspace");
+  const context = await loadSendContext(workspaceId, actorId);
 
-  const memberEmails = await existingMemberEmails(workspaceId, workspaceRow.owner_user_id, valid);
+  const memberEmails = await existingMemberEmails(workspaceId, context.ownerId, valid);
   const openByEmail = await openInvitations(workspaceId, valid);
 
   const results: { email: string; result: InviteResult }[] = [];
@@ -104,9 +154,8 @@ export async function inviteMembers(params: {
       continue;
     }
 
-    const { token, hash } = newToken();
-    const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS).toISOString();
     const open = openByEmail.get(email);
+    let token: string;
     let invitation: { id: string; send_count: number };
 
     if (open) {
@@ -115,28 +164,25 @@ export async function inviteMembers(params: {
         continue;
       }
       // Expired: the same Invitation gets a new token and a new week.
-      const { error } = await supabase
-        .from("workspace_invitation")
-        .update({
-          token_hash: hash,
-          expires_at: expiresAt,
-          role,
-          invited_by: actorId,
-          last_sent_at: null,
-        })
-        .eq("id", open.id);
-      throwIfError(error);
+      token = await rotateToken(open.id, {
+        expires_at: expiryFrom(now),
+        role,
+        invited_by: actorId,
+        last_sent_at: null,
+      });
       invitation = open;
     } else {
+      const fresh = newToken();
+      token = fresh.token;
       const { data, error } = await supabase
         .from("workspace_invitation")
         .insert({
           workspace_id: workspaceId,
           email,
           role,
-          token_hash: hash,
+          token_hash: fresh.hash,
           invited_by: actorId,
-          expires_at: expiresAt,
+          expires_at: expiryFrom(now),
         })
         .select("id, send_count")
         .single();
@@ -149,20 +195,8 @@ export async function inviteMembers(params: {
       invitation = data!;
     }
 
-    const delivered = await sendInvitationEmail(mailer, {
-      to: email,
-      token,
-      role,
-      inviterName: inviter?.name ?? "A teammate",
-      workspaceName: workspaceRow.name,
-    });
-    if (delivered) {
-      const { error } = await supabase
-        .from("workspace_invitation")
-        .update({ last_sent_at: now.toISOString(), send_count: invitation.send_count + 1 })
-        .eq("id", invitation.id);
-      throwIfError(error);
-    }
+    const delivered = await deliver(mailer, context, { to: email, token, role });
+    if (delivered) await recordSent(invitation.id, invitation.send_count, now);
     // An expired Invitation that was re-sent is still reported as already invited.
     const sent: InviteResult = open ? "already_invited" : "invited";
     results.push({ email, result: delivered ? sent : "not_delivered" });
@@ -335,21 +369,19 @@ export async function createInvitationLink(params: {
     throw new AppError("This Invitation has expired; resend it instead", 410);
   }
 
-  const { token, hash } = newToken();
-  const { error } = await supabase
-    .from("workspace_invitation")
-    .update({ token_hash: hash })
-    .eq("id", invitation.id);
-  throwIfError(error);
+  const token = await rotateToken(invitation.id);
   return { url: inviteUrl(token) };
 }
 
 export const RESEND_COOLDOWN_MS = 60 * 1000;
 
 /**
- * Resend: rotates the token, resets expiry to 7 days from now and re-emails.
- * At most once a minute per Invitation (429). A failed send leaves the
- * Invitation as Not delivered (502) and does not start the cooldown.
+ * Resend: re-emails a new link and resets expiry to 7 days from now.
+ * At most once a minute per Invitation (429): the cooldown is claimed with one
+ * conditional update before sending, so concurrent or failed sends cannot
+ * bypass it. The new token is stored only once the email was delivered, so a
+ * refused send (502) leaves the previously delivered link working. A refused
+ * send of a never-delivered Invitation leaves it Not delivered.
  */
 export async function resendInvitation(params: {
   invitationId: string;
@@ -371,48 +403,52 @@ export async function resendInvitation(params: {
   throwIfError(error);
   const invitation = assertFound(data, "Invitation");
   await requireWorkspaceRole(params.actorId, invitation.workspace_id, "admin");
+  await requireSendBudget(invitation.workspace_id, 1, now);
+  const context = await loadSendContext(invitation.workspace_id, params.actorId);
 
-  if (
-    invitation.last_sent_at &&
-    now.getTime() - new Date(invitation.last_sent_at).getTime() < RESEND_COOLDOWN_MS
-  ) {
+  // Claim the cooldown: only one caller can move last_sent_at forward.
+  const claimedAt = now.toISOString();
+  const cutoff = new Date(now.getTime() - RESEND_COOLDOWN_MS).toISOString();
+  const { data: claimed, error: claimError } = await supabase
+    .from("workspace_invitation")
+    .update({ last_sent_at: claimedAt })
+    .eq("id", invitation.id)
+    .is("accepted_at", null)
+    .is("cancelled_at", null)
+    .or(`last_sent_at.is.null,last_sent_at.lte.${cutoff}`)
+    .select("id");
+  throwIfError(claimError);
+  if (!claimed?.length) {
     throw new AppError("This Invitation was sent a moment ago; wait a minute before resending", 429);
   }
-  await requireSendBudget(invitation.workspace_id, 1, now);
-
-  const [{ data: workspace, error: workspaceError }, { data: inviter, error: inviterError }] =
-    await Promise.all([
-      supabase.from("workspace").select("name").eq("id", invitation.workspace_id).maybeSingle(),
-      supabase.from("app_user").select("name").eq("id", params.actorId).maybeSingle(),
-    ]);
-  throwIfError(workspaceError);
-  throwIfError(inviterError);
 
   const { token, hash } = newToken();
+  const delivered = await deliver(params.mailer, context, {
+    to: invitation.email,
+    token,
+    role: invitation.role,
+  });
+  if (!delivered) {
+    if (invitation.last_sent_at === null) {
+      // Never delivered before: stay Not delivered.
+      await supabase
+        .from("workspace_invitation")
+        .update({ last_sent_at: null })
+        .eq("id", invitation.id)
+        .eq("last_sent_at", claimedAt);
+    }
+    throw new AppError("The invitation email could not be delivered", 502);
+  }
+
   const { error: updateError } = await supabase
     .from("workspace_invitation")
     .update({
       token_hash: hash,
-      expires_at: new Date(now.getTime() + INVITATION_LIFETIME_MS).toISOString(),
-      last_sent_at: null,
+      expires_at: expiryFrom(now),
+      send_count: invitation.send_count + 1,
     })
     .eq("id", invitation.id);
   throwIfError(updateError);
-
-  const delivered = await sendInvitationEmail(params.mailer, {
-    to: invitation.email,
-    token,
-    role: invitation.role,
-    inviterName: inviter?.name ?? "A teammate",
-    workspaceName: assertFound(workspace, "Workspace").name,
-  });
-  if (!delivered) throw new AppError("The invitation email could not be delivered", 502);
-
-  const { error: sentError } = await supabase
-    .from("workspace_invitation")
-    .update({ last_sent_at: now.toISOString(), send_count: invitation.send_count + 1 })
-    .eq("id", invitation.id);
-  throwIfError(sentError);
 }
 
 /** Cancel: the Invitation becomes unusable and leaves the open list, so the email can be invited again. */
