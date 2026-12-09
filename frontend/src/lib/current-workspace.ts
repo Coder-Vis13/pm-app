@@ -26,6 +26,14 @@ export interface WorkspaceStorage {
 // Scoped to the user so a different user in the same browser doesn't inherit it.
 const storageKey = (userId: string) => `current-workspace:${userId}`;
 
+export function browserStorage(): WorkspaceStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function recallWorkspace(storage: WorkspaceStorage | null, userId: string): string | null {
   try {
     return storage?.getItem(storageKey(userId)) ?? null;

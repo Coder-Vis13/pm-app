@@ -17,7 +17,7 @@ import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
 import { queryKeys } from "@/lib/query-keys";
 import { EMPTY_ARRAY } from "@/lib/utils";
 
-import type { ProjectOverview } from "@/types/database";
+import type { ProjectOverview, WorkspaceWithRole } from "@/types/database";
 
 import { ProjectMark } from "@/components/project/ProjectMark";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,12 @@ import {
 interface HomePageProps {
   onProjectSelect: (projectId: string) => void;
   onMyTasksSelect: () => void;
-  /** The Workspace picked in the sidebar. */
-  workspaceId?: string;
+  /** The current Workspace, as resolved by the sidebar. */
+  workspace?: WorkspaceWithRole;
 }
 
 export function HomePage({
-  workspaceId: currentWorkspaceId,
+  workspace,
   onProjectSelect,
   onMyTasksSelect,
 }: HomePageProps) {
@@ -51,17 +51,12 @@ export function HomePage({
     queryFn: getWorkspaces,
   });
 
-  const workspace =
-    workspacesQuery.data?.find((item) => item.id === currentWorkspaceId) ??
-    workspacesQuery.data?.[0] ??
-    null;
-  const workspaceId = workspace?.id;
-  const hasWorkspace = (workspacesQuery.data?.length ?? 0) > 0;
+  const hasWorkspace = Boolean(workspace);
 
   const projectsQuery = useQuery({
-    queryKey: queryKeys.projects(workspaceId ?? ""),
-    queryFn: () => getProjects(workspaceId!),
-    enabled: hasWorkspace && Boolean(workspaceId),
+    queryKey: queryKeys.projects(workspace?.id ?? ""),
+    queryFn: () => getProjects(workspace!.id),
+    enabled: hasWorkspace,
   });
 
   const myTasksQuery = useQuery({

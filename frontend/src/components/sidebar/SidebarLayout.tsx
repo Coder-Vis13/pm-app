@@ -75,7 +75,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       case "home":
   return (
     <HomePage
-      workspaceId={workspace?.id}
+      workspace={workspace}
       onProjectSelect={(projectId) =>
         selectNav({
           type: "project",
@@ -130,7 +130,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       default:
   return (
     <HomePage
-      workspaceId={workspace?.id}
+      workspace={workspace}
       onProjectSelect={(projectId) =>
         selectNav({
           type: "project",

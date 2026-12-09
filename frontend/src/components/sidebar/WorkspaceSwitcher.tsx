@@ -2,12 +2,12 @@ import type { WorkspaceWithRole } from "../../types/database";
 
 interface WorkspaceSwitcherProps {
   workspaces: readonly WorkspaceWithRole[];
-  currentId: string | undefined;
-  onSwitch: (workspaceId: string) => void;
+  currentWorkspaceId: string | undefined;
+  onSwitchWorkspace: (workspaceId: string) => void;
 }
 
 /** Shows the current Workspace's name; with several Workspaces, lets you pick one. */
-export function WorkspaceSwitcher({ workspaces, currentId, onSwitch }: WorkspaceSwitcherProps) {
+export function WorkspaceSwitcher({ workspaces, currentWorkspaceId, onSwitchWorkspace }: WorkspaceSwitcherProps) {
   if (workspaces.length === 0) return null;
 
   if (workspaces.length === 1) {
@@ -22,8 +22,8 @@ export function WorkspaceSwitcher({ workspaces, currentId, onSwitch }: Workspace
     <div className="px-3 pb-2">
       <select
         aria-label="Switch workspace"
-        value={currentId ?? ""}
-        onChange={(event) => onSwitch(event.target.value)}
+        value={currentWorkspaceId ?? ""}
+        onChange={(event) => onSwitchWorkspace(event.target.value)}
         className="w-full truncate rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-700"
       >
         {workspaces.map((workspace) => (

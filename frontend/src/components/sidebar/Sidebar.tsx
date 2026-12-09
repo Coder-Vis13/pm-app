@@ -94,8 +94,8 @@ export function Sidebar({
           <SidebarHeader appName={appName} onCollapse={toggleSidebar} />
           <WorkspaceSwitcher
             workspaces={workspaces}
-            currentId={currentWorkspaceId}
-            onSwitch={onSwitchWorkspace}
+            currentWorkspaceId={currentWorkspaceId}
+            onSwitchWorkspace={onSwitchWorkspace}
           />
 
           <nav

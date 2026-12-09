@@ -15,6 +15,7 @@ import {
 import { getWorkspaces } from "../../api/workspace";
 import { useSession } from "../../auth/useSession";
 import {
+  browserStorage,
   pickCurrentWorkspace,
   recallWorkspace,
   rememberWorkspace,
@@ -30,14 +31,6 @@ interface UseSidebarDataOptions {
   onProjectCreated?: (projectId: string) => void;
   onProjectDeleted?: (projectId: string) => void;
   onSectionDeleted?: (projectId: string, sectionId: string) => void;
-}
-
-function browserStorage() {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }
 
 export function useSidebarData({
@@ -57,10 +50,10 @@ export function useSidebarData({
   });
 
   const userId = session?.user.id ?? null;
-  const [pickedId, setPickedId] = useState<{ userId: string; id: string } | null>(null);
+  const [pickedWorkspace, setPickedWorkspace] = useState<{ userId: string; id: string } | null>(null);
   const rememberedId =
-    pickedId && pickedId.userId === userId
-      ? pickedId.id
+    pickedWorkspace && pickedWorkspace.userId === userId
+      ? pickedWorkspace.id
       : userId
         ? recallWorkspace(browserStorage(), userId)
         : null;
@@ -73,7 +66,7 @@ export function useSidebarData({
     (id: string) => {
       if (!userId) return;
       rememberWorkspace(browserStorage(), userId, id);
-      setPickedId({ userId, id });
+      setPickedWorkspace({ userId, id });
     },
     [userId]
   );
