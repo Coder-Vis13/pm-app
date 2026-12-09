@@ -24,6 +24,21 @@ const ROLE_NAME: Record<RoleType, string> = {
 };
 
 /**
+ * Narrows a Role taken from a request body; 400 if it isn't Admin, Editor or
+ * Viewer. Services that set a Role take it as `unknown` and narrow it here, so
+ * routes pass the body value straight through.
+ */
+export function assertRoleType(value: unknown): RoleType {
+  if (!isRoleType(value)) {
+    throw new AppError(
+      `Role must be ${ROLE_NAME.admin}, ${ROLE_NAME.editor} or ${ROLE_NAME.viewer}`,
+      400
+    );
+  }
+  return value;
+}
+
+/**
  * The Workspace Role of `userId` in a Workspace owned by `ownerUserId`, given
  * their Workspace Member row's role (null if they have none).
  * The Workspace Owner always counts as Admin, whatever their row says.

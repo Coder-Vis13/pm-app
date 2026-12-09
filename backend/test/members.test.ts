@@ -130,7 +130,8 @@ test("adding a Project Member with an unknown Role returns 400", async (t) => {
     sendJson("POST", { memberUserId: teammate.id, role: "owner" })
   );
 
-  assert.equal(response.status, 400);
+  const body = await json(response, 400);
+  assert.equal(body.error, "Role must be Admin, Editor or Viewer");
 });
 
 // Membership & Roles ticket 03: a Workspace Admin changes a Member's Workspace
@@ -235,7 +236,7 @@ test("changing a Member to an unknown Workspace Role returns 400", async (t) => 
     const response = await changeWorkspaceRole(api, owner, workspace.id, teammate.id, role);
 
     const body = await json(response, 400);
-    assert.equal(body.error, "Role must be admin, editor or viewer");
+    assert.equal(body.error, "Role must be Admin, Editor or Viewer");
   }
   assert.equal((await workspaceRoles(api, owner, workspace.id))[teammate.id], "editor");
 });

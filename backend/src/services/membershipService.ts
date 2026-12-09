@@ -1,12 +1,11 @@
 import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
 import {
+  assertRoleType,
   getProject,
   requireProjectAccess,
   requireProjectManager,
 } from "./accessService";
-
-const PROJECT_ROLES: readonly string[] = ["admin", "editor", "viewer"];
 
 //Deletes member row + cleans task_assignees for all project tasks
 export async function removeUserFromProject(userId: string, projectId: string) {
@@ -44,13 +43,10 @@ export async function addProjectMember(
   projectId: string,
   actorId: string,
   newUserId: string,
-  role: "admin" | "editor" | "viewer"
+  role: unknown
 ) {
   await requireProjectManager(actorId, projectId);
-
-  if (!PROJECT_ROLES.includes(role)) {
-    throw new AppError("Role must be admin, editor or viewer", 400);
-  }
+  const newRole = assertRoleType(role);
 
   // The DB trigger check_project_member_workspace also blocks this, but as a 500.
   const project = assertFound(await getProject(projectId), "Project");
@@ -72,7 +68,7 @@ export async function addProjectMember(
       {
         project_id: projectId,
         user_id: newUserId,
-        role,
+        role: newRole,
       },
       { onConflict: "project_id,user_id" }
     )

@@ -2,8 +2,8 @@ import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
 import {
+  assertRoleType,
   effectiveWorkspaceRole,
-  isRoleType,
   requireWorkspaceAccess,
   requireWorkspaceRole,
 } from "./accessService";
@@ -147,10 +147,7 @@ export async function changeWorkspaceMemberRole(
   role: unknown
 ) {
   await requireWorkspaceRole(actorId, workspaceId, "admin");
-
-  if (!isRoleType(role)) {
-    throw new AppError("Role must be admin, editor or viewer", 400);
-  }
+  const newRole = assertRoleType(role);
 
   if ((await getWorkspaceOwnerId(workspaceId)) === memberUserId) {
     throw new AppError("The Workspace Owner's Role can't be changed", 403);
@@ -158,7 +155,7 @@ export async function changeWorkspaceMemberRole(
 
   const { data, error } = await supabase
     .from("workspace_members")
-    .update({ role })
+    .update({ role: newRole })
     .eq("workspace_id", workspaceId)
     .eq("user_id", memberUserId)
     .select("id, workspace_id, user_id, role")
