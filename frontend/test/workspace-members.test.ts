@@ -35,19 +35,23 @@ test("each row shows the Member's name, email and Workspace Role, and marks the 
   assert.deepEqual(rows, [
     {
       key: "row-u1",
+      userId: "u1",
       name: "Olive",
       email: "olive@example.com",
       role: "admin",
       isOwner: true,
       isCurrentUser: false,
+      canChangeRole: false,
     },
     {
       key: "row-u2",
+      userId: "u2",
       name: "Ben",
       email: "ben@example.com",
       role: "viewer",
       isOwner: false,
       isCurrentUser: false,
+      canChangeRole: false,
     },
   ]);
 });
@@ -88,3 +92,62 @@ test("a Member with no email, such as a Demo Visitor, shows none", () => {
 
   assert.equal(row.email, null);
 });
+
+// Membership & Roles ticket 03: a Workspace Admin can change every Member's
+// Workspace Role except the Workspace Owner's; everyone else sees Roles read-only.
+
+test("a Workspace Admin can change every Member's Role except the Workspace Owner's", () => {
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ada", "ada@example.com", "admin"),
+      member("u3", "Ben", "ben@example.com", "viewer"),
+    ],
+    "u2"
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.canChangeRole]),
+    [
+      ["Olive", false],
+      ["Ada", true],
+      ["Ben", true],
+    ]
+  );
+});
+
+test("the Workspace Owner can change everyone's Role but their own", () => {
+  const rows = workspaceMemberRows(
+    [
+      member("u1", "Olive", "olive@example.com", "admin", true),
+      member("u2", "Ben", "ben@example.com", "viewer"),
+    ],
+    "u1"
+  );
+
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.canChangeRole]),
+    [
+      ["Olive", false],
+      ["Ben", true],
+    ]
+  );
+});
+
+for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as const) {
+  test(`a Workspace ${roleName} can't change anyone's Role`, () => {
+    const rows = workspaceMemberRows(
+      [
+        member("u1", "Olive", "olive@example.com", "admin", true),
+        member("u2", "Ed", "ed@example.com", role),
+        member("u3", "Ben", "ben@example.com", "viewer"),
+      ],
+      "u2"
+    );
+
+    assert.deepEqual(
+      rows.map((row) => row.canChangeRole),
+      [false, false, false]
+    );
+  });
+}
