@@ -7,6 +7,7 @@ import {
   getWorkspaceById,
   listWorkspaceMembers,
   listWorkspaces,
+  removeWorkspaceMember,
   updateWorkspace,
 } from "../services/workspaceService";
 
@@ -62,6 +63,16 @@ router.patch("/:workspaceId/members/:memberUserId", async (req, res, next) => {
       req.body.role
     );
     res.json(member);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:workspaceId/members/:memberUserId", async (req, res, next) => {
+  try {
+    const userId = getUserId(req);
+    await removeWorkspaceMember(req.params.workspaceId, userId, req.params.memberUserId);
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

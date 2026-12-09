@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import type { RoleType } from "../src/types/database";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
-import { createEmptyProject } from "./support/projects";
+import { createEmptyProject, createProject, createTaskIn } from "./support/projects";
 import { adminClient, createRegisteredUser, type TestUser } from "./support/users";
 
 // Ticket 20: the Project Members dialog behind "Edit team" lists the
@@ -253,4 +253,162 @@ test("changing the Workspace Role of someone who isn't a Workspace Member return
   const body = await json(response, 404);
   assert.equal(body.error, "Workspace Member not found");
   assert.equal(outsider.id in (await workspaceRoles(api, owner, workspace.id)), false);
+});
+
+// Membership & Roles ticket 04: remove a Member, or leave a Workspace.
+
+function removeWorkspaceMember(api: TestApi, actor: TestUser, workspaceId: string, memberId: string) {
+  return api.requestAs(actor, `/api/workspaces/${workspaceId}/members/${memberId}`, { method: "DELETE" });
+}
+
+/** Makes existing user `user` a Member of `workspaceId` with `role`. */
+async function addWorkspaceMember(workspaceId: string, user: TestUser, role: RoleType) {
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .insert({ id: randomUUID(), workspace_id: workspaceId, user_id: user.id, role });
+  assert.ifError(error);
+}
+
+/** Makes `user` a Project Member and Assignee of a new Task in `project`; returns the Task. */
+async function involveInProject(
+  api: TestApi,
+  owner: TestUser,
+  user: TestUser,
+  project: { projectId: string; sectionId: string }
+) {
+  await json(
+    await api.requestAs(
+      owner,
+      `/api/projects/${project.projectId}/members`,
+      sendJson("POST", { memberUserId: user.id, role: "editor" })
+    ),
+    201
+  );
+  const task = await createTaskIn(api, owner, project, "Write the brief");
+  await json(
+    await api.requestAs(
+      owner,
+      `/api/tasks/${task.id}/assignees`,
+      sendJson("POST", { assigneeId: user.id, expectedUpdatedAt: task.updated_at })
+    ),
+    201
+  );
+  return task;
+}
+
+test("a Workspace Admin removes a Member, who disappears from the list and loses access to the Projects", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProject(api, owner, "Roadmap");
+  const admin = await workspaceMember(project.workspaceId, "admin");
+  const teammate = await workspaceMember(project.workspaceId, "editor");
+  await json(await api.requestAs(teammate, `/api/projects/${project.projectId}`), 200);
+
+  await json(await removeWorkspaceMember(api, admin, project.workspaceId, teammate.id), 204);
+
+  assert.deepEqual(await workspaceRoles(api, owner, project.workspaceId), {
+    [owner.id]: "admin",
+    [admin.id]: "admin",
+  });
+  assert.equal((await api.requestAs(teammate, `/api/projects/${project.projectId}`)).status, 403);
+});
+
+test("removing a Member also removes their Project memberships and Task assignments there, but keeps their Task History", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const project = await createProject(api, owner, "Roadmap");
+  const teammate = await workspaceMember(project.workspaceId, "editor");
+  const task = await involveInProject(api, owner, teammate, project);
+  // The teammate's own edit gives them Task History.
+  const current = await json(await api.requestAs(owner, `/api/tasks/${task.id}`), 200);
+  await json(
+    await api.requestAs(
+      teammate,
+      `/api/tasks/${task.id}`,
+      sendJson("PATCH", { title: "Edited", expectedUpdatedAt: current.updated_at })
+    ),
+    200
+  );
+  const historyOf = async (user: TestUser) => {
+    const { data, error } = await adminClient().from("task_history").select("id").eq("actor_id", user.id);
+    assert.ifError(error);
+    return (data ?? []).length;
+  };
+  const historyBefore = await historyOf(teammate);
+  assert.ok(historyBefore > 0);
+
+  await json(await removeWorkspaceMember(api, owner, project.workspaceId, teammate.id), 204);
+
+  const projectMembers = await json(await api.requestAs(owner, `/api/projects/${project.projectId}/members`), 200);
+  assert.deepEqual(projectMembers.map((row: { user_id: string }) => row.user_id), [owner.id]);
+  const assignees = await json(await api.requestAs(owner, `/api/tasks/${task.id}/assignees`), 200);
+  assert.deepEqual(assignees, []);
+  assert.equal(await historyOf(teammate), historyBefore);
+});
+
+test("removing a Member from one Workspace leaves their membership in another untouched", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const ownerA = await createRegisteredUser();
+  const ownerB = await createRegisteredUser();
+  const projectA = await createProject(api, ownerA, "A's Project");
+  const projectB = await createProject(api, ownerB, "B's Project");
+  const shared = await workspaceMember(projectA.workspaceId, "editor");
+  await addWorkspaceMember(projectB.workspaceId, shared, "editor");
+  const task = await involveInProject(api, ownerB, shared, projectB);
+
+  await json(await removeWorkspaceMember(api, ownerA, projectA.workspaceId, shared.id), 204);
+
+  assert.equal((await workspaceRoles(api, ownerB, projectB.workspaceId))[shared.id], "editor");
+  const projectMembers = await json(await api.requestAs(ownerB, `/api/projects/${projectB.projectId}/members`), 200);
+  assert.ok(projectMembers.some((row: { user_id: string }) => row.user_id === shared.id));
+  const assignees = await json(await api.requestAs(ownerB, `/api/tasks/${task.id}/assignees`), 200);
+  assert.equal(assignees.length, 1);
+});
+
+test("the Workspace Owner can't be removed, not even by an Admin, and can't leave", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+  const admin = await workspaceMember(workspace.id, "admin");
+
+  for (const actor of [admin, owner]) {
+    const body = await json(await removeWorkspaceMember(api, actor, workspace.id, owner.id), 403);
+    assert.equal(body.error, "The Workspace Owner can't be removed or leave the Workspace");
+  }
+  assert.equal((await workspaceRoles(api, owner, workspace.id))[owner.id], "admin");
+});
+
+for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as const) {
+  test(`a Workspace ${roleName} can't remove someone else, but can leave`, async (t) => {
+    const api = await startApi();
+    t.after(api.close);
+    const owner = await createRegisteredUser();
+    const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+    const actor = await workspaceMember(workspace.id, role);
+    const teammate = await workspaceMember(workspace.id, "editor");
+
+    const denied = await json(await removeWorkspaceMember(api, actor, workspace.id, teammate.id), 403);
+    assert.equal(denied.error, "This action needs the Workspace Admin role or higher");
+    assert.equal((await workspaceRoles(api, owner, workspace.id))[teammate.id], "editor");
+
+    await json(await removeWorkspaceMember(api, actor, workspace.id, actor.id), 204);
+
+    const roles = await workspaceRoles(api, owner, workspace.id);
+    assert.equal(roles[actor.id], undefined);
+    assert.equal(roles[teammate.id], "editor");
+  });
+}
+
+test("removing someone who isn't a Workspace Member returns 404", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const stranger = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+
+  assert.equal((await removeWorkspaceMember(api, owner, workspace.id, stranger.id)).status, 404);
 });
