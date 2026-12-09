@@ -9,12 +9,12 @@
 
 **Blocked by:** 01, 02
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] API test: a Workspace Admin changes a Member's Role; GET Members reflects it
-- [ ] API test: a Workspace Editor or Viewer trying to change a Role gets 403
-- [ ] API test: changing the Owner's Role gets 403
-- [ ] API test: an unknown Role gets 400; a target who isn't a Member gets 404
-- [ ] API test: a Member demoted to Viewer then can't create a Project
+- [x] API test: a Workspace Admin changes a Member's Role; GET Members reflects it
+- [x] API test: a Workspace Editor or Viewer trying to change a Role gets 403
+- [x] API test: changing the Owner's Role gets 403
+- [x] API test: an unknown Role gets 400; a target who isn't a Member gets 404
+- [x] API test: a Member demoted to Viewer then can't create a Project
 - [ ] Manual: as Admin, the Role select works and persists across reload; non-Admins see no select
 - [ ] Manual: in a Demo Workspace, a Persona's Role can be changed

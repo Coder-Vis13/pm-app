@@ -10,7 +10,7 @@ Scope: the Membership & Roles phase only. Invitations come next, in their own fo
 
 ## Next up
 
-03 (In Progress). 04 and 05 are also unblocked.
+04 (blocked by 01, 02, both Done). 05 is also unblocked.
 
 ## Sequence
 
@@ -20,7 +20,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 |---|---|---|---|
 | 01 | [Workspace Roles are enforced: a Workspace Viewer can't create Projects](issues/01-enforce-workspace-roles.md) | none | Done |
 | 02 | [Workspace settings → Members page (read-only)](issues/02-workspace-members-page.md) | none | Done |
-| 03 | [Change a Member's Workspace Role](issues/03-change-workspace-role.md) | 01, 02 | In Progress |
+| 03 | [Change a Member's Workspace Role](issues/03-change-workspace-role.md) | 01, 02 | Done |
 | 04 | [Remove a Member, or leave a Workspace](issues/04-remove-member-or-leave.md) | 01, 02 | Not Started |
 | 05 | [Workspace switcher that remembers the current Workspace](issues/05-workspace-switcher.md) | 02 | Not Started |
 
@@ -37,3 +37,4 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 - 2026-12-09: Started 02 on integration branch `feature/membership-roles`.
 - 2026-12-09: 02 Done. Sidebar "Members" opens Workspace settings → Members. The members API now returns `is_owner` and reports the Workspace Owner's Role as Admin (so the Project Members dialog also treats the Owner as Admin). Shared `ROLE_LABELS` in `frontend/src/lib/role-labels.ts`. Manual checks pending (owner).
 - 2026-12-09: Started 03 on integration branch `feature/membership-roles`.
+- 2026-12-09: 03 Done. `PATCH /api/workspaces/:workspaceId/members/:memberUserId` changes a Member's Workspace Role (Workspace Admin only; the Workspace Owner's Role can't be changed). Shared `assertRoleType` in `accessService` and a shared `RoleSelect` component, used on the Members page and in the Project Members dialog. A non-Owner Admin can demote themselves. Manual checks pending (owner). The pre-existing failure in `demo.test.ts` ("seeded Project's Health is no worse than before ticket 24") is date-dependent and not caused by 03.
