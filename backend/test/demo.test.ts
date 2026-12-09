@@ -616,6 +616,25 @@ test("the five Personas are Workspace Members; the fifth can be added to Atlas a
   assert.deepEqual(await listMembers(), atlasMembers);
 });
 
+test("the Demo Visitor can change a Persona's Workspace Role", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+  const { workspaceId } = await setUpDemo(api, demoVisitor);
+
+  await json(
+    await api.requestAs(
+      demoVisitor,
+      `/api/workspaces/${workspaceId}/members/${NOAH}`,
+      sendJson("PATCH", { role: "editor" })
+    ),
+    200
+  );
+
+  const members = await json(await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}/members`), 200);
+  assert.equal(rolesByUser(members)[NOAH], "editor");
+});
+
 test("after Atlas is deleted, setup does not re-create it", async (t) => {
   const api = await startApi();
   t.after(api.close);
@@ -691,13 +710,16 @@ test("reset reverts the Personas' Workspace Roles and the Workspace name", async
   t.after(api.close);
   const demoVisitor = await createAnonymousUser();
   const { workspaceId } = await setUpDemo(api, demoVisitor);
-  // No endpoint changes Workspace Roles yet, so change them directly.
-  const { error } = await adminClient()
-    .from("workspace_members")
-    .update({ role: "viewer" })
-    .eq("workspace_id", workspaceId)
-    .in("user_id", [PRIYA, MATEO]);
-  assert.ifError(error);
+  for (const persona of [PRIYA, MATEO]) {
+    await json(
+      await api.requestAs(
+        demoVisitor,
+        `/api/workspaces/${workspaceId}/members/${persona}`,
+        sendJson("PATCH", { role: "viewer" })
+      ),
+      200
+    );
+  }
   await json(
     await api.requestAs(demoVisitor, `/api/workspaces/${workspaceId}`, sendJson("PATCH", { name: "Renamed" })),
     200
