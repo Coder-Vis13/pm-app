@@ -134,6 +134,25 @@ export async function listWorkspaceMembers(workspaceId: string, userId: string) 
   }));
 }
 
+/** Sets `memberUserId`'s Workspace Role to `role` and returns their Workspace Member row. */
+export async function changeWorkspaceMemberRole(
+  workspaceId: string,
+  actorId: string,
+  memberUserId: string,
+  role: RoleType
+) {
+  const { data, error } = await supabase
+    .from("workspace_members")
+    .update({ role })
+    .eq("workspace_id", workspaceId)
+    .eq("user_id", memberUserId)
+    .select("id, workspace_id, user_id, role")
+    .maybeSingle();
+
+  if (error) throw new AppError(error.message, 500);
+  return assertFound(data, "Workspace Member");
+}
+
 export async function createWorkspace(userId: string, name: string) {
   const { data: workspace, error } = await supabase
     .from("workspace")

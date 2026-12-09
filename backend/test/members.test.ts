@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "crypto";
-import { startApi } from "./support/api";
+import type { RoleType } from "../src/types/database";
+import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
 import { createEmptyProject } from "./support/projects";
-import { adminClient, createRegisteredUser } from "./support/users";
+import { adminClient, createRegisteredUser, type TestUser } from "./support/users";
 
 // Ticket 20: the Project Members dialog behind "Edit team" lists the
 // Workspace's Members to add from, and adds them through the Project-member API.
@@ -130,4 +131,61 @@ test("adding a Project Member with an unknown Role returns 400", async (t) => {
   );
 
   assert.equal(response.status, 400);
+});
+
+// Membership & Roles ticket 03: a Workspace Admin changes a Member's Workspace
+// Role; the Workspace Owner's Role can't be changed.
+
+/** A new user who is a Member of `workspaceId` with `role`. */
+async function workspaceMember(workspaceId: string, role: RoleType): Promise<TestUser> {
+  const member = await createRegisteredUser();
+  // No API adds Workspace Members yet (Invitations will), so add the Member directly.
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .insert({ id: randomUUID(), workspace_id: workspaceId, user_id: member.id, role });
+  assert.ifError(error);
+  return member;
+}
+
+function changeWorkspaceRole(
+  api: TestApi,
+  actor: TestUser,
+  workspaceId: string,
+  memberUserId: string,
+  role: string
+) {
+  return api.requestAs(
+    actor,
+    `/api/workspaces/${workspaceId}/members/${memberUserId}`,
+    sendJson("PATCH", { role })
+  );
+}
+
+/** Each Member's Workspace Role, by user ID, as GET Members reports it to `user`. */
+async function workspaceRoles(api: TestApi, user: TestUser, workspaceId: string) {
+  const members = await json(await api.requestAs(user, `/api/workspaces/${workspaceId}/members`), 200);
+  return Object.fromEntries(
+    members.map((member: { user_id: string; role: string }) => [member.user_id, member.role])
+  );
+}
+
+test("a Workspace Admin changes a Member's Workspace Role and the Members list shows it", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+  const admin = await workspaceMember(workspace.id, "admin");
+  const teammate = await workspaceMember(workspace.id, "editor");
+
+  const updated = await json(
+    await changeWorkspaceRole(api, admin, workspace.id, teammate.id, "viewer"),
+    200
+  );
+
+  assert.equal(updated.role, "viewer");
+  assert.deepEqual(await workspaceRoles(api, owner, workspace.id), {
+    [owner.id]: "admin",
+    [admin.id]: "admin",
+    [teammate.id]: "viewer",
+  });
 });

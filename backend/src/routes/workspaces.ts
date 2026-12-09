@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getUserId } from "../utils/auth";
 import {
+  changeWorkspaceMemberRole,
   createWorkspace,
   deleteWorkspace,
   getWorkspaceById,
@@ -46,6 +47,21 @@ router.get("/:workspaceId/members", async (req, res, next) => {
     const userId = getUserId(req);
     const members = await listWorkspaceMembers(req.params.workspaceId, userId);
     res.json(members);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch("/:workspaceId/members/:memberUserId", async (req, res, next) => {
+  try {
+    const userId = getUserId(req);
+    const member = await changeWorkspaceMemberRole(
+      req.params.workspaceId,
+      userId,
+      req.params.memberUserId,
+      req.body.role
+    );
+    res.json(member);
   } catch (err) {
     next(err);
   }
