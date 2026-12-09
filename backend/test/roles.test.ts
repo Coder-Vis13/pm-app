@@ -83,6 +83,29 @@ test("the Workspace Owner counts as Admin, whatever their Workspace Member row s
   await json(await createProjectAs(api, owner, workspace.id), 201);
 });
 
+test("a Workspace Editor demoted to Viewer can't create a Project from then on", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const workspace = await ownedWorkspace(api, owner);
+  const member = await workspaceMember(workspace.id, "editor");
+  await json(await createProjectAs(api, member, workspace.id, "Before"), 201);
+
+  await json(
+    await api.requestAs(
+      owner,
+      `/api/workspaces/${workspace.id}/members/${member.id}`,
+      sendJson("PATCH", { role: "viewer" })
+    ),
+    200
+  );
+
+  const body = await json(await createProjectAs(api, member, workspace.id, "After"), 403);
+  assert.equal(body.error, "This action needs the Workspace Editor role or higher");
+  const projects = await json(await api.requestAs(owner, `/api/projects/workspace/${workspace.id}`), 200);
+  assert.deepEqual(projects.map((project: { name: string }) => project.name), ["Before"]);
+});
+
 test("the Workspace list tells the caller their Workspace Role", async (t) => {
   const api = await startApi();
   t.after(api.close);
