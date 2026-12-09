@@ -165,6 +165,44 @@ export async function changeWorkspaceMemberRole(
   return assertFound(data, "Workspace Member");
 }
 
+function throwIfError(error: { message: string } | null): void {
+  if (error) throw new AppError(error.message, 500);
+}
+
+/** Drops `userId`'s Task assignments and Project memberships in `workspaceId`'s Projects. */
+async function removeAssignmentsAndProjectMemberships(workspaceId: string, userId: string) {
+  const { data: projects, error: projectError } = await supabase
+    .from("project")
+    .select("id")
+    .eq("workspace_id", workspaceId);
+  throwIfError(projectError);
+  const projectIds = (projects ?? []).map((project) => project.id);
+  if (projectIds.length === 0) return;
+
+  const { data: tasks, error: taskError } = await supabase
+    .from("task")
+    .select("id")
+    .in("project_id", projectIds);
+  throwIfError(taskError);
+  const taskIds = (tasks ?? []).map((task) => task.id);
+
+  if (taskIds.length > 0) {
+    const { error } = await supabase
+      .from("task_assignees")
+      .delete()
+      .eq("user_id", userId)
+      .in("task_id", taskIds);
+    throwIfError(error);
+  }
+
+  const { error } = await supabase
+    .from("project_members")
+    .delete()
+    .eq("user_id", userId)
+    .in("project_id", projectIds);
+  throwIfError(error);
+}
+
 /**
  * Removes `memberUserId` from the Workspace: a Workspace Admin removes anyone,
  * and any Member removes themselves (leave). The Workspace Owner can never go.
@@ -191,47 +229,17 @@ export async function removeWorkspaceMember(
     .eq("workspace_id", workspaceId)
     .eq("user_id", memberUserId)
     .maybeSingle();
-  if (memberError) throw new AppError(memberError.message, 500);
+  throwIfError(memberError);
   assertFound(member, "Workspace Member");
 
-  const { data: projects, error: projectError } = await supabase
-    .from("project")
-    .select("id")
-    .eq("workspace_id", workspaceId);
-  if (projectError) throw new AppError(projectError.message, 500);
-  const projectIds = (projects ?? []).map((project) => project.id);
-
-  if (projectIds.length > 0) {
-    const { data: tasks, error: taskError } = await supabase
-      .from("task")
-      .select("id")
-      .in("project_id", projectIds);
-    if (taskError) throw new AppError(taskError.message, 500);
-    const taskIds = (tasks ?? []).map((task) => task.id);
-
-    if (taskIds.length > 0) {
-      const { error } = await supabase
-        .from("task_assignees")
-        .delete()
-        .eq("user_id", memberUserId)
-        .in("task_id", taskIds);
-      if (error) throw new AppError(error.message, 500);
-    }
-
-    const { error } = await supabase
-      .from("project_members")
-      .delete()
-      .eq("user_id", memberUserId)
-      .in("project_id", projectIds);
-    if (error) throw new AppError(error.message, 500);
-  }
+  await removeAssignmentsAndProjectMemberships(workspaceId, memberUserId);
 
   const { error } = await supabase
     .from("workspace_members")
     .delete()
     .eq("workspace_id", workspaceId)
     .eq("user_id", memberUserId);
-  if (error) throw new AppError(error.message, 500);
+  throwIfError(error);
 }
 
 export async function createWorkspace(userId: string, name: string) {
