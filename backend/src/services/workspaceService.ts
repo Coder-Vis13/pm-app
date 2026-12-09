@@ -1,7 +1,11 @@
 import { randomUUID } from "crypto";
 import { supabase } from "../lib/supabaseClient";
 import { AppError, assertFound } from "../lib/errors";
-import { effectiveWorkspaceRole, requireWorkspaceAccess } from "./accessService";
+import {
+  effectiveWorkspaceRole,
+  requireWorkspaceAccess,
+  requireWorkspaceRole,
+} from "./accessService";
 import type { RoleType } from "../types/database";
 
 /** The Workspace Owner's user ID; 404 if the Workspace doesn't exist. */
@@ -141,6 +145,8 @@ export async function changeWorkspaceMemberRole(
   memberUserId: string,
   role: RoleType
 ) {
+  await requireWorkspaceRole(actorId, workspaceId, "admin");
+
   const { data, error } = await supabase
     .from("workspace_members")
     .update({ role })

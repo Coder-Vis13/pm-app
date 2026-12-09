@@ -189,3 +189,20 @@ test("a Workspace Admin changes a Member's Workspace Role and the Members list s
     [teammate.id]: "viewer",
   });
 });
+
+for (const [role, roleName] of [["editor", "Editor"], ["viewer", "Viewer"]] as const) {
+  test(`a Workspace ${roleName} can't change a Member's Workspace Role`, async (t) => {
+    const api = await startApi();
+    t.after(api.close);
+    const owner = await createRegisteredUser();
+    const [workspace] = await json(await api.requestAs(owner, "/api/workspaces"), 200);
+    const actor = await workspaceMember(workspace.id, role);
+    const teammate = await workspaceMember(workspace.id, "editor");
+
+    const response = await changeWorkspaceRole(api, actor, workspace.id, teammate.id, "admin");
+
+    const body = await json(response, 403);
+    assert.equal(body.error, "This action needs the Workspace Admin role or higher");
+    assert.equal((await workspaceRoles(api, owner, workspace.id))[teammate.id], "editor");
+  });
+}
