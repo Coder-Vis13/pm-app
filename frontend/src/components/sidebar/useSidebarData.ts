@@ -13,6 +13,8 @@ import {
   updateSection as apiUpdateSection,
 } from "../../api/section";
 import { getWorkspaces } from "../../api/workspace";
+import { useSession } from "../../auth/useSession";
+import { pickCurrentWorkspace } from "../../lib/current-workspace";
 import { queryKeys } from "../../lib/query-keys";
 import { EMPTY_ARRAY } from "../../lib/utils";
 import { canCreateProject } from "../../lib/workspace-roles";
@@ -32,6 +34,7 @@ export function useSidebarData({
   onSectionDeleted,
 }: UseSidebarDataOptions = {}) {
   const queryClient = useQueryClient();
+  const { session } = useSession();
   const [isMutating, setIsMutating] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const isMutatingRef = useRef(false);
@@ -41,7 +44,7 @@ export function useSidebarData({
     queryFn: getWorkspaces,
   });
 
-  const workspace = workspacesQuery.data?.[0];
+  const workspace = pickCurrentWorkspace(workspacesQuery.data, session?.user.id ?? null);
   const workspaceId = workspace?.id ?? null;
 
   const projectsQuery = useQuery({
