@@ -13,7 +13,7 @@ export interface WorkspaceMemberRow {
   isOwner: boolean;
   /** Whether this row is the signed-in user. */
   isCurrentUser: boolean;
-  /** Whether the signed-in user may change this Workspace Role: Workspace Admins may, except the Owner's. */
+  /** Whether the signed-in user may change this Workspace Role: Workspace Admins may, except the Workspace Owner's. */
   canChangeRole: boolean;
 }
 
