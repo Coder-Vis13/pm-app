@@ -11,10 +11,17 @@ import historyRoutes from "./routes/history";
 import metricsRoutes from "./routes/metrics";
 import insightsRoutes from "./routes/insights";
 import demoRoutes from "./routes/demo";
+import { workspaceInvitationRoutes } from "./routes/invitations";
+import { mailerFromEnv, type Mailer } from "./lib/mailer";
 import { supabase } from "./lib/supabaseClient";
 
 
-export function createApp() {
+export interface AppOptions {
+  /** Sends Invitation emails; defaults to the Mailer the environment selects. */
+  mailer?: Mailer;
+}
+
+export function createApp({ mailer = mailerFromEnv() }: AppOptions = {}) {
   const app = express();
 
   app.use(cors());
@@ -33,6 +40,7 @@ export function createApp() {
 
   app.use(requireUser);
 
+  app.use("/api/workspaces/:workspaceId/invitations", workspaceInvitationRoutes(mailer));
   app.use("/api/workspaces", workspaceRoutes);
   app.use("/api/projects", projectRoutes);
   app.use("/api/projects/:projectId/sections", sectionRoutes);

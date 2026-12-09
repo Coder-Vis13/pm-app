@@ -1,5 +1,6 @@
 import { get, post, patch, del } from "../lib/api-client";
 import type {
+  InviteMembersResponse,
   RoleType,
   Workspace,
   WorkspaceMember,
@@ -42,7 +43,16 @@ const changeWorkspaceMemberRole = (
 const removeWorkspaceMember = (workspaceId: string, memberUserId: string) =>
   del(`/api/workspaces/${workspaceId}/members/${memberUserId}`);
 
+/** Workspace Admin only: one Invitation per address, with a result for each. */
+const inviteMembers = (
+  workspaceId: string,
+  emails: string[],
+  role: RoleType
+): Promise<InviteMembersResponse> =>
+  post(`/api/workspaces/${workspaceId}/invitations`, { emails, role });
+
 export {
+  inviteMembers,
   changeWorkspaceMemberRole,
   removeWorkspaceMember,
   getWorkspaces,

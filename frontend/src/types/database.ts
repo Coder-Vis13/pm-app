@@ -46,6 +46,18 @@ export interface WorkspaceMemberWithUser
   app_user?: (Omit<AppUser, "email"> & { email: string | null }) | null;
 }
 
+/** What happened to one address in `POST /api/workspaces/:workspaceId/invitations`. */
+export type InviteResult =
+  | "invited"
+  | "already_member"
+  | "already_invited"
+  | "invalid_email"
+  | "not_delivered";
+
+export interface InviteMembersResponse {
+  results: { email: string; result: InviteResult }[];
+}
+
 export interface Project {
   id: string;
   name: string;

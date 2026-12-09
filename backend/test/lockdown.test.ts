@@ -22,6 +22,7 @@ const tables = [
   "task_dependencies",
   "task_history",
   "workspace",
+  "workspace_invitation",
   "workspace_members",
 ];
 
@@ -32,6 +33,8 @@ async function restSelect(table: string, accessToken: string): Promise<unknown[]
       Authorization: `Bearer ${accessToken}`,
     },
   });
+  // A table the browser roles have no privileges on at all (workspace_invitation) answers 401 or 403.
+  if (table === "workspace_invitation" && (res.status === 401 || res.status === 403)) return [];
   assert.equal(res.status, 200, `${table}: ${await res.clone().text()}`);
   return res.json();
 }

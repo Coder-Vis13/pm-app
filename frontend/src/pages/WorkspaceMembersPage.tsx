@@ -7,6 +7,7 @@ import {
   removeWorkspaceMember,
 } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
+import { InviteMembersDialog } from "@/components/InviteMembersDialog";
 import { RoleSelect } from "@/components/RoleSelect";
 import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { inviteButtonState } from "@/lib/invite-members";
 import { queryKeys } from "@/lib/query-keys";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
@@ -59,11 +62,11 @@ const REMOVAL_COPY = {
  * Workspace settings → Members: who has access to the Workspace, with their
  * Workspace Role. A Workspace Admin can change every Role but the Workspace
  * Owner's and remove Members; any Member but the Owner can leave. Everyone
- * else sees Roles read-only. Invitations will live here too.
+ * else sees Roles read-only. A Workspace Admin can also invite people by email.
  */
 export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMembersPageProps) {
   const workspaceId = workspace?.id;
-  const { session } = useSession();
+  const { session, isAnonymous } = useSession();
   const currentUserId = session?.user.id ?? null;
   const queryClient = useQueryClient();
 
@@ -120,20 +123,42 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
   }
 
   const rows = workspaceMemberRows(membersQuery.data ?? [], currentUserId);
+  const invite = inviteButtonState({
+    isAdmin: rows.some((row) => row.isCurrentUser && row.role === "admin"),
+    // A Workspace owned by a Demo Visitor is a Demo Workspace.
+    isDemo: isAnonymous,
+  });
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   return (
     <div className="p-8">
       <div className="space-y-6">
-        <header className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Workspace settings{workspace ? ` · ${workspace.name}` : ""}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Members
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Everyone with access to this Workspace, and their Workspace Role.
-          </p>
+        <header className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Workspace settings{workspace ? ` · ${workspace.name}` : ""}
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              Members
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Everyone with access to this Workspace, and their Workspace Role.
+            </p>
+          </div>
+          {invite.visible && workspaceId && (
+            <Tooltip>
+              <TooltipTrigger
+                delay={0}
+                closeOnClick={false}
+                render={<span className="inline-flex" tabIndex={invite.disabled ? 0 : undefined} />}
+              >
+                <Button disabled={invite.disabled} onClick={() => setInviteOpen(true)}>
+                  Invite members
+                </Button>
+              </TooltipTrigger>
+              {invite.tooltip && <TooltipContent>{invite.tooltip}</TooltipContent>}
+            </Tooltip>
+          )}
         </header>
 
         {membersQuery.error ? (
@@ -221,6 +246,15 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
           </p>
         )}
       </div>
+
+      {workspaceId && (
+        <InviteMembersDialog
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
+          workspaceId={workspaceId}
+          workspaceName={workspaceName}
+        />
+      )}
 
       {pendingRemoval && (
         <SidebarConfirmDialog

@@ -1,0 +1,246 @@
+import { createHash, randomBytes } from "crypto";
+import { supabase } from "../lib/supabaseClient";
+import { AppError, assertFound } from "../lib/errors";
+import type { Mailer } from "../lib/mailer";
+import { assertRoleType, requireWorkspaceRole } from "./accessService";
+import type { RoleType } from "../types/database";
+
+export const MAX_EMAILS_PER_REQUEST = 20;
+export const MAX_SENDS_PER_WORKSPACE_PER_DAY = 50;
+const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type InviteResult =
+  | "invited"
+  | "already_member"
+  | "already_invited"
+  | "invalid_email"
+  | "not_delivered";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+function isValidEmail(email: string) {
+  return email.length <= 254 && EMAIL_PATTERN.test(email);
+}
+
+/** A fresh token (32 random bytes) and the sha256 hash that is stored in its place. */
+function newToken() {
+  const token = randomBytes(32).toString("base64url");
+  return { token, hash: createHash("sha256").update(token).digest("hex") };
+}
+
+function inviteUrl(token: string) {
+  const base = (process.env.FRONTEND_URL ?? "http://localhost:5173").replace(/\/$/, "");
+  return `${base}/invite/${token}`;
+}
+
+function throwIfError(error: { message: string } | null): void {
+  if (error) throw new AppError(error.message, 500);
+}
+
+interface OpenInvitation {
+  id: string;
+  email: string;
+  expires_at: string;
+  send_count: number;
+}
+
+/**
+ * A Workspace Admin invites each of `rawEmails` to the Workspace with `rawRole`
+ * (default Editor). Returns one result per distinct address. The invite email
+ * is sent after the database write; a failed send keeps the Invitation.
+ */
+export async function inviteMembers(params: {
+  workspaceId: string;
+  actorId: string;
+  actorIsAnonymous: boolean;
+  rawEmails: unknown;
+  rawRole: unknown;
+  mailer: Mailer;
+  now?: Date;
+}): Promise<{ results: { email: string; result: InviteResult }[] }> {
+  const { workspaceId, actorId, mailer } = params;
+  const now = params.now ?? new Date();
+
+  if (params.actorIsAnonymous) {
+    throw new AppError("Create an account to invite teammates", 403);
+  }
+  await requireWorkspaceRole(actorId, workspaceId, "admin");
+
+  const role = params.rawRole === undefined ? "editor" : assertRoleType(params.rawRole);
+  const { rawEmails } = params;
+  if (!Array.isArray(rawEmails) || rawEmails.length === 0 || !rawEmails.every((e) => typeof e === "string")) {
+    throw new AppError("emails must be a non-empty list of email addresses", 400);
+  }
+  if (rawEmails.length > MAX_EMAILS_PER_REQUEST) {
+    throw new AppError(`Invite at most ${MAX_EMAILS_PER_REQUEST} emails at a time`, 400);
+  }
+
+  const emails = [...new Set(rawEmails.map((email: string) => email.trim().toLowerCase()))];
+  const valid = emails.filter(isValidEmail);
+
+  await requireSendBudget(workspaceId, valid.length, now);
+
+  const [{ data: workspace, error: workspaceError }, { data: inviter, error: inviterError }] =
+    await Promise.all([
+      supabase.from("workspace").select("name, owner_user_id").eq("id", workspaceId).maybeSingle(),
+      supabase.from("app_user").select("name").eq("id", actorId).maybeSingle(),
+    ]);
+  throwIfError(workspaceError);
+  throwIfError(inviterError);
+  const workspaceRow = assertFound(workspace, "Workspace");
+
+  const memberEmails = await existingMemberEmails(workspaceId, workspaceRow.owner_user_id, valid);
+  const openByEmail = await openInvitations(workspaceId, valid);
+
+  const results: { email: string; result: InviteResult }[] = [];
+  for (const email of emails) {
+    if (!isValidEmail(email)) {
+      results.push({ email, result: "invalid_email" });
+      continue;
+    }
+    if (memberEmails.has(email)) {
+      results.push({ email, result: "already_member" });
+      continue;
+    }
+
+    const { token, hash } = newToken();
+    const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS).toISOString();
+    const open = openByEmail.get(email);
+    let invitation: { id: string; send_count: number };
+
+    if (open) {
+      if (new Date(open.expires_at) > now) {
+        results.push({ email, result: "already_invited" });
+        continue;
+      }
+      // Expired: the same Invitation gets a new token and a new week.
+      const { error } = await supabase
+        .from("workspace_invitation")
+        .update({
+          token_hash: hash,
+          expires_at: expiresAt,
+          role,
+          invited_by: actorId,
+          last_sent_at: null,
+        })
+        .eq("id", open.id);
+      throwIfError(error);
+      invitation = open;
+    } else {
+      const { data, error } = await supabase
+        .from("workspace_invitation")
+        .insert({
+          workspace_id: workspaceId,
+          email,
+          role,
+          token_hash: hash,
+          invited_by: actorId,
+          expires_at: expiresAt,
+        })
+        .select("id, send_count")
+        .single();
+      if (error?.code === "23505") {
+        // A concurrent request created the open Invitation first.
+        results.push({ email, result: "already_invited" });
+        continue;
+      }
+      throwIfError(error);
+      invitation = data!;
+    }
+
+    const delivered = await sendInvitationEmail(mailer, {
+      to: email,
+      token,
+      role,
+      inviterName: inviter?.name ?? "A teammate",
+      workspaceName: workspaceRow.name,
+    });
+    if (delivered) {
+      const { error } = await supabase
+        .from("workspace_invitation")
+        .update({ last_sent_at: now.toISOString(), send_count: invitation.send_count + 1 })
+        .eq("id", invitation.id);
+      throwIfError(error);
+    }
+    // An expired Invitation that was re-sent is still reported as already invited.
+    const sent: InviteResult = open ? "already_invited" : "invited";
+    results.push({ email, result: delivered ? sent : "not_delivered" });
+  }
+
+  return { results };
+}
+
+/** 429 when sending to `count` more addresses would pass the Workspace's daily cap. */
+async function requireSendBudget(workspaceId: string, count: number, now: Date) {
+  const since = new Date(now.getTime() - DAY_MS).toISOString();
+  const { count: sentToday, error } = await supabase
+    .from("workspace_invitation")
+    .select("id", { count: "exact", head: true })
+    .eq("workspace_id", workspaceId)
+    .gte("last_sent_at", since);
+  throwIfError(error);
+  if ((sentToday ?? 0) + count > MAX_SENDS_PER_WORKSPACE_PER_DAY) {
+    throw new AppError(
+      `This Workspace can send at most ${MAX_SENDS_PER_WORKSPACE_PER_DAY} invitations a day`,
+      429
+    );
+  }
+}
+
+/** Which of `emails` already belong to a Member (or the Owner) of the Workspace. */
+async function existingMemberEmails(workspaceId: string, ownerId: string, emails: string[]) {
+  if (emails.length === 0) return new Set<string>();
+  const { data: users, error } = await supabase
+    .from("app_user")
+    .select("id, email")
+    .in("email", emails);
+  throwIfError(error);
+  if (!users?.length) return new Set<string>();
+
+  const { data: members, error: memberError } = await supabase
+    .from("workspace_members")
+    .select("user_id")
+    .eq("workspace_id", workspaceId)
+    .in("user_id", users.map((user) => user.id));
+  throwIfError(memberError);
+
+  const memberIds = new Set([ownerId, ...(members ?? []).map((member) => member.user_id)]);
+  return new Set(users.filter((user) => memberIds.has(user.id)).map((user) => user.email!));
+}
+
+async function openInvitations(workspaceId: string, emails: string[]) {
+  const byEmail = new Map<string, OpenInvitation>();
+  if (emails.length === 0) return byEmail;
+  const { data, error } = await supabase
+    .from("workspace_invitation")
+    .select("id, email, expires_at, send_count")
+    .eq("workspace_id", workspaceId)
+    .in("email", emails)
+    .is("accepted_at", null)
+    .is("cancelled_at", null);
+  throwIfError(error);
+  for (const row of data ?? []) byEmail.set(row.email, row);
+  return byEmail;
+}
+
+/** Sends the invite email; false when the provider could not take it. The token is never logged. */
+async function sendInvitationEmail(
+  mailer: Mailer,
+  mail: { to: string; token: string; role: RoleType; inviterName: string; workspaceName: string }
+): Promise<boolean> {
+  try {
+    await mailer.send({
+      to: mail.to,
+      subject: `${mail.inviterName} invited you to ${mail.workspaceName}`,
+      text:
+        `${mail.inviterName} invited you to join the ${mail.workspaceName} Workspace as ${mail.role}.\n\n` +
+        `Accept the invitation: ${inviteUrl(mail.token)}\n\n` +
+        `The link works once, only for ${mail.to}, and expires in 7 days.`,
+    });
+    return true;
+  } catch (err) {
+    console.error("Invitation email was not delivered:", err instanceof Error ? err.message : "unknown error");
+    return false;
+  }
+}

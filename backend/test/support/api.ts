@@ -1,5 +1,5 @@
 import type { AddressInfo } from "node:net";
-import { createApp } from "../../src/app";
+import { createApp, type AppOptions } from "../../src/app";
 import type { TestUser } from "./users";
 
 export interface TestApi {
@@ -11,8 +11,8 @@ export interface TestApi {
 }
 
 /** Starts `createApp()` on an ephemeral port. Close it in `t.after`. */
-export async function startApi(): Promise<TestApi> {
-  const server = createApp().listen(0);
+export async function startApi(options?: AppOptions): Promise<TestApi> {
+  const server = createApp(options).listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const { port } = server.address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;
