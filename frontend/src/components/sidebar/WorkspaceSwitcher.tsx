@@ -1,7 +1,7 @@
 import type { WorkspaceWithRole } from "../../types/database";
 
 interface WorkspaceSwitcherProps {
-  workspaces: WorkspaceWithRole[];
+  workspaces: readonly WorkspaceWithRole[];
   currentId: string | undefined;
   onSwitch: (workspaceId: string) => void;
 }

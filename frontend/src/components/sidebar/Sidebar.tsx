@@ -13,7 +13,7 @@ import { cn } from "./sidebar-utils";
 interface SidebarProps {
   state: SidebarState;
   projects: ProjectWithSections[];
-  workspaces: WorkspaceWithRole[];
+  workspaces: readonly WorkspaceWithRole[];
   currentWorkspaceId?: string;
   onSwitchWorkspace: (workspaceId: string) => void;
   /** False for a Workspace Viewer, who can't create Projects; hides New project. */
