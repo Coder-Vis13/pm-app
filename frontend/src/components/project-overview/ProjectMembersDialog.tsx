@@ -6,6 +6,7 @@ import { addProjectMember, removeProjectMember } from "@/api/project";
 import { getProjectMembers } from "@/api/user";
 import { getWorkspaceMembers } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
+import { RoleSelect } from "@/components/RoleSelect";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,14 +33,6 @@ interface ProjectMembersDialogProps {
   onOpenChange: (open: boolean) => void;
   projectId: string;
   workspaceId?: string | null;
-}
-
-const ROLES: RoleType[] = ["admin", "editor", "viewer"];
-
-const ROLE_ITEMS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
-
-function isRole(value: unknown): value is RoleType {
-  return typeof value === "string" && (ROLES as string[]).includes(value);
 }
 
 function errorMessage(error: unknown): string {
@@ -167,31 +160,12 @@ export function ProjectMembersDialog({
                     </div>
 
                     {editable ? (
-                      <Select
+                      <RoleSelect
                         value={member.role}
-                        items={ROLE_ITEMS}
-                        onValueChange={(value) => {
-                          if (isRole(value) && value !== member.role) {
-                            saveMember.mutate({ userId, role: value });
-                          }
-                        }}
+                        onChange={(role) => saveMember.mutate({ userId, role })}
                         disabled={busy}
-                      >
-                        <SelectTrigger
-                          size="sm"
-                          className="w-28 border-neutral-200 text-xs"
-                          aria-label={`Role of ${member.app_user?.name ?? "member"}`}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLES.map((role) => (
-                            <SelectItem key={role} value={role}>
-                              {ROLE_LABELS[role]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        ariaLabel={`Role of ${member.app_user?.name ?? "member"}`}
+                      />
                     ) : (
                       <span className="w-28 text-xs text-neutral-500">
                         {ROLE_LABELS[member.role]}
@@ -254,29 +228,12 @@ export function ProjectMembersDialog({
                     </SelectContent>
                   </Select>
 
-                  <Select
+                  <RoleSelect
                     value={newMemberRole}
-                    items={ROLE_ITEMS}
-                    onValueChange={(value) => {
-                      if (isRole(value)) setNewMemberRole(value);
-                    }}
+                    onChange={setNewMemberRole}
                     disabled={busy}
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      className="w-28 border-neutral-200 text-xs"
-                      aria-label="Role for the new member"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ROLES.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {ROLE_LABELS[role]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    ariaLabel="Role for the new member"
+                  />
 
                   <Button
                     size="sm"

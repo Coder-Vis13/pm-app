@@ -2,14 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { changeWorkspaceMemberRole, getWorkspaceMembers } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
+import { RoleSelect } from "@/components/RoleSelect";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -24,14 +18,6 @@ import { workspaceMemberRows } from "@/lib/workspace-members";
 import type { RoleType, Workspace } from "@/types/database";
 
 import { ErrorState, LoadingState } from "./section-task-ui";
-
-const ROLES: RoleType[] = ["admin", "editor", "viewer"];
-
-const ROLE_ITEMS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
-
-function isRole(value: unknown): value is RoleType {
-  return typeof value === "string" && (ROLES as string[]).includes(value);
-}
 
 interface WorkspaceMembersPageProps {
   /** The current Workspace; undefined while it loads. */
@@ -123,31 +109,12 @@ export function WorkspaceMembersPage({ workspace }: WorkspaceMembersPageProps) {
                     </TableCell>
                     <TableCell className="px-4 text-neutral-600">
                       {row.canChangeRole && row.userId ? (
-                        <Select
+                        <RoleSelect
                           value={row.role}
-                          items={ROLE_ITEMS}
-                          onValueChange={(value) => {
-                            if (isRole(value) && value !== row.role) {
-                              changeRole.mutate({ userId: row.userId!, role: value });
-                            }
-                          }}
+                          onChange={(role) => changeRole.mutate({ userId: row.userId!, role })}
                           disabled={changeRole.isPending}
-                        >
-                          <SelectTrigger
-                            size="sm"
-                            className="w-28 border-neutral-200 text-xs"
-                            aria-label={`Workspace Role of ${row.name}`}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ROLES.map((role) => (
-                              <SelectItem key={role} value={role}>
-                                {ROLE_LABELS[role]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          ariaLabel={`Workspace Role of ${row.name}`}
+                        />
                       ) : (
                         ROLE_LABELS[row.role]
                       )}
