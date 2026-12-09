@@ -10,6 +10,8 @@ import {
   SIGN_UP_PATH,
   type AppRouteState,
 } from "./lib/app-route";
+import { INVITE_PATH_PREFIX } from "./lib/invite-page";
+import { InvitePage } from "./pages/InvitePage";
 import { LandingPage } from "./pages/LandingPage";
 import { SignInPage } from "./pages/SignInPage";
 import { SignUpPage } from "./pages/SignUpPage";
@@ -36,6 +38,7 @@ function App() {
         <Route path={SIGN_IN_PATH} element={<SignInPage />} />
         <Route path={SIGN_UP_PATH} element={<SignUpPage />} />
       </Route>
+      <Route path={`${INVITE_PATH_PREFIX}/:token`} element={<InvitePage />} />
       <Route
         path={`${APP_PATH}/*`}
         element={

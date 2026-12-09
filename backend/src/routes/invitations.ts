@@ -2,10 +2,12 @@ import { Router } from "express";
 import { getUserId, isAnonymous } from "../utils/auth";
 import type { Mailer } from "../lib/mailer";
 import {
+  acceptInvitation,
   cancelInvitation,
   createInvitationLink,
   inviteMembers,
   listInvitations,
+  previewInvitation,
   resendInvitation,
 } from "../services/invitationService";
 
@@ -47,11 +49,41 @@ export function workspaceInvitationRoutes(mailer: Mailer) {
   return router;
 }
 
+/** Token routes that need no sign-in (the token is the credential); mounted before `requireUser`. */
+export function publicInvitationRoutes() {
+  const router = Router();
+
+  router.get<{ token: string }>("/by-token/:token", async (req, res, next) => {
+    try {
+      res.set("Cache-Control", "no-store");
+      res.json(await previewInvitation({ token: req.params.token }));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}
+
 /** Invitation-scoped routes for Workspace Admins, mounted at `/api/invitations`. */
 export function invitationRoutes(mailer: Mailer) {
   const router = Router();
 
-  router.post<{ id: string }>("/:id/link", async (req, res, next) => {
+  router.post<{ token: string }>("/by-token/:token/accept", async (req, res, next) => {
+    try {
+      res.json(
+        await acceptInvitation({
+          token: req.params.token,
+          userId: getUserId(req),
+          isAnonymous: isAnonymous(req),
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post<{ id: string }>("/:id/link",async (req, res, next) => {
     try {
       res.json(
         await createInvitationLink({

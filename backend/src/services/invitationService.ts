@@ -469,3 +469,137 @@ export async function cancelInvitation(params: {
     .is("cancelled_at", null);
   throwIfError(error);
 }
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export type InvitationLinkStatus = "pending" | "expired" | "cancelled" | "used";
+
+interface TokenInvitation {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: RoleType;
+  expires_at: string;
+  accepted_at: string | null;
+  cancelled_at: string | null;
+  inviter: { name: string | null } | { name: string | null }[] | null;
+  workspace: { name: string } | { name: string }[] | null;
+}
+
+const one = <T>(value: T | T[] | null): T | null => (Array.isArray(value) ? (value[0] ?? null) : value);
+
+/** The Invitation behind `token` (404 when no Invitation has it). */
+async function getInvitationByToken(token: string): Promise<TokenInvitation> {
+  const { data, error } = await supabase
+    .from("workspace_invitation")
+    .select(
+      "id, workspace_id, email, role, expires_at, accepted_at, cancelled_at, inviter:app_user!workspace_invitation_invited_by_fkey(name), workspace:workspace_id(name)"
+    )
+    .eq("token_hash", hashToken(token))
+    .maybeSingle();
+  throwIfError(error);
+  return assertFound(data as TokenInvitation | null, "Invitation");
+}
+
+function linkStatus(invitation: TokenInvitation, now: Date): InvitationLinkStatus {
+  if (invitation.accepted_at) return "used";
+  if (invitation.cancelled_at) return "cancelled";
+  if (new Date(invitation.expires_at) <= now) return "expired";
+  return "pending";
+}
+
+/** `ab@x.com` becomes `a**@x.com`: enough to recognise, not enough to learn. */
+function maskEmail(email: string) {
+  const [local, domain] = email.split("@");
+  return `${local[0]}${"*".repeat(Math.max(local.length - 1, 2))}@${domain}`;
+}
+
+export interface InvitationPreview {
+  /** Lets a Member who reopens the link go straight to the Workspace. */
+  workspaceId: string;
+  workspaceName: string;
+  inviterName: string;
+  role: RoleType;
+  maskedEmail: string;
+  status: InvitationLinkStatus;
+  accountExists: boolean;
+}
+
+/**
+ * The signed-in, non-anonymous caller accepts the Invitation behind `token`
+ * and joins its Workspace with the Invitation's Role (never one from the
+ * request), without any Project Role. The caller's confirmed email must be the
+ * Invitation's. One conditional update claims the Invitation, so of concurrent
+ * accepts exactly one succeeds; the rest get 410. A caller who is already a
+ * Member keeps their Role. Errors: 404 unknown token, 410 expired / cancelled /
+ * used (for anyone), 403 anonymous or wrong account.
+ */
+export async function acceptInvitation(params: {
+  token: string;
+  userId: string;
+  isAnonymous: boolean;
+  now?: Date;
+}): Promise<{ workspaceId: string }> {
+  const now = params.now ?? new Date();
+  if (params.isAnonymous) {
+    throw new AppError("Leave the demo and sign in with your own account to accept", 403);
+  }
+  const invitation = await getInvitationByToken(params.token);
+  if (linkStatus(invitation, now) !== "pending") {
+    throw new AppError("This invitation is no longer valid", 410);
+  }
+
+  const { data: authUser, error: authError } = await supabase.auth.admin.getUserById(params.userId);
+  if (authError) throw new AppError(authError.message, 500);
+  const user = authUser.user;
+  if (!user?.email_confirmed_at || user.email?.trim().toLowerCase() !== invitation.email) {
+    throw new AppError("This invitation was sent to a different email address", 403);
+  }
+
+  const { data: claimed, error: claimError } = await supabase
+    .from("workspace_invitation")
+    .update({ accepted_at: now.toISOString(), accepted_by: params.userId })
+    .eq("id", invitation.id)
+    .is("accepted_at", null)
+    .is("cancelled_at", null)
+    .gt("expires_at", now.toISOString())
+    .select("id");
+  throwIfError(claimError);
+  if (!claimed?.length) throw new AppError("This invitation is no longer valid", 410);
+
+  const { error: joinError } = await supabase
+    .from("workspace_members")
+    .upsert(
+      { workspace_id: invitation.workspace_id, user_id: params.userId, role: invitation.role },
+      { onConflict: "workspace_id,user_id", ignoreDuplicates: true }
+    );
+  if (joinError) {
+    // Give the Invitation back so the invitee can try again.
+    await supabase
+      .from("workspace_invitation")
+      .update({ accepted_at: null, accepted_by: null })
+      .eq("id", invitation.id);
+    throw new AppError(joinError.message, 500);
+  }
+  return { workspaceId: invitation.workspace_id };
+}
+
+/** What the invite page shows its token holder; needs no sign-in. */
+export async function previewInvitation(params: { token: string; now?: Date }): Promise<InvitationPreview> {
+  const invitation = await getInvitationByToken(params.token);
+  const { data: account, error } = await supabase
+    .from("app_user")
+    .select("id")
+    .eq("email", invitation.email)
+    .maybeSingle();
+  throwIfError(error);
+  return {
+    workspaceId: invitation.workspace_id,
+    workspaceName: one(invitation.workspace)?.name ?? "",
+    inviterName: one(invitation.inviter)?.name ?? "A teammate",
+    role: invitation.role,
+    maskedEmail: maskEmail(invitation.email),
+    status: linkStatus(invitation, params.now ?? new Date()),
+    accountExists: account !== null,
+  };
+}

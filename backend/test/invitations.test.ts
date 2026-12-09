@@ -485,3 +485,142 @@ test("Resend is refused with 429 once the Workspace has sent 50 invitations toda
   assert.equal((await resendAs(s.api, s.owner, row.id)).status, 429);
   assert.equal(s.mailer.sent.length, 1);
 });
+
+// Invitations ticket 04: open an invite link and accept it.
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+
+const previewOf = (s: Setup, token: string) => s.api.request(`/api/invitations/by-token/${token}`);
+const acceptAs = (s: Setup, user: TestUser, token: string) =>
+  s.api.requestAs(user, `/api/invitations/by-token/${token}/accept`, { method: "POST" });
+
+/** Invites `invitee` (or a fresh address) and returns the token from the email. */
+async function invitedWithToken(s: Setup, role = "editor", invitee?: { email: string }) {
+  const email = invitee?.email ?? freshEmail();
+  await json(await s.inviteAs(s.owner, [email], role), 200);
+  const mail = s.mailer.sent[s.mailer.sent.length - 1];
+  assert.equal(mail.to, email);
+  return { email, token: mail.text.match(/\/invite\/([\w-]+)/)![1] };
+}
+
+const membersOf = async (s: Setup, user: TestUser = s.owner) =>
+  json(await s.api.requestAs(user, `/api/workspaces/${s.workspace.id}/members`), 200);
+
+test("the preview needs only the token and shows a masked email", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "viewer", invitee);
+  const stranger = await invitedWithToken(s);
+
+  const body = await json(await previewOf(s, token), 200);
+  const other = await json(await previewOf(s, stranger.token), 200);
+
+  assert.equal(body.workspaceName, s.workspace.name);
+  assert.equal(body.workspaceId, s.workspace.id);
+  assert.equal(body.inviterName, "Olive Owner");
+  assert.equal(body.role, "viewer");
+  assert.equal(body.status, "pending");
+  assert.equal(body.accountExists, true);
+  assert.equal(other.accountExists, false);
+  assert.match(body.maskedEmail, /^.\*+@/);
+  assert.ok(!JSON.stringify(body).includes(invitee.email));
+  assert.ok(!JSON.stringify(body).includes(invitee.email.split("@")[0]));
+  assert.equal((await previewOf(s, "no-such-token")).status, 404);
+});
+
+test("accepting joins with the invited Role and no Project memberships", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "viewer", invitee);
+
+  const body = await json(await acceptAs(s, invitee, token), 200);
+
+  assert.deepEqual(body, { workspaceId: s.workspace.id });
+  const members = await membersOf(s);
+  const joined = members.find((m: { user_id: string }) => m.user_id === invitee.id);
+  assert.equal(joined?.role, "viewer");
+  const { data: projectRows } = await adminClient()
+    .from("project_members")
+    .select("id")
+    .eq("user_id", invitee.id);
+  assert.deepEqual(projectRows, []);
+  assert.equal((await json(await previewOf(s, token), 200)).status, "used");
+});
+
+test("the wrong account and anonymous callers get 403 and nothing changes", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "editor", invitee);
+  const other = await createRegisteredUser();
+  const visitor = await createAnonymousUser();
+
+  assert.equal((await acceptAs(s, other, token)).status, 403);
+  assert.equal((await acceptAs(s, visitor, token)).status, 403);
+  assert.equal((await s.api.request(`/api/invitations/by-token/${token}/accept`, { method: "POST" })).status, 401);
+
+  assert.equal((await json(await previewOf(s, token), 200)).status, "pending");
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === other.id));
+});
+
+test("a used link is gone for someone else (410) and for a second accept", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "editor", invitee);
+  const other = await createRegisteredUser();
+  await json(await acceptAs(s, invitee, token), 200);
+
+  assert.equal((await acceptAs(s, other, token)).status, 410);
+  assert.equal((await acceptAs(s, invitee, token)).status, 410);
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === other.id));
+});
+
+test("an existing Member accepting keeps their Role", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "viewer", invitee);
+  // They joined another way (as an Admin) after being invited.
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .insert({ id: randomUUID(), workspace_id: s.workspace.id, user_id: invitee.id, role: "admin" });
+  assert.ifError(error);
+
+  assert.deepEqual(await json(await acceptAs(s, invitee, token), 200), { workspaceId: s.workspace.id });
+
+  const members = await membersOf(s);
+  const rows = members.filter((m: { user_id: string }) => m.user_id === invitee.id);
+  assert.deepEqual(rows.map((m: { role: string }) => m.role), ["admin"]);
+});
+
+test("cancelled and expired links return 410, unknown tokens 404", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const cancelled = await invitedWithToken(s, "editor", invitee);
+  const [row] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
+  await json(await s.api.requestAs(s.owner, `/api/invitations/${row.id}`, { method: "DELETE" }), 204);
+  const expiring = await invitedWithToken(s, "editor", invitee);
+  const { error } = await adminClient()
+    .from("workspace_invitation")
+    .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq("workspace_id", s.workspace.id)
+    .is("cancelled_at", null);
+  assert.ifError(error);
+
+  assert.equal((await acceptAs(s, invitee, cancelled.token)).status, 410);
+  assert.equal((await acceptAs(s, invitee, expiring.token)).status, 410);
+  assert.equal((await acceptAs(s, invitee, "no-such-token")).status, 404);
+  assert.equal((await json(await previewOf(s, cancelled.token), 200)).status, "cancelled");
+  assert.equal((await json(await previewOf(s, expiring.token), 200)).status, "expired");
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === invitee.id));
+});
+
+test("simultaneous accepts: exactly one succeeds", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "editor", invitee);
+
+  const responses = await Promise.all([1, 2, 3, 4].map(() => acceptAs(s, invitee, token)));
+
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 410, 410, 410]);
+  const members = await membersOf(s);
+  assert.equal(members.filter((m: { user_id: string }) => m.user_id === invitee.id).length, 1);
+});

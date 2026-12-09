@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router";
 import { APP_PATH } from "../lib/app-route";
+import { browserSessionStorage, invitePath, rememberedInviteToken } from "../lib/invite-page";
 import { isRegisteredSession } from "../lib/session-kind";
 import { useSession } from "./useSession";
 
@@ -16,6 +17,10 @@ export function RedirectIfSignedIn() {
   if (isLoading) return null;
   // The hash is dropped on purpose: `RequireSession` sends a refused
   // confirmation link to `/signup`, so keeping it would loop.
-  if (isRegisteredSession(session)) return <Navigate to={APP_PATH} replace />;
+  if (isRegisteredSession(session)) {
+    // Someone who left an invite link to sign in goes back to it.
+    const inviteToken = rememberedInviteToken(browserSessionStorage());
+    return <Navigate to={inviteToken ? invitePath(inviteToken) : APP_PATH} replace />;
+  }
   return <Outlet />;
 }

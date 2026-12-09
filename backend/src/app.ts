@@ -11,7 +11,7 @@ import historyRoutes from "./routes/history";
 import metricsRoutes from "./routes/metrics";
 import insightsRoutes from "./routes/insights";
 import demoRoutes from "./routes/demo";
-import { invitationRoutes, workspaceInvitationRoutes } from "./routes/invitations";
+import { invitationRoutes, publicInvitationRoutes, workspaceInvitationRoutes } from "./routes/invitations";
 import { mailerFromEnv, type Mailer } from "./lib/mailer";
 import { supabase } from "./lib/supabaseClient";
 
@@ -37,6 +37,9 @@ export function createApp({ mailer = mailerFromEnv() }: AppOptions = {}) {
     }
     res.json({ ok: true });
   });
+
+  // Token routes: the token is the credential, so these skip sign-in.
+  app.use("/api/invitations", publicInvitationRoutes());
 
   app.use(requireUser);
 
