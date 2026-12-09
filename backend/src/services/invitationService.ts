@@ -244,3 +244,121 @@ async function sendInvitationEmail(
     return false;
   }
 }
+
+export type InvitationStatus = "pending" | "expired" | "not_delivered";
+
+export interface InvitationListItem {
+  id: string;
+  email: string;
+  role: RoleType;
+  status: InvitationStatus;
+  invited_by: string;
+  inviter_name: string | null;
+  created_at: string;
+  last_sent_at: string | null;
+  expires_at: string;
+}
+
+function requireNotAnonymous(isAnonymous: boolean) {
+  if (isAnonymous) throw new AppError("Create an account to manage invitations", 403);
+}
+
+/** The open (not accepted, not cancelled) Invitation `id`, or 404. */
+async function getOpenInvitation(id: string) {
+  const { data, error } = await supabase
+    .from("workspace_invitation")
+    .select("id, workspace_id, expires_at")
+    .eq("id", id)
+    .is("accepted_at", null)
+    .is("cancelled_at", null)
+    .maybeSingle();
+  throwIfError(error);
+  return assertFound(data, "Invitation");
+}
+
+/** Open Invitations of a Workspace with a derived status and the inviter's name. Never tokens. */
+export async function listInvitations(params: {
+  workspaceId: string;
+  actorId: string;
+  actorIsAnonymous: boolean;
+  now?: Date;
+}): Promise<InvitationListItem[]> {
+  const now = params.now ?? new Date();
+  requireNotAnonymous(params.actorIsAnonymous);
+  await requireWorkspaceRole(params.actorId, params.workspaceId, "admin");
+
+  const { data, error } = await supabase
+    .from("workspace_invitation")
+    .select(
+      "id, email, role, invited_by, created_at, last_sent_at, expires_at, inviter:app_user!workspace_invitation_invited_by_fkey(name)"
+    )
+    .eq("workspace_id", params.workspaceId)
+    .is("accepted_at", null)
+    .is("cancelled_at", null)
+    .order("created_at", { ascending: false });
+  throwIfError(error);
+
+  return (data ?? []).map((row) => {
+    const inviter = Array.isArray(row.inviter) ? row.inviter[0] : row.inviter;
+    const status: InvitationStatus =
+      new Date(row.expires_at) <= now
+        ? "expired"
+        : row.last_sent_at === null
+          ? "not_delivered"
+          : "pending";
+    return {
+      id: row.id,
+      email: row.email,
+      role: row.role,
+      status,
+      invited_by: row.invited_by,
+      inviter_name: inviter?.name ?? null,
+      created_at: row.created_at,
+      last_sent_at: row.last_sent_at,
+      expires_at: row.expires_at,
+    };
+  });
+}
+
+/** Copy link: rotates the token (the old link stops working) and returns the new link. */
+export async function createInvitationLink(params: {
+  invitationId: string;
+  actorId: string;
+  actorIsAnonymous: boolean;
+  now?: Date;
+}): Promise<{ url: string }> {
+  const now = params.now ?? new Date();
+  requireNotAnonymous(params.actorIsAnonymous);
+  const invitation = await getOpenInvitation(params.invitationId);
+  await requireWorkspaceRole(params.actorId, invitation.workspace_id, "admin");
+  if (new Date(invitation.expires_at) <= now) {
+    throw new AppError("This Invitation has expired; resend it instead", 410);
+  }
+
+  const { token, hash } = newToken();
+  const { error } = await supabase
+    .from("workspace_invitation")
+    .update({ token_hash: hash })
+    .eq("id", invitation.id);
+  throwIfError(error);
+  return { url: inviteUrl(token) };
+}
+
+/** Cancel: the Invitation becomes unusable and leaves the open list, so the email can be invited again. */
+export async function cancelInvitation(params: {
+  invitationId: string;
+  actorId: string;
+  actorIsAnonymous: boolean;
+}): Promise<void> {
+  requireNotAnonymous(params.actorIsAnonymous);
+  const invitation = await getOpenInvitation(params.invitationId);
+  await requireWorkspaceRole(params.actorId, invitation.workspace_id, "admin");
+
+  const { error } = await supabase
+    .from("workspace_invitation")
+    .update({ cancelled_at: new Date().toISOString() })
+    .eq("id", invitation.id)
+    .is("accepted_at", null)
+    .is("cancelled_at", null);
+  throwIfError(error);
+}

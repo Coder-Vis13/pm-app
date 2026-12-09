@@ -11,7 +11,7 @@ import historyRoutes from "./routes/history";
 import metricsRoutes from "./routes/metrics";
 import insightsRoutes from "./routes/insights";
 import demoRoutes from "./routes/demo";
-import { workspaceInvitationRoutes } from "./routes/invitations";
+import { invitationRoutes, workspaceInvitationRoutes } from "./routes/invitations";
 import { mailerFromEnv, type Mailer } from "./lib/mailer";
 import { supabase } from "./lib/supabaseClient";
 
@@ -41,6 +41,7 @@ export function createApp({ mailer = mailerFromEnv() }: AppOptions = {}) {
   app.use(requireUser);
 
   app.use("/api/workspaces/:workspaceId/invitations", workspaceInvitationRoutes(mailer));
+  app.use("/api/invitations", invitationRoutes());
   app.use("/api/workspaces", workspaceRoutes);
   app.use("/api/projects", projectRoutes);
   app.use("/api/projects/:projectId/sections", sectionRoutes);

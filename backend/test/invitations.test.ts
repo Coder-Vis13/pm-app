@@ -200,3 +200,93 @@ test("the raw token is never stored: only its sha256 hash", async (t) => {
 
   assert.deepEqual(rows, [{ token_hash: createHash("sha256").update(token).digest("hex") }]);
 });
+
+// Invitations ticket 02: the pending list, Copy link and Cancel.
+
+const listAs = (api: { requestAs: Function }, user: TestUser, workspaceId: string) =>
+  api.requestAs(user, `/api/workspaces/${workspaceId}/invitations`);
+const linkAs = (api: { requestAs: Function }, user: TestUser, id: string) =>
+  api.requestAs(user, `/api/invitations/${id}/link`, { method: "POST" });
+const cancelAs = (api: { requestAs: Function }, user: TestUser, id: string) =>
+  api.requestAs(user, `/api/invitations/${id}`, { method: "DELETE" });
+
+test("the list shows pending, expired and not-delivered Invitations with the inviter, and no token", async (t) => {
+  const { api, owner, workspace, inviteAs, mailer } = await setup(t);
+  const pending = freshEmail();
+  const expired = freshEmail();
+  const undelivered = freshEmail();
+  await json(await inviteAs(owner, [pending, expired, undelivered], "viewer"), 200);
+  const db = adminClient();
+  await db
+    .from("workspace_invitation")
+    .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq("workspace_id", workspace.id)
+    .eq("email", expired);
+  await db
+    .from("workspace_invitation")
+    .update({ last_sent_at: null })
+    .eq("workspace_id", workspace.id)
+    .eq("email", undelivered);
+
+  const rows = await json(await listAs(api, owner, workspace.id), 200);
+
+  const byEmail = Object.fromEntries(rows.map((r: any) => [r.email, r]));
+  assert.equal(byEmail[pending].status, "pending");
+  assert.equal(byEmail[expired].status, "expired");
+  assert.equal(byEmail[undelivered].status, "not_delivered");
+  assert.equal(byEmail[pending].role, "viewer");
+  assert.equal(byEmail[pending].inviter_name, "Olive Owner");
+  assert.ok(byEmail[pending].last_sent_at);
+  const token = mailer.sent[0].text.match(/\/invite\/([\w-]+)/)![1];
+  const text = JSON.stringify(rows);
+  assert.ok(!text.includes(token));
+  assert.ok(!text.includes("token"));
+});
+
+test("Copy link returns a link, and asking again returns a different one", async (t) => {
+  const { api, owner, workspace, inviteAs } = await setup(t);
+  await json(await inviteAs(owner, [freshEmail()]), 200);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
+
+  const first = await json(await linkAs(api, owner, row.id), 200);
+  const second = await json(await linkAs(api, owner, row.id), 200);
+
+  assert.match(first.url, /\/invite\/[\w-]+$/);
+  assert.match(second.url, /\/invite\/[\w-]+$/);
+  assert.notEqual(first.url, second.url);
+});
+
+test("Cancel removes the Invitation from the list and the email can be invited again", async (t) => {
+  const { api, owner, workspace, inviteAs, mailer } = await setup(t);
+  const email = freshEmail();
+  await json(await inviteAs(owner, [email]), 200);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
+
+  await json(await cancelAs(api, owner, row.id), 204);
+
+  assert.deepEqual(await json(await listAs(api, owner, workspace.id), 200), []);
+  const again = await json(await inviteAs(owner, [email]), 200);
+  assert.deepEqual(again.results, [{ email, result: "invited" }]);
+  assert.equal(mailer.sent.length, 2);
+  // A cancelled Invitation cannot be cancelled again or linked.
+  assert.equal((await cancelAs(api, owner, row.id)).status, 404);
+  assert.equal((await linkAs(api, owner, row.id)).status, 404);
+});
+
+test("Editors, Viewers, outsiders and anonymous callers cannot list, copy a link or cancel", async (t) => {
+  const { api, owner, workspace, inviteAs } = await setup(t);
+  await json(await inviteAs(owner, [freshEmail()]), 200);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
+  const editor = await addMember(workspace.id, "editor");
+  const viewer = await addMember(workspace.id, "viewer");
+  const outsider = await createRegisteredUser();
+  const visitor = await createAnonymousUser();
+
+  for (const user of [editor, viewer, outsider, visitor]) {
+    assert.equal((await listAs(api, user, workspace.id)).status, 403);
+    assert.equal((await linkAs(api, user, row.id)).status, 403);
+    assert.equal((await cancelAs(api, user, row.id)).status, 403);
+  }
+  // Still open after all of that.
+  assert.equal((await json(await listAs(api, owner, workspace.id), 200)).length, 1);
+});

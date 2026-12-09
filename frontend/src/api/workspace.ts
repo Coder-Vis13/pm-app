@@ -2,6 +2,7 @@ import { get, post, patch, del } from "../lib/api-client";
 import type {
   InviteMembersResponse,
   RoleType,
+  WorkspaceInvitation,
   Workspace,
   WorkspaceMember,
   WorkspaceMemberWithUser,
@@ -51,7 +52,21 @@ const inviteMembers = (
 ): Promise<InviteMembersResponse> =>
   post(`/api/workspaces/${workspaceId}/invitations`, { emails, role });
 
+/** Workspace Admin only: pending, expired and not-delivered Invitations. */
+const getInvitations = (workspaceId: string): Promise<WorkspaceInvitation[]> =>
+  get(`/api/workspaces/${workspaceId}/invitations`);
+
+/** Workspace Admin only: rotates the Invitation's token and returns the new link. */
+const copyInvitationLink = (invitationId: string): Promise<{ url: string }> =>
+  post(`/api/invitations/${invitationId}/link`, {});
+
+/** Workspace Admin only: the Invitation can no longer be used. */
+const cancelInvitation = (invitationId: string) => del(`/api/invitations/${invitationId}`);
+
 export {
+  getInvitations,
+  copyInvitationLink,
+  cancelInvitation,
   inviteMembers,
   changeWorkspaceMemberRole,
   removeWorkspaceMember,

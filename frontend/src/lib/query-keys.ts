@@ -13,6 +13,9 @@ export const queryKeys = {
   workspaceMembers: (workspaceId: string) =>
     ["workspace-members", workspaceId] as const,
 
+  workspaceInvitations: (workspaceId: string) =>
+    ["workspace-invitations", workspaceId] as const,
+
   sidebarTree: () => ["sidebar-tree"] as const,
 
   myTasks: () => ["my-tasks"] as const,

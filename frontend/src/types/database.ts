@@ -54,6 +54,22 @@ export type InviteResult =
   | "invalid_email"
   | "not_delivered";
 
+/** Derived state of an open Invitation. */
+export type InvitationStatus = "pending" | "expired" | "not_delivered";
+
+/** A row of `GET /api/workspaces/:workspaceId/invitations`. Never carries a token. */
+export interface WorkspaceInvitation {
+  id: string;
+  email: string;
+  role: RoleType;
+  status: InvitationStatus;
+  invited_by: string;
+  inviter_name: string | null;
+  created_at: string;
+  last_sent_at: string | null;
+  expires_at: string;
+}
+
 export interface InviteMembersResponse {
   results: { email: string; result: InviteResult }[];
 }

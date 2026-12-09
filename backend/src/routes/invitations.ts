@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { getUserId, isAnonymous } from "../utils/auth";
 import type { Mailer } from "../lib/mailer";
-import { inviteMembers } from "../services/invitationService";
+import {
+  cancelInvitation,
+  createInvitationLink,
+  inviteMembers,
+  listInvitations,
+} from "../services/invitationService";
 
 /** Workspace-scoped Invitation routes, mounted at `/api/workspaces/:workspaceId/invitations`. */
 export function workspaceInvitationRoutes(mailer: Mailer) {
@@ -19,6 +24,54 @@ export function workspaceInvitationRoutes(mailer: Mailer) {
           mailer,
         })
       );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get<{ workspaceId: string }>("/", async (req, res, next) => {
+    try {
+      res.json(
+        await listInvitations({
+          workspaceId: req.params.workspaceId,
+          actorId: getUserId(req),
+          actorIsAnonymous: isAnonymous(req),
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}
+
+/** Invitation-scoped routes for Workspace Admins, mounted at `/api/invitations`. */
+export function invitationRoutes() {
+  const router = Router();
+
+  router.post<{ id: string }>("/:id/link", async (req, res, next) => {
+    try {
+      res.json(
+        await createInvitationLink({
+          invitationId: req.params.id,
+          actorId: getUserId(req),
+          actorIsAnonymous: isAnonymous(req),
+        })
+      );
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete<{ id: string }>("/:id", async (req, res, next) => {
+    try {
+      await cancelInvitation({
+        invitationId: req.params.id,
+        actorId: getUserId(req),
+        actorIsAnonymous: isAnonymous(req),
+      });
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

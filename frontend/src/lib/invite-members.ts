@@ -1,4 +1,4 @@
-import type { InviteResult } from "../types/database";
+import type { InvitationStatus, InviteResult, WorkspaceInvitation } from "../types/database";
 
 /** Adds the addresses typed or pasted in `text` (split on commas, semicolons and whitespace) to `chips`, lowercased and without duplicates. */
 export function addEmailChips(chips: readonly string[], text: string): string[] {
@@ -22,6 +22,19 @@ const RESULT_DESCRIPTIONS: Record<InviteResult, string> = {
 /** What happened to one address, in plain language. */
 export function describeInviteResult(result: InviteResult): string {
   return RESULT_DESCRIPTIONS[result];
+}
+
+export const INVITATION_BADGES: Record<InvitationStatus, string> = {
+  pending: "Pending",
+  expired: "Expired",
+  not_delivered: "Not delivered",
+};
+
+/** When the Invitation was last emailed, or why it wasn't. */
+export function describeLastSent(invitation: Pick<WorkspaceInvitation, "last_sent_at">): string {
+  return invitation.last_sent_at
+    ? `Sent ${new Date(invitation.last_sent_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+    : "Not sent";
 }
 
 /** Whether the Invite members button shows, and when it is disabled, why. */

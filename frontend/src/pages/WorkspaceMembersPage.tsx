@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOutIcon, Trash2Icon } from "lucide-react";
 
 import {
   changeWorkspaceMemberRole,
@@ -8,8 +9,10 @@ import {
 } from "@/api/workspace";
 import { useSession } from "@/auth/useSession";
 import { InviteMembersDialog } from "@/components/InviteMembersDialog";
+import { PendingInvitations } from "@/components/PendingInvitations";
 import { RoleSelect } from "@/components/RoleSelect";
 import { SidebarConfirmDialog } from "@/components/sidebar/SidebarDialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,6 +26,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { inviteButtonState } from "@/lib/invite-members";
 import { queryKeys } from "@/lib/query-keys";
+import { getInitials } from "@/lib/task-format";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { workspaceMemberRows } from "@/lib/workspace-members";
 import type { RoleType, Workspace } from "@/types/database";
@@ -134,17 +138,9 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
     <div className="p-8">
       <div className="space-y-6">
         <header className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Workspace settings{workspace ? ` · ${workspace.name}` : ""}
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Members
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Everyone with access to this Workspace, and their Workspace Role.
-            </p>
-          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Members
+          </h1>
           {invite.visible && workspaceId && (
             <Tooltip>
               <TooltipTrigger
@@ -172,14 +168,17 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
         ) : !workspaceId || membersQuery.isPending ? (
           <LoadingState message="Loading Members..." />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-neutral-200">
+          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="px-4">Name</TableHead>
-                  <TableHead className="px-4">Email</TableHead>
-                  <TableHead className="px-4">Workspace Role</TableHead>
-                  <TableHead className="px-4 text-right">
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="h-10 px-5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Member
+                  </TableHead>
+                  <TableHead className="h-10 px-5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    Workspace Role
+                  </TableHead>
+                  <TableHead className="h-10 px-5 text-right">
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
@@ -187,19 +186,30 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.key}>
-                    <TableCell className="px-4 font-medium text-neutral-800">
-                      <span className="inline-flex items-center gap-2">
-                        {row.name}
-                        {row.isCurrentUser && (
-                          <span className="font-normal text-neutral-500">(you)</span>
-                        )}
-                        {row.isOwner && <Badge variant="secondary">Workspace Owner</Badge>}
-                      </span>
+                    <TableCell className="px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback userId={row.userId} className="font-medium">
+                            {getInitials(row.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="truncate text-sm font-medium text-foreground">
+                              {row.name}
+                            </span>
+                            {row.isCurrentUser && (
+                              <span className="text-xs text-muted-foreground">(you)</span>
+                            )}
+                            {row.isOwner && <Badge variant="secondary">Workspace Owner</Badge>}
+                          </div>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {row.email ?? "No email"}
+                          </p>
+                        </div>
+                      </div>
                     </TableCell>
-                    <TableCell className="px-4 text-neutral-600">
-                      {row.email ?? <span className="text-neutral-400">No email</span>}
-                    </TableCell>
-                    <TableCell className="px-4 text-neutral-600">
+                    <TableCell className="px-5 py-3">
                       {row.canChangeRole ? (
                         <RoleSelect
                           value={row.role}
@@ -208,16 +218,20 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
                           ariaLabel={`Workspace Role of ${row.name}`}
                         />
                       ) : (
-                        ROLE_LABELS[row.role]
+                        <span className="px-2.5 text-sm text-muted-foreground">
+                          {ROLE_LABELS[row.role]}
+                        </span>
                       )}
                     </TableCell>
-                    <TableCell className="px-4 text-right">
+                    <TableCell className="px-5 py-3 text-right">
                       {row.canRemove && (
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => askToRemove(row, false)}
                         >
+                          <Trash2Icon aria-hidden="true" />
                           Remove
                         </Button>
                       )}
@@ -225,8 +239,10 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => askToRemove(row, true)}
                         >
+                          <LogOutIcon aria-hidden="true" />
                           Leave Workspace
                         </Button>
                       )}
@@ -236,6 +252,10 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
               </TableBody>
             </Table>
           </div>
+        )}
+
+        {invite.visible && !isAnonymous && workspaceId && (
+          <PendingInvitations workspaceId={workspaceId} />
         )}
 
         {changeRole.error && (
@@ -253,6 +273,11 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
           onOpenChange={setInviteOpen}
           workspaceId={workspaceId}
           workspaceName={workspaceName}
+          onSent={() =>
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.workspaceInvitations(workspaceId),
+            })
+          }
         />
       )}
 

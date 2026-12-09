@@ -30,7 +30,7 @@ export function RoleSelect({ value, onChange, disabled, ariaLabel }: RoleSelectP
       }}
       disabled={disabled}
     >
-      <SelectTrigger size="sm" className="w-28 border-neutral-200 text-xs" aria-label={ariaLabel}>
+      <SelectTrigger size="sm" className="w-28 border-transparent bg-muted/60 text-sm font-medium text-foreground hover:bg-muted dark:bg-muted/40" aria-label={ariaLabel}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
