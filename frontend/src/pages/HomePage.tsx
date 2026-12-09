@@ -33,9 +33,12 @@ import {
 interface HomePageProps {
   onProjectSelect: (projectId: string) => void;
   onMyTasksSelect: () => void;
+  /** The Workspace picked in the sidebar. */
+  workspaceId?: string;
 }
 
 export function HomePage({
+  workspaceId: currentWorkspaceId,
   onProjectSelect,
   onMyTasksSelect,
 }: HomePageProps) {
@@ -48,7 +51,10 @@ export function HomePage({
     queryFn: getWorkspaces,
   });
 
-  const workspace = workspacesQuery.data?.[0] ?? null;
+  const workspace =
+    workspacesQuery.data?.find((item) => item.id === currentWorkspaceId) ??
+    workspacesQuery.data?.[0] ??
+    null;
   const workspaceId = workspace?.id;
   const hasWorkspace = (workspacesQuery.data?.length ?? 0) > 0;
 

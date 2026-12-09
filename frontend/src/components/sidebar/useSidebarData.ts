@@ -14,7 +14,11 @@ import {
 } from "../../api/section";
 import { getWorkspaces } from "../../api/workspace";
 import { useSession } from "../../auth/useSession";
-import { pickCurrentWorkspace } from "../../lib/current-workspace";
+import {
+  pickCurrentWorkspace,
+  recallWorkspace,
+  rememberWorkspace,
+} from "../../lib/current-workspace";
 import { queryKeys } from "../../lib/query-keys";
 import { EMPTY_ARRAY } from "../../lib/utils";
 import { canCreateProject } from "../../lib/workspace-roles";
@@ -26,6 +30,14 @@ interface UseSidebarDataOptions {
   onProjectCreated?: (projectId: string) => void;
   onProjectDeleted?: (projectId: string) => void;
   onSectionDeleted?: (projectId: string, sectionId: string) => void;
+}
+
+function browserStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function useSidebarData({
@@ -45,9 +57,25 @@ export function useSidebarData({
   });
 
   const userId = session?.user.id ?? null;
+  const [pickedId, setPickedId] = useState<{ userId: string; id: string } | null>(null);
+  const rememberedId =
+    pickedId && pickedId.userId === userId
+      ? pickedId.id
+      : userId
+        ? recallWorkspace(browserStorage(), userId)
+        : null;
   const workspace = useMemo(
-    () => pickCurrentWorkspace(workspacesQuery.data, userId),
-    [workspacesQuery.data, userId]
+    () => pickCurrentWorkspace(workspacesQuery.data, userId, rememberedId),
+    [workspacesQuery.data, userId, rememberedId]
+  );
+
+  const switchWorkspace = useCallback(
+    (id: string) => {
+      if (!userId) return;
+      rememberWorkspace(browserStorage(), userId, id);
+      setPickedId({ userId, id });
+    },
+    [userId]
   );
   const workspaceId = workspace?.id ?? null;
 
@@ -254,6 +282,8 @@ export function useSidebarData({
     loadSidebarData,
     /** The current Workspace; undefined while it loads. */
     workspace,
+    workspaces: workspacesQuery.data ?? EMPTY_ARRAY,
+    switchWorkspace,
     canCreateProject: canCreateProject(workspace?.role),
     createProject,
     addSection,

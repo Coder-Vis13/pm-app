@@ -2,6 +2,8 @@ import { Home, ListTodo, Users } from "lucide-react";
 import type { SidebarState } from "./useSidebarState";
 import type { ProjectWithSections } from "./types";
 import { AccountMenu } from "./AccountMenu";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import type { WorkspaceWithRole } from "../../types/database";
 import { SidebarHeader } from "./SidebarChrome";
 import { SidebarNavItem } from "./SidebarNavItem";
 import { ProjectsSectionHeader } from "./ProjectsSectionHeader";
@@ -11,6 +13,9 @@ import { cn } from "./sidebar-utils";
 interface SidebarProps {
   state: SidebarState;
   projects: ProjectWithSections[];
+  workspaces: WorkspaceWithRole[];
+  currentWorkspaceId?: string;
+  onSwitchWorkspace: (workspaceId: string) => void;
   /** False for a Workspace Viewer, who can't create Projects; hides New project. */
   canCreateProject: boolean;
   isLoading?: boolean;
@@ -22,6 +27,9 @@ interface SidebarProps {
 export function Sidebar({
   state,
   projects,
+  workspaces,
+  currentWorkspaceId,
+  onSwitchWorkspace,
   canCreateProject,
   isLoading = false,
   loadError = null,
@@ -84,6 +92,11 @@ export function Sidebar({
           )}
         >
           <SidebarHeader appName={appName} onCollapse={toggleSidebar} />
+          <WorkspaceSwitcher
+            workspaces={workspaces}
+            currentId={currentWorkspaceId}
+            onSwitch={onSwitchWorkspace}
+          />
 
           <nav
             aria-label="Main navigation"

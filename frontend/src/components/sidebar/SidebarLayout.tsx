@@ -35,6 +35,8 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     clearMutationError,
     loadSidebarData,
     workspace,
+    workspaces,
+    switchWorkspace,
     canCreateProject,
     createProject,
     addSection,
@@ -73,6 +75,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       case "home":
   return (
     <HomePage
+      workspaceId={workspace?.id}
       onProjectSelect={(projectId) =>
         selectNav({
           type: "project",
@@ -127,6 +130,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       default:
   return (
     <HomePage
+      workspaceId={workspace?.id}
       onProjectSelect={(projectId) =>
         selectNav({
           type: "project",
@@ -251,6 +255,12 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
             setDialog: openDialog,
           }}
           projects={projects}
+          workspaces={workspaces}
+          currentWorkspaceId={workspace?.id}
+          onSwitchWorkspace={(id) => {
+            switchWorkspace(id);
+            selectNav({ type: "home" });
+          }}
           canCreateProject={canCreateProject}
           isLoading={isLoading}
           loadError={loadError}

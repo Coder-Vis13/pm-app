@@ -10,10 +10,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** Done (manual checks pending)
 
-- [ ] The sidebar shows the current Workspace's name and lets you pick another of your Workspaces
-- [ ] Projects, the Members page and New project all follow the picked Workspace
+- [x] The sidebar shows the current Workspace's name and lets you pick another of your Workspaces
+- [x] Projects, the Members page and New project all follow the picked Workspace
 - [ ] Manual: with a second membership added via SQL, switching works and survives a reload
 - [ ] Manual: after removing that membership via SQL, a reload falls back to your own Workspace with no error
 - [ ] Manual: signing out and in as another user in the same browser does not reuse the first user's choice
