@@ -30,6 +30,11 @@ test("a link that does not exist is invalid", () => {
   assert.equal(inviteView({ preview: null, notFound: true, session: null, memberWorkspaceIds: [] }).kind, "invalid");
 });
 
+test("a preview that failed for any other reason can be retried, not declared invalid", () => {
+  assert.equal(inviteView({ preview: null, session: null, memberWorkspaceIds: [] }).kind, "unavailable");
+  assert.equal(inviteView({ preview: null, notFound: false, session: registered, memberWorkspaceIds: [] }).kind, "unavailable");
+});
+
 test("expired, cancelled and used links say so, whoever opens them", () => {
   for (const status of ["expired", "cancelled", "used"] as const) {
     const view = inviteView({ preview: { ...preview, status }, session: null, memberWorkspaceIds: [] });
@@ -105,5 +110,6 @@ test("a taken email or dead link from the sign-up call explains itself", () => {
   assert.match(inviteSignUpErrorMessage(409), /already exists/);
   assert.match(inviteSignUpErrorMessage(410), /no longer valid/);
   assert.match(inviteSignUpErrorMessage(400, "Password should be at least 6 characters."), /at least 6/);
+  assert.match(inviteSignUpErrorMessage(429), /wait a few minutes/);
   assert.match(inviteSignUpErrorMessage(500), /Please try again/);
 });

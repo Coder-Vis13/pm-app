@@ -23,6 +23,7 @@ const tables = [
   "task_history",
   "workspace",
   "workspace_invitation",
+  "workspace_invitation_send",
   "workspace_members",
 ];
 
@@ -33,8 +34,8 @@ async function restSelect(table: string, accessToken: string): Promise<unknown[]
       Authorization: `Bearer ${accessToken}`,
     },
   });
-  // A table the browser roles have no privileges on at all (workspace_invitation) answers 401 or 403.
-  if (table === "workspace_invitation" && (res.status === 401 || res.status === 403)) return [];
+  // The Invitation tables give the browser roles no privileges at all, so they answer 401 or 403.
+  if (table.startsWith("workspace_invitation") && (res.status === 401 || res.status === 403)) return [];
   assert.equal(res.status, 200, `${table}: ${await res.clone().text()}`);
   return res.json();
 }

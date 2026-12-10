@@ -120,6 +120,8 @@ export function InvitePage() {
   const settled = !isLoading && !preview.isLoading && (!registered || !workspaces.isLoading);
   const view = inviteView({
     preview: preview.data ?? null,
+    notFound:
+      preview.error instanceof ApiError && (preview.error.status === 404 || preview.error.status === 410),
     session,
     memberWorkspaceIds: (workspaces.data ?? []).map((workspace) => workspace.id),
   });
@@ -164,6 +166,21 @@ export function InvitePage() {
             {registered ? "Go to Flowsight" : "Sign in"}
           </Link>
         </p>
+      </Frame>
+    );
+  }
+
+  // A server or network failure says nothing about the link: keep the token and let them retry.
+  if (view.kind === "unavailable") {
+    return (
+      <Frame>
+        <h1 className="text-xl font-semibold tracking-tight">Couldn't load your invitation</h1>
+        <p className="mt-3 text-sm text-neutral-700" role="alert">
+          Something went wrong on our side or with your connection. Please try again in a moment.
+        </p>
+        <Button className="mt-5" onClick={() => void preview.refetch()}>
+          Try again
+        </Button>
       </Frame>
     );
   }

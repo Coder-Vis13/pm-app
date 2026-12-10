@@ -24,6 +24,11 @@ export interface AppOptions {
 export function createApp({ mailer = mailerFromEnv() }: AppOptions = {}) {
   const app = express();
 
+  // Behind a proxy (Render) req.ip is the proxy's, which would put every client
+  // in one rate-limit bucket, so trust that many X-Forwarded-For hops.
+  const proxyHops = Number(process.env.TRUST_PROXY_HOPS || (process.env.RENDER ? 1 : 0));
+  if (proxyHops > 0) app.set("trust proxy", proxyHops);
+
   app.use(cors());
   app.use(express.json());
 

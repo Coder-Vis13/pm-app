@@ -25,6 +25,7 @@ type InviteSession = (NonNullable<SessionLike> & { user: { id: string; email?: s
 
 export type InviteView =
   | { kind: "invalid" }
+  | { kind: "unavailable" }
   | { kind: "expired" | "cancelled" | "used" }
   | { kind: "sign-in" }
   | { kind: "sign-up" }
@@ -38,6 +39,8 @@ export type InviteView =
  * cancelled, used) wins, except that a Member of the Workspace who reopens
  * their link is just taken there. The page only knows the masked email, so a
  * signed-in account "matches" when it masks the same way; the server decides.
+ * With no preview, only a link the server doesn't know (`notFound`) is invalid;
+ * any other failure is `unavailable` and worth retrying.
  */
 export function inviteView(input: {
   preview: InvitePreview | null;
@@ -46,7 +49,7 @@ export function inviteView(input: {
   memberWorkspaceIds: string[];
 }): InviteView {
   const { preview, session } = input;
-  if (!preview) return { kind: "invalid" };
+  if (!preview) return { kind: input.notFound ? "invalid" : "unavailable" };
 
   const isDemo = session?.user.is_anonymous === true;
   const matches = Boolean(session?.user.email) && maskEmail(session!.user.email!) === preview.maskedEmail;
@@ -81,6 +84,7 @@ export function inviteSignUpErrorMessage(status: number | undefined, serverMessa
     return "An account already exists for this email address. Sign in to accept, or confirm your email first if you haven't.";
   }
   if (status === 410 || status === 404) return "This invitation is no longer valid.";
+  if (status === 429) return "Too many attempts. Please wait a few minutes and try again.";
   if (status === 400 && serverMessage) return serverMessage;
   return "Couldn't create your account. Please try again.";
 }

@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { getUserId, isAnonymous } from "../utils/auth";
 import type { Mailer } from "../lib/mailer";
 import {
   acceptInvitation,
   cancelInvitation,
-  createInvitationLink,
+  getInvitationLink,
   inviteMembers,
   listInvitations,
   previewInvitation,
@@ -50,11 +51,23 @@ export function workspaceInvitationRoutes(mailer: Mailer) {
   return router;
 }
 
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+
+/** At most `limit` requests per client IP per window (429 after). Counts are kept in memory. */
+const perClientLimit = (limit: number) =>
+  rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    limit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many requests. Please wait a few minutes and try again." },
+  });
+
 /** Token routes that need no sign-in (the token is the credential); mounted before `requireUser`. */
 export function publicInvitationRoutes() {
   const router = Router();
 
-  router.get<{ token: string }>("/by-token/:token", async (req, res, next) => {
+  router.get<{ token: string }>("/by-token/:token", perClientLimit(60), async (req, res, next) => {
     try {
       res.set("Cache-Control", "no-store");
       res.json(await previewInvitation({ token: req.params.token }));
@@ -63,7 +76,7 @@ export function publicInvitationRoutes() {
     }
   });
 
-  router.post<{ token: string }>("/by-token/:token/signup", async (req, res, next) => {
+  router.post<{ token: string }>("/by-token/:token/signup", perClientLimit(10), async (req, res, next) => {
     try {
       res.set("Cache-Control", "no-store");
       res.status(201).json(
@@ -99,10 +112,10 @@ export function invitationRoutes(mailer: Mailer) {
     }
   });
 
-  router.post<{ id: string }>("/:id/link",async (req, res, next) => {
+  router.post<{ id: string }>("/:id/link", async (req, res, next) => {
     try {
       res.json(
-        await createInvitationLink({
+        await getInvitationLink({
           invitationId: req.params.id,
           actorId: getUserId(req),
           actorIsAnonymous: isAnonymous(req),

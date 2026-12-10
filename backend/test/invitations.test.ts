@@ -103,27 +103,46 @@ test("more than 20 emails in one request is refused", async (t) => {
   assert.equal(mailer.sent.length, 0);
 });
 
+/** Sends `count` invitation emails through the API, at most 20 addresses a request. */
+async function sendInvitations(inviteAs: (emails: string[]) => Promise<Response>, count: number) {
+  for (let left = count; left > 0; left -= 20) {
+    await json(await inviteAs(Array.from({ length: Math.min(left, 20) }, freshEmail)), 200);
+  }
+}
+
 test("a Workspace that has sent 50 invitations today gets 429", async (t) => {
-  const { owner, workspace, inviteAs, mailer } = await setup(t);
-  const sentAt = new Date().toISOString();
-  const { error } = await adminClient()
-    .from("workspace_invitation")
-    .insert(
-      Array.from({ length: 50 }, () => ({
-        workspace_id: workspace.id,
-        email: freshEmail(),
-        token_hash: randomUUID(),
-        invited_by: owner.id,
-        last_sent_at: sentAt,
-        send_count: 1,
-      }))
-    );
-  assert.ifError(error);
+  const { owner, inviteAs, mailer } = await setup(t);
+  await sendInvitations((emails) => inviteAs(owner, emails), 50);
 
   const response = await inviteAs(owner, [freshEmail()]);
 
   assert.equal(response.status, 429);
-  assert.equal(mailer.sent.length, 0);
+  assert.equal(mailer.sent.length, 50);
+});
+
+test("parallel invite requests cannot pass the daily cap between them", async (t) => {
+  const { owner, inviteAs, mailer } = await setup(t);
+  await sendInvitations((emails) => inviteAs(owner, emails), 40);
+
+  const responses = await Promise.all(
+    [1, 2, 3].map(() => inviteAs(owner, Array.from({ length: 10 }, freshEmail)))
+  );
+
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 429, 429]);
+  assert.equal(mailer.sent.length, 50);
+});
+
+test("addresses that get no email do not use up the daily cap", async (t) => {
+  const { owner, inviteAs, mailer } = await setup(t);
+  const invited = freshEmail();
+  await json(await inviteAs(owner, [invited]), 200);
+  await sendInvitations((emails) => inviteAs(owner, emails), 48);
+
+  // One send is left: the already-invited and invalid addresses cost nothing.
+  const body = await json(await inviteAs(owner, [invited, "not-an-email", freshEmail()]), 200);
+
+  assert.deepEqual(body.results.map((r: Result) => r.result), ["already_invited", "invalid_email", "invited"]);
+  assert.equal(mailer.sent.length, 50);
 });
 
 test("an expired open Invitation is re-sent, not duplicated", async (t) => {
@@ -244,7 +263,7 @@ test("the list shows pending, expired and not-delivered Invitations with the inv
   assert.ok(!text.includes("token"));
 });
 
-test("Copy link returns a link, and asking again returns a different one", async (t) => {
+test("Copy link returns a link, and asking again returns the same one", async (t) => {
   const { api, owner, workspace, inviteAs } = await setup(t);
   await json(await inviteAs(owner, [freshEmail()]), 200);
   const [row] = await json(await listAs(api, owner, workspace.id), 200);
@@ -254,7 +273,25 @@ test("Copy link returns a link, and asking again returns a different one", async
 
   assert.match(first.url, /\/invite\/[\w-]+$/);
   assert.match(second.url, /\/invite\/[\w-]+$/);
-  assert.notEqual(first.url, second.url);
+  assert.equal(first.url, second.url);
+});
+
+test("a blank INVITATION_TOKEN_KEY counts as unset", async (t) => {
+  const previous = process.env.INVITATION_TOKEN_KEY;
+  delete process.env.INVITATION_TOKEN_KEY;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.INVITATION_TOKEN_KEY;
+    else process.env.INVITATION_TOKEN_KEY = previous;
+  });
+  const { api, owner, workspace, inviteAs, mailer } = await setup(t);
+  await json(await inviteAs(owner, [freshEmail()]), 200);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
+
+  // Sealed under the service-role key; a blank variable must not switch keys.
+  process.env.INVITATION_TOKEN_KEY = "";
+  const { url } = await json(await linkAs(api, owner, row.id), 200);
+
+  assert.ok(url.endsWith(`/invite/${mailer.sent[0].text.match(/\/invite\/([\w-]+)/)![1]}`));
 });
 
 test("Cancel removes the Invitation from the list and the email can be invited again", async (t) => {
@@ -340,18 +377,18 @@ test("Resend emails a new link and the previous link stops working", async (t) =
   assert.ok(new Date(after.last_sent_at) > new Date(row.last_sent_at));
 });
 
-test("Copy link also invalidates the link that was emailed", async (t) => {
-  const s = await setup(t);
-  const row = await invitedAMinuteAgo(s);
-  const before = await tokenHashes(s.workspace.id);
+test("Copy link keeps the link that was emailed working", async (t) => {
+  const { api, owner, workspace, inviteAs, mailer } = await setup(t);
+  const email = freshEmail();
+  await json(await inviteAs(owner, [email]), 200);
+  const emailed = JSON.stringify(mailer.sent).match(/\/invite\/([\w-]+)/)![1];
+  const before = await tokenHashes(workspace.id);
+  const [row] = await json(await listAs(api, owner, workspace.id), 200);
 
-  const { url } = await json(await linkAs(s.api, s.owner, row.id), 200);
+  const { url } = await json(await linkAs(api, owner, row.id), 200);
 
-  const token = url.match(/\/invite\/([\w-]+)$/)![1];
-  assert.deepEqual(await tokenHashes(s.workspace.id), [
-    createHash("sha256").update(token).digest("hex"),
-  ]);
-  assert.notDeepEqual(await tokenHashes(s.workspace.id), before);
+  assert.ok(url.endsWith(`/invite/${emailed}`));
+  assert.deepEqual(await tokenHashes(workspace.id), before);
 });
 
 test("an expired Invitation is pending again after Resend", async (t) => {
@@ -429,6 +466,7 @@ test("a failed Resend returns 502, keeps the previous link and still holds the c
   assert.deepEqual(await tokenHashes(s.workspace.id), [oldHash]);
   const [after] = await json(await listAs(s.api, s.owner, s.workspace.id), 200);
   assert.equal(after.status, "pending");
+  assert.equal(after.last_sent_at, row.last_sent_at, "nothing was sent, so the Sent time is unchanged");
 
   assert.equal((await resendAs(s.api, s.owner, row.id)).status, 429);
   assert.equal(attempts.length, 1);
@@ -466,25 +504,24 @@ test("simultaneous Resends send exactly one email", async (t) => {
   assert.equal(s.mailer.sent.length, 2);
 });
 
+test("every Resend counts towards the 50 sends a day", async (t) => {
+  const s = await setup(t);
+  const row = await invitedAMinuteAgo(s);
+  await sendInvitations((emails) => s.inviteAs(s.owner, emails), 48);
+
+  await json(await resendAs(s.api, s.owner, row.id), 204); // the 50th send
+
+  assert.equal((await s.inviteAs(s.owner, [freshEmail()])).status, 429);
+  assert.equal(s.mailer.sent.length, 50);
+});
+
 test("Resend is refused with 429 once the Workspace has sent 50 invitations today", async (t) => {
   const s = await setup(t);
   const row = await invitedAMinuteAgo(s);
-  const { error } = await adminClient()
-    .from("workspace_invitation")
-    .insert(
-      Array.from({ length: 50 }, () => ({
-        workspace_id: s.workspace.id,
-        email: freshEmail(),
-        token_hash: randomUUID(),
-        invited_by: s.owner.id,
-        last_sent_at: new Date().toISOString(),
-        send_count: 1,
-      }))
-    );
-  assert.ifError(error);
+  await sendInvitations((emails) => s.inviteAs(s.owner, emails), 49);
 
   assert.equal((await resendAs(s.api, s.owner, row.id)).status, 429);
-  assert.equal(s.mailer.sent.length, 1);
+  assert.equal(s.mailer.sent.length, 50);
 });
 
 // Invitations ticket 04: open an invite link and accept it.
@@ -563,16 +600,43 @@ test("the wrong account and anonymous callers get 403 and nothing changes", asyn
   assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === other.id));
 });
 
-test("a used link is gone for someone else (410) and for a second accept", async (t) => {
+test("a used link: the same Member succeeds again, someone else gets 410", async (t) => {
+  const s = await setup(t);
+  const invitee = await createRegisteredUser();
+  const { token } = await invitedWithToken(s, "viewer", invitee);
+  const other = await createRegisteredUser();
+  await json(await acceptAs(s, invitee, token), 200);
+  // Their Role changed since; accepting again must not put the invited one back.
+  const { error } = await adminClient()
+    .from("workspace_members")
+    .update({ role: "admin" })
+    .eq("workspace_id", s.workspace.id)
+    .eq("user_id", invitee.id);
+  assert.ifError(error);
+
+  assert.deepEqual(await json(await acceptAs(s, invitee, token), 200), { workspaceId: s.workspace.id });
+  assert.equal((await acceptAs(s, other, token)).status, 410);
+
+  const members = await membersOf(s);
+  assert.equal(members.find((m: { user_id: string }) => m.user_id === invitee.id).role, "admin");
+  assert.ok(!members.some((m: { user_id: string }) => m.user_id === other.id));
+});
+
+test("a removed Member cannot rejoin with their used link", async (t) => {
   const s = await setup(t);
   const invitee = await createRegisteredUser();
   const { token } = await invitedWithToken(s, "editor", invitee);
-  const other = await createRegisteredUser();
   await json(await acceptAs(s, invitee, token), 200);
+  await json(
+    await s.api.requestAs(s.owner, `/api/workspaces/${s.workspace.id}/members/${invitee.id}`, {
+      method: "DELETE",
+    }),
+    204
+  );
 
-  assert.equal((await acceptAs(s, other, token)).status, 410);
   assert.equal((await acceptAs(s, invitee, token)).status, 410);
-  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === other.id));
+
+  assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === invitee.id));
 });
 
 test("an existing Member accepting keeps their Role", async (t) => {
@@ -614,14 +678,14 @@ test("cancelled and expired links return 410, unknown tokens 404", async (t) => 
   assert.ok(!(await membersOf(s)).some((m: { user_id: string }) => m.user_id === invitee.id));
 });
 
-test("simultaneous accepts: exactly one succeeds", async (t) => {
+test("simultaneous accepts by the invitee all succeed and join once", async (t) => {
   const s = await setup(t);
   const invitee = await createRegisteredUser();
   const { token } = await invitedWithToken(s, "editor", invitee);
 
   const responses = await Promise.all([1, 2, 3, 4].map(() => acceptAs(s, invitee, token)));
 
-  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 410, 410, 410]);
+  assert.deepEqual(responses.map((r) => r.status), [200, 200, 200, 200]);
   const members = await membersOf(s);
   assert.equal(members.filter((m: { user_id: string }) => m.user_id === invitee.id).length, 1);
 });
@@ -733,4 +797,47 @@ test("sign-up validates name and password and creates no user when refused", asy
   // Password strength is Supabase's policy (the local stack accepts any), so only presence is ours.
   assert.equal((await signupWith(s, token, { name: "Nina", password: "" })).status, 400);
   assert.equal((await usersWithEmail(email)).length, 0);
+});
+
+// Invitations hygiene: the two routes that need no sign-in are rate limited per client.
+
+test("repeated sign-up attempts from one client are rate limited", async (t) => {
+  const s = await setup(t);
+  const statuses: number[] = [];
+  for (let attempt = 0; attempt < 11; attempt++) {
+    statuses.push((await signupWith(s, "no-such-token")).status);
+  }
+
+  assert.deepEqual(statuses, [...Array(10).fill(404), 429]);
+});
+
+test("repeated previews from one client are rate limited", async (t) => {
+  const s = await setup(t);
+  const statuses: number[] = [];
+  for (let attempt = 0; attempt < 61; attempt++) {
+    statuses.push((await previewOf(s, "no-such-token")).status);
+  }
+
+  assert.deepEqual(statuses, [...Array(60).fill(404), 429]);
+});
+
+test("behind a proxy, each forwarded client has its own limit", async (t) => {
+  const previous = process.env.TRUST_PROXY_HOPS;
+  process.env.TRUST_PROXY_HOPS = "1";
+  t.after(async () => {
+    if (previous === undefined) delete process.env.TRUST_PROXY_HOPS;
+    else process.env.TRUST_PROXY_HOPS = previous;
+  });
+  const s = await setup(t);
+  const signupFrom = async (ip: string) =>
+    (
+      await s.api.request("/api/invitations/by-token/no-such-token/signup", {
+        method: "POST",
+        headers: { "x-forwarded-for": ip },
+      })
+    ).status;
+  for (let attempt = 0; attempt < 10; attempt++) await signupFrom("203.0.113.1");
+
+  assert.equal(await signupFrom("203.0.113.1"), 429);
+  assert.equal(await signupFrom("203.0.113.2"), 404);
 });

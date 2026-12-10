@@ -23,6 +23,10 @@ What a **Member** may do in a **Project**: Admin (manage everything, including M
 Workspace Members also hold a Role in the Workspace: Admin (manage the Workspace's Members, and manage the Members of, or delete, any of its Projects), Editor (create Projects), or Viewer (view Projects only). Managing a Project's Members does not let a Workspace Admin change its work; that still depends on their Role in that Project. Only the **Workspace Owner** can rename or delete a Workspace.
 _Avoid_: Permission level, access level
 
+**Invitation**:
+A Workspace Admin's offer to one email address to join a **Workspace** with a stated Workspace **Role**. Its link can be accepted once, only by an account whose confirmed email is that address (opening or accepting it again just takes that Member to the Workspace, but never re-adds one who was removed), and joining gives no Role in any **Project**. It is open until it is accepted or cancelled, and a Workspace has at most one open Invitation per email address. An open Invitation shows as Pending, Expired (7 days after it was created or last resent) or Not delivered (its email could not be sent).
+_Avoid_: Invite (as a noun), join request, share link
+
 **Project**:
 A body of work inside a **Workspace**, made up of **Tasks** optionally grouped into **Sections**.
 _Avoid_: Board, initiative
@@ -221,6 +225,7 @@ _Avoid_: Fake user, teammate, demo user, bot
 
 - A **Workspace** contains **Projects**; a **Project** contains **Sections** and **Tasks**; a **Task** may contain **Subtasks**.
 - A **Member** holds one **Role** per **Workspace** or **Project**; a **Workspace** has exactly one **Workspace Owner**.
+- An **Invitation** is for one **Workspace** and one email address; accepting it makes that account a **Member** of the Workspace.
 - A **Task** has zero or more **Assignees**, all of them **Members** of its **Project**.
 - A **Dependency** joins exactly one **Blocking Task** to one **Dependent Task**, both in the same **Project**.
 - A **Waiting Insight** and a **Handoff Insight** are about one **Task**; a **Focus Insight** is about one **Member** within one **Project**.
@@ -244,4 +249,5 @@ These are the places where terms look alike or were previously used interchangea
 - **Workspace Member vs Project Member.** Joining a Workspace grants no Project **Role**. A Workspace Member can view every Project in it, but only Project Members can change work or be **Assignees**, and each Project's Members are added explicitly.
 - **Demo Visitor vs "Guest".** "Guest" is only the display name a **Demo Visitor** starts with; it isn't a separate kind of user. A Demo Visitor's Workspace, Tasks and Insights are as real as anyone else's, so never contrast them with "real users".
 - **Task History vs Audit Chain.** **Task History** is what changed and is what **Insights** read; the **Audit Chain** only proves that history hasn't been altered since. Every Task change is in Task History, but only registered users' changes are sealed into the Audit Chain.
+- **Pending Invitation vs Waiting.** The Pending badge marks only an **Invitation** that has been sent and can still be accepted. The Members page list titled "Pending Invitations" holds every open Invitation, so it also shows Expired and Not delivered ones. A **Task** is never "pending"; its Status is **Waiting**.
 - **Dependency vs enforcement.** A **Dependency** records intent. The app does not stop a **Dependent Task** being marked **Done** while its Dependency is still open.

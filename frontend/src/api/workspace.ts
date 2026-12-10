@@ -56,7 +56,7 @@ const inviteMembers = (
 const getInvitations = (workspaceId: string): Promise<WorkspaceInvitation[]> =>
   get(`/api/workspaces/${workspaceId}/invitations`);
 
-/** Workspace Admin only: rotates the Invitation's token and returns the new link. */
+/** Workspace Admin only: the Invitation's current link, the same one that was emailed. */
 const copyInvitationLink = (invitationId: string): Promise<{ url: string }> =>
   post(`/api/invitations/${invitationId}/link`, {});
 

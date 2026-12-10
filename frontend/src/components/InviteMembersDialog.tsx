@@ -85,8 +85,9 @@ export function InviteMembersDialog({
         <DialogHeader className="border-b border-neutral-100 px-6 py-5">
           <DialogTitle className="text-base font-semibold">Invite members</DialogTitle>
           <DialogDescription className="text-xs">
-            Each address gets an email with a link to join {workspaceName}. The link only works
-            for that address and expires in 7 days. Joining adds no Project access.
+            We'll email each person a personal link to join {workspaceName}. It only works for
+            their address and expires after 7 days. They can view every project, but can't change
+            its tasks until you add them to it.
           </DialogDescription>
         </DialogHeader>
 

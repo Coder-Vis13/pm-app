@@ -51,7 +51,9 @@ sign-up; `name` goes in the signup metadata), which returns
 ## Authentication
 
 Every `/api/*` route requires a Supabase access token in
-`Authorization: Bearer <jwt>`; `/health` is public. `requireUser` verifies it
+`Authorization: Bearer <jwt>`, except `GET /api/invitations/by-token/:token`
+and `POST /api/invitations/by-token/:token/signup`, where the token in the link
+is the credential (both are rate limited per client IP); `/health` is public. `requireUser` verifies it
 with `supabase.auth.getClaims()`, locally against the project's JWKS when the
 project uses asymmetric signing keys (otherwise it falls back to a network call
 per request). Routes read the caller with `getUserId(req)` and
@@ -69,3 +71,12 @@ verified in Brevo) are required, and the server refuses to start without them.
 The display name is always "Flowsight". The API key is read from env only and
 never logged. A send Brevo refuses, including its 300-per-day cap, is reported
 as `not_delivered` and the Invitation is kept. See `.env.example`.
+
+Invite links start with `FRONTEND_URL` (default `http://localhost:5173`; set it
+in production). `INVITATION_TOKEN_KEY` is optional and encrypts the stored copy
+of each token; unset or blank, the key is derived from the service-role key.
+
+A Workspace sends at most 50 Invitation emails in 24 hours, resends included.
+The preview and sign-up routes allow 60 and 10 requests per client IP per 15
+minutes. `TRUST_PROXY_HOPS` says how many proxies are in front of the server
+(default 1 on Render, otherwise none).
