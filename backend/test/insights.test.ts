@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test, type TestContext } from "node:test";
+import { afterEach, test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { computeBaselines, INSIGHT_CACHE_MINUTES } from "../src/services/insightsService";
 import type { StatusType, Task } from "../src/types/database";
@@ -70,6 +70,36 @@ async function readInsights(api: TestApi, user: TestUser, projectId: string): Pr
   return json(await api.requestAs(user, `/api/insights/projects/${projectId}`), 200);
 }
 
+/** The `created_at` each backdated `task_history` row had, by row ID, until `afterEach` restores it. */
+const originalHistoryTimes = new Map<string, string>();
+
+/**
+ * Sets `created_at = <setSql>` on the `task_history` rows matching `whereSql`,
+ * and remembers their original `created_at`. Registered users' Task changes are
+ * sealed into the global Audit Chain, and each link's hash covers its history
+ * row's `created_at`, so a changed one breaks the chain for every later check.
+ * `afterEach` puts the originals back.
+ */
+function backdateHistory(setSql: string, whereSql: string) {
+  const { output } = runSql(`select id, created_at::text from task_history where ${whereSql}`);
+  for (const line of output.split("\n").filter(Boolean)) {
+    const [id, createdAt] = line.split("|");
+    if (!originalHistoryTimes.has(id)) originalHistoryTimes.set(id, createdAt);
+  }
+  runSql(`update task_history set created_at = ${setSql} where ${whereSql}`);
+}
+
+afterEach(() => {
+  if (originalHistoryTimes.size === 0) return;
+  const values = [...originalHistoryTimes].map(([id, createdAt]) => `('${id}', '${createdAt}')`).join(", ");
+  originalHistoryTimes.clear();
+  runSql(`
+    update task_history h set created_at = v.created_at::timestamptz
+      from (values ${values}) as v(id, created_at)
+      where h.id = v.id::uuid
+  `);
+});
+
 /**
  * Makes the Project's stored Insights look `minutes` old, with its `task_history`
  * and `assignee_event` rows older still. This stands for "computed a
@@ -77,9 +107,8 @@ async function readInsights(api: TestApi, user: TestUser, projectId: string): Pr
  * independent of any gap between the database's clock and this process's.
  */
 function ageInsights(projectId: string, minutes: number) {
+  backdateHistory("created_at - interval '1 hour'", `task_snapshot->>'project_id' = '${projectId}'`);
   runSql(`
-    update task_history set created_at = created_at - interval '1 hour'
-      where task_snapshot->>'project_id' = '${projectId}';
     update assignee_event set created_at = created_at - interval '1 hour'
       where project_id = '${projectId}';
     update project_insights set computed_at = now() - interval '${minutes} minutes'
@@ -561,12 +590,8 @@ test("Tasks that became Blocked at the same moment are measured the same", async
     blocked.push(await setStatuses(api, owner, await createTaskIn(api, owner, project, title), ["blocked"]));
   }
   const ids = blocked.map((task) => `'${task.id}'`).join(", ");
-  runSql(`
-    update task_history set created_at = now() - interval '14 days'
-      where task_id in (${ids}) and task_snapshot->>'status' = 'blocked';
-    update task_history set created_at = now() - interval '15 days'
-      where task_id in (${ids}) and task_snapshot->>'status' <> 'blocked';
-  `);
+  backdateHistory("now() - interval '14 days'", `task_id in (${ids}) and task_snapshot->>'status' = 'blocked'`);
+  backdateHistory("now() - interval '15 days'", `task_id in (${ids}) and task_snapshot->>'status' <> 'blocked'`);
 
   useTickingClock(t);
   const insights = await readInsights(api, owner, project.projectId);

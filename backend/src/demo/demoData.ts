@@ -345,7 +345,8 @@ export function createDemoData(): DemoData {
       priority: "high",
       status: "in_progress",
       created_at: "2026-08-10T09:00:00.000Z",
-      due_date: "2026-09-25T17:00:00.000Z",
+      // Before FIXTURE_ANCHOR, so it is overdue on every day of the seed week.
+      due_date: "2026-09-24T17:00:00.000Z",
       position: 4,
     }),
     createTask({
@@ -369,7 +370,8 @@ export function createDemoData(): DemoData {
       priority: "high",
       status: "waiting",
       created_at: "2026-08-12T09:00:00.000Z",
-      due_date: "2026-09-29T17:00:00.000Z",
+      // More than a week after FIXTURE_ANCHOR, so it is never overdue in the seed week.
+      due_date: "2026-10-06T17:00:00.000Z",
       position: 9,
     }),
     createTask({

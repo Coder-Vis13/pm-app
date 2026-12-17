@@ -408,7 +408,7 @@ async function replaceGeneratedHistory(seed: AtlasSeed) {
  * The steps that write to the database, behind an object so tests can inject
  * failures. Not part of the module's interface; production code never swaps them.
  */
-export const seedSteps = { writeSeed, purgeWorkspaceData };
+export const seedSteps = { writeSeed, purgeWorkspaceData, buildAtlasSeed };
 
 /** Like `Promise.all`, but rejects only once every write has settled. */
 async function allSettledOrThrow(writes: Promise<void>[]) {

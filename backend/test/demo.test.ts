@@ -546,7 +546,8 @@ test("every seeded Insight records its method, sample size and a Baseline for ea
 
 // Ticket 24 must leave Atlas's Health no worse than before it (90edafd): Healthy, score 81,
 // 40% Progress, 12 Attention Items (4 Idle, 5 Overdue, 3 with an Open Dependency). The
-// Overdue count changes over the seed week, but 5 is the most it reaches.
+// seed keeps the Overdue count at exactly 5 on every day (demoOverdue.test.ts), so this
+// holds whenever the suite runs.
 test("the seeded Project's Health is no worse than before ticket 24", async (t) => {
   const api = await startApi();
   t.after(api.close);

@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { verifyAuditChain } from "../src/services/auditService";
+import { runSql } from "./support/sql";
 import { createTask as createTaskInService } from "../src/services/taskService";
 import { startApi, type TestApi } from "./support/api";
 import { json, sendJson } from "./support/http";
@@ -149,4 +151,43 @@ test("simultaneous Task edits by signed-up Members keep the chain a single line"
 
   const chain = await json(await api.requestAs(member, "/api/history/audit"), 200);
   assert.equal(chain.valid, true, JSON.stringify(chain));
+});
+
+test("verifying the chain continues across pages and finds a broken link on a later page", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const member = await createRegisteredUser();
+
+  // Seal at least four links, so a page size of 2 needs more than one page.
+  for (const title of ["Paged A", "Paged B"]) {
+    const task = await createTask(api, member, title);
+    await json(
+      await api.requestAs(
+        member,
+        `/api/tasks/${task.id}`,
+        sendJson("PATCH", { title: `${title}, edited`, expectedUpdatedAt: task.updated_at })
+      ),
+      200
+    );
+  }
+
+  const { count, error } = await adminClient().from("cryptographic_audit_log").select("id", { count: "exact", head: true });
+  assert.ifError(error);
+  assert.ok(count! > 2, "the chain must be longer than one page");
+
+  assert.deepEqual(await verifyAuditChain(2), { valid: true, checked: count });
+
+  // Tamper with the newest link's History row, which sits on the last page.
+  const { output } = runSql(`
+    select a.id, h.id, h.created_at::text
+      from cryptographic_audit_log a join task_history h on h.id = a.task_history_id
+      order by a.created_at desc, a.id desc limit 1`);
+  const [auditId, historyId, createdAt] = output.split("|");
+  runSql(`update task_history set created_at = created_at + interval '1 second' where id = '${historyId}'`);
+  try {
+    assert.deepEqual(await verifyAuditChain(2), { valid: false, checked: count! - 1, brokenAt: auditId });
+  } finally {
+    runSql(`update task_history set created_at = '${createdAt}' where id = '${historyId}'`);
+  }
+  assert.equal((await verifyAuditChain(2)).valid, true);
 });

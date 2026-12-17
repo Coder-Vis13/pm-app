@@ -6,7 +6,7 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**18 — Minimal responsive layout** (deferred). 23 was dropped (owner decision, 2026-12-08). 21 is Done: the owner closed it without its browser check (2026-12-08). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's `feature/recruiter-clarity`, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main).
+**37, 38 and 39 are Done** (37 and 38 were found by the new CI job, `.github/workflows/backend-tests.yml`, and both needed it to go green; the README badge goes in once CI passes). Next:  **18 — Minimal responsive layout** (deferred). 23 was dropped (owner decision, 2026-12-08). 21 is Done: the owner closed it without its browser check (2026-12-08). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's `feature/recruiter-clarity`, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main).
 
 Previously:
 **21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: Done. Built and code-reviewed on `feature/colour-polish`. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is Dropped; it was built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch).
@@ -53,6 +53,9 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 30 | ["Finish these first"](issues/30-finish-these-first.md) | 29 | Dropped |
 | 31 | [Atlas has three fuller Sections that tell the launch story](issues/31-three-fuller-atlas-sections.md) | 24 | Done |
 | 32 | [Landing page screenshots match the current demo](issues/32-refresh-landing-screenshots.md) | 25–29, 31, 33–36 | Done |
+| 37 | [Atlas stays Healthy on every day of the week](issues/37-atlas-healthy-every-day.md) | none | Done |
+| 38 | [The insights tests leave the Audit Chain valid](issues/38-insights-tests-keep-audit-chain-valid.md) | none | Done |
+| 39 | [`verifyAuditChain` checks the whole chain](issues/39-verify-audit-chain-pages.md) | 38 | Done |
 
 ## Picking the next ticket
 
@@ -63,6 +66,6 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39
 - **Dropped:** 23, 30
 - **Remaining:** 18 (deferred)

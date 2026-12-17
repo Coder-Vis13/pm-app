@@ -74,48 +74,57 @@ async function sealLatestHistory(taskId: string) {
   throw new AppError("Couldn't seal the Task change: the audit chain is busy. Please try again.", 500);
 }
 
+// PostgREST returns at most 1,000 rows per request, so the chain is read in pages.
+const AUDIT_PAGE_SIZE = 500;
+
 //Verify each link in the audit chain to check if its broken and that the task history hasn't been altered
-export async function verifyAuditChain(): Promise<{
+export async function verifyAuditChain(pageSize = AUDIT_PAGE_SIZE): Promise<{
   valid: boolean;
   checked: number;
   brokenAt?: string;
 }> {
-  const { data: entries, error } = await supabase
-    .from("cryptographic_audit_log")
-    .select("id, task_history_id, prev_hash, curr_hash, created_at, task_history(task_snapshot, created_at)")
-    .order("created_at", { ascending: true });
-
-  if (error) throw new AppError(error.message, 500);
-  if (!entries?.length) return { valid: true, checked: 0 };
-
-  //start from genesis hash
+  //start from genesis hash, carried across pages
   let expectedPrev = GENESIS_HASH;
+  let checked = 0;
 
-  for (const entry of entries) {
-    if (entry.prev_hash !== expectedPrev) {
-      return { valid: false, checked: entries.indexOf(entry), brokenAt: entry.id };
+  for (;;) {
+    const { data: entries, error } = await supabase
+      .from("cryptographic_audit_log")
+      .select("id, task_history_id, prev_hash, curr_hash, created_at, task_history(task_snapshot, created_at)")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(checked, checked + pageSize - 1);
+
+    if (error) throw new AppError(error.message, 500);
+    if (!entries?.length) return { valid: true, checked };
+
+    for (const entry of entries) {
+      if (entry.prev_hash !== expectedPrev) {
+        return { valid: false, checked, brokenAt: entry.id };
+      }
+
+      const history = entry.task_history as unknown as {
+        task_snapshot: unknown;
+        created_at: string;
+      };
+
+      const expectedCurr = computeHash(
+        entry.prev_hash,
+        entry.task_history_id!,
+        history.task_snapshot,
+        history.created_at
+      );
+
+      if (entry.curr_hash !== expectedCurr) {
+        return { valid: false, checked, brokenAt: entry.id };
+      }
+
+      expectedPrev = entry.curr_hash;
+      checked++;
     }
 
-    const history = entry.task_history as unknown as {
-      task_snapshot: unknown;
-      created_at: string;
-    };
-
-    const expectedCurr = computeHash(
-      entry.prev_hash,
-      entry.task_history_id!,
-      history.task_snapshot,
-      history.created_at
-    );
-
-    if (entry.curr_hash !== expectedCurr) {
-      return { valid: false, checked: entries.indexOf(entry), brokenAt: entry.id };
-    }
-
-    expectedPrev = entry.curr_hash;
+    if (entries.length < pageSize) return { valid: true, checked };
   }
-
-  return { valid: true, checked: entries.length };
 }
 
 export async function listAuditLog(limit = 50) {
