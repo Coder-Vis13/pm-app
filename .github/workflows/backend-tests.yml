@@ -14,9 +14,9 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 26
           cache: npm
@@ -40,4 +40,19 @@ jobs:
       # `supabase status`, so no secrets are needed.
       - name: Run backend tests
         working-directory: backend
-        run: npm test
+        shell: bash
+        run: npm test 2>&1 | tee test-output.txt
+
+      # Surfaces the runner's "failing tests" summary as an annotation, so the
+      # failures show on the run's summary page without opening the log.
+      - name: Annotate failing tests
+        if: failure()
+        working-directory: backend
+        shell: bash
+        run: |
+          [ -f test-output.txt ] || exit 0
+          summary=$(sed -n '/^✖ failing tests:/,$p' test-output.txt | head -c 3500)
+          [ -n "$summary" ] || exit 0
+          summary="${summary//'%'/'%25'}"
+          summary="${summary//$'\n'/'%0A'}"
+          echo "::error title=Failing backend tests::${summary}"
