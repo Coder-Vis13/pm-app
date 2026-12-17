@@ -107,6 +107,8 @@ cd backend
 npm test
 ```
 
+The same command runs in CI on every push (`.github/workflows/backend-tests.yml`), against a fresh local Supabase stack.
+
 ## Build and lint
 
 ```bash

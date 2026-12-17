@@ -1,5 +1,7 @@
 # Flowsight
 
+[![Backend tests](https://github.com/Coder-Vis13/pm-app/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Coder-Vis13/pm-app/actions/workflows/backend-tests.yml)
+
 **Project management that tells you where work is getting stuck.**
 
 Flowsight is a full-stack project management app. Alongside the usual projects, tasks, subtasks and dependencies, it reads each project's task history and points out what's unusual: tasks that sit idle far longer than the rest, tasks that keep changing hands, and teammates spread across too many tasks at once.
@@ -44,7 +46,9 @@ The React frontend talks only to the Express API. The API verifies the user's to
 
 ## Testing
 
-The backend has 170+ automated tests, written with Node's built-in test runner. Most are integration tests: each starts the real API against a local Supabase database and signs in real test users, so permissions, isolation between users, invitations and the demo cleanup are tested through real HTTP requests. Unit tests cover the anomaly detection and the email sender.
+The backend has 200+ automated tests, written with Node's built-in test runner. Most are integration tests: each starts the real API against a local Supabase database and signs in real test users, so permissions, isolation between users, invitations and the demo cleanup are tested through real HTTP requests. Unit tests cover the anomaly detection and the email sender.
+
+Continuous integration runs the whole suite on every push. [A GitHub Actions workflow](.github/workflows/backend-tests.yml) starts a local Supabase stack (Postgres, Auth and the REST API), applies the migrations and runs the tests against it, so the checks that matter most, such as permissions, data isolation and the audit chain, are exercised on every change. Failing tests are listed on the run's summary page.
 
 ## Built with
 
