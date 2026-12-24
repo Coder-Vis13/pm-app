@@ -6,7 +6,7 @@
 
 Flowsight is a full-stack project management app. Alongside the usual projects, tasks, subtasks and dependencies, it reads each project's task history and points out what's unusual: tasks that sit idle far longer than the rest, tasks that keep changing hands, and teammates spread across too many tasks at once.
 
-**[Try the live app](https://pm-app-web-o852.onrender.com/)** and choose **Try the demo**. You get your own private workspace full of sample data, with no sign-up.
+**[Try the live app](https://pm-app-web-16mu.onrender.com/)** and choose **Try the demo**. You get your own private workspace full of sample data, with no sign-up.
 
 ![Flowsight demo: project overview and insights, the task table, and a task's subtasks and dependencies](docs/images/demo.gif)
 
