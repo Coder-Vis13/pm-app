@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 interface DrawerKeyboardOptions {
   isDrawer: boolean;
-  isOpen: boolean;
+  isDrawerOpen: boolean;
   /** A dialog on top of the drawer handles Escape itself. */
   hasDialog: boolean;
   onClose: () => void;
@@ -18,27 +18,26 @@ interface DrawerKeyboardOptions {
  */
 export function useDrawerKeyboard({
   isDrawer,
-  isOpen,
+  isDrawerOpen,
   hasDialog,
   onClose,
   drawerRef,
   collapseButtonRef,
   openButtonRef,
 }: DrawerKeyboardOptions) {
-  const drawerOpen = isDrawer && isOpen;
   const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (drawerOpen) {
+    if (isDrawerOpen) {
       collapseButtonRef.current?.focus();
     } else if (wasOpenRef.current && isDrawer) {
       openButtonRef.current?.focus();
     }
-    wasOpenRef.current = drawerOpen;
-  }, [drawerOpen, isDrawer, collapseButtonRef, openButtonRef]);
+    wasOpenRef.current = isDrawerOpen;
+  }, [isDrawerOpen, isDrawer, collapseButtonRef, openButtonRef]);
 
   useEffect(() => {
-    if (!drawerOpen || hasDialog) return;
+    if (!isDrawerOpen || hasDialog) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -46,7 +45,8 @@ export function useDrawerKeyboard({
       if (drawerRef.current?.querySelector('[role="menu"]')) return;
       onClose();
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [drawerOpen, hasDialog, onClose, drawerRef]);
+    // Capture, so this runs while that menu is still open, whichever listener was added first.
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => document.removeEventListener("keydown", handleKeyDown, true);
+  }, [isDrawerOpen, hasDialog, onClose, drawerRef]);
 }

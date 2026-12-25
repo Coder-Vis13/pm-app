@@ -15,6 +15,13 @@ const defaultNav: NavTarget = { type: "home" };
 export function useSidebarState(initialProjectId?: string) {
   const mode = useSidebarMode();
   const [visibility, setVisibility] = useState(INITIAL_SIDEBAR_VISIBILITY);
+  // Crossing `md` closes the drawer, so it's never already open on the way back.
+  const [lastMode, setLastMode] = useState(mode);
+  if (mode !== lastMode) {
+    setLastMode(mode);
+    setVisibility(closeDrawerIn);
+  }
+  const isDrawer = mode === "drawer";
   const isOpen = isSidebarOpen(visibility, mode);
   const [selected, setSelected] = useState<NavTarget>(() =>
     initialProjectId ? { type: "project", projectId: initialProjectId } : defaultNav
@@ -128,8 +135,10 @@ export function useSidebarState(initialProjectId?: string) {
   );
 
   return {
-    isDrawer: mode === "drawer",
+    isDrawer,
     isOpen,
+    /** Open over the page, rather than docked beside it. */
+    isDrawerOpen: isDrawer && isOpen,
     selected,
     expandedProjectIds,
     openMenu,

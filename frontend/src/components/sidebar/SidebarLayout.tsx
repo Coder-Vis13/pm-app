@@ -50,6 +50,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   const {
     isDrawer,
     isOpen,
+    isDrawerOpen,
     selected,
     dialog,
     setDialog,
@@ -60,7 +61,6 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     selectNav,
   } = uiState;
 
-  const drawerOpen = isDrawer && isOpen;
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const viewRef = useViewEntrance<HTMLDivElement>(navTargetKey(selected));
 
@@ -251,7 +251,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white">
       {/* Everything behind the open drawer is inert, so Tab stays inside it. */}
-      <div inert={drawerOpen} className="shrink-0">
+      <div inert={isDrawerOpen} className="shrink-0">
         <DemoBanner onReset={openProject} />
       </div>
 
@@ -276,7 +276,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
           appName={appName}
         />
 
-        <div inert={drawerOpen} className="flex min-w-0 flex-1 flex-col">
+        <div inert={isDrawerOpen} className="flex min-w-0 flex-1 flex-col">
           {(isDrawer || !isOpen) && (
             <div className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-3">
               <button

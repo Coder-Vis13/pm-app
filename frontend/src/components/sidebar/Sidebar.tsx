@@ -44,6 +44,7 @@ export function Sidebar({
   const {
     isDrawer,
     isOpen,
+    isDrawerOpen,
     dialog,
     selected,
     expandedProjectIds,
@@ -62,7 +63,7 @@ export function Sidebar({
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   useDrawerKeyboard({
     isDrawer,
-    isOpen,
+    isDrawerOpen,
     hasDialog: dialog !== null,
     onClose: closeDrawer,
     drawerRef,
@@ -98,7 +99,7 @@ export function Sidebar({
         }
       `}</style>
 
-      {isDrawer && isOpen && (
+      {isDrawerOpen && (
         <div
           aria-hidden
           onClick={closeDrawer}
