@@ -43,6 +43,11 @@ import {
 
 import { StatusBadge } from "@/components/task/ToneBadges";
 
+const DEPENDENCY_TYPE_LABELS = {
+  blocked_by: "Blocked by",
+  blocking: "Blocks",
+};
+
 interface TaskDetailDialogSectionsProps {
   task: Task;
   subtasks: SectionTask[];
@@ -230,6 +235,7 @@ export function TaskDetailDialogSections({
       <div className="mb-3 flex flex-col gap-2 rounded-lg border border-neutral-200 p-3 sm:flex-row sm:items-center">
         <Select
           value={dependencyType}
+          items={DEPENDENCY_TYPE_LABELS}
           onValueChange={(value) => {
             if (
               value === "blocked_by" ||
@@ -245,10 +251,10 @@ export function TaskDetailDialogSections({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="blocked_by">
-              Blocked by
+              {DEPENDENCY_TYPE_LABELS.blocked_by}
             </SelectItem>
             <SelectItem value="blocking">
-              Blocks
+              {DEPENDENCY_TYPE_LABELS.blocking}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -333,8 +339,8 @@ export function TaskDetailDialogSections({
               >
                 <span className="text-xs text-muted-foreground">
                   {isBlockedBy
-                    ? "Blocked by"
-                    : "Blocks"}
+                    ? DEPENDENCY_TYPE_LABELS.blocked_by
+                    : DEPENDENCY_TYPE_LABELS.blocking}
                 </span>
 
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">
