@@ -35,7 +35,7 @@ Browser check on the demo overview against the local Supabase stack: all 9 cards
 
 Differs from the example wording: the sentence says "35 of this Project's Tasks", because the sample counts only the rows detection compared.
 
-2026-12-08, follow-up (owner feedback: the score and cutoff mean nothing to a recruiter): the sentence "Its score of … is above the … cutoff for flagging." is removed. The panel now names only the method and how many were compared. This supersedes the score and cutoff wording above.
+2026-12-08, follow-up (owner feedback: the score and cutoff mean nothing to a visitor): the sentence "Its score of … is above the … cutoff for flagging." is removed. The panel now names only the method and how many were compared. This supersedes the score and cutoff wording above.
 
 Also from the follow-up browser check: at an 800px-wide window the bars had shrunk to dots, so on a narrow card each bar now sits on its own line under its figure.
 

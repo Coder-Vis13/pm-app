@@ -1,6 +1,6 @@
-# 16: Redesign the landing page for recruiters
+# 16: Redesign the landing page
 
-**What to build:** A recruiter lands on `/` and, within about ten seconds, knows what Flowsight is, what it can do, how it was built and who built it, and can open the demo in one click. The page should feel like a polished, modern SaaS product page with real personality, built as a student portfolio project by someone who clearly knows the PM-tool space.
+**What to build:** A visitor lands on `/` and, within about ten seconds, knows what Flowsight is, what it can do, how it was built and who built it, and can open the demo in one click. The page should feel like a polished, modern SaaS product page with real personality, built as a student portfolio project by someone who clearly knows the PM-tool space.
 
 ## Revision 2: owner feedback on the first version (2026-12-05)
 
@@ -21,7 +21,7 @@ The first version shipped (see the ticked criteria at the bottom and the Comment
 
 ### Tell the owner what the tech icons are
 
-The owner can't tell what the three icons after TypeScript are. Tell them, and fix the strip so it's self-explanatory to a recruiter. Options are visible names under the icons or larger, clearer marks; discuss which. For reference, the current order is:
+The owner can't tell what the three icons after TypeScript are. Tell them, and fix the strip so it's self-explanatory to a visitor. Options are visible names under the icons or larger, clearer marks; discuss which. For reference, the current order is:
 
 1. React
 2. TypeScript
@@ -130,7 +130,7 @@ Keep everything from the first version that still applies:
 ## Copy
 
 - Well-written and easy to follow for someone who has never heard of the app. Every section says what it is and why it matters, in plain sentences.
-- **Not dumbed-down.** Recruiters probably use PM tools (Jira, Linear, Asana) themselves. Use the real vocabulary of the space with confidence, where it is accurate: dependencies, blockers, handoffs, status workflow, at-risk projects, wait time, handoffs, triage (but where the glossary says to avoid a term, e.g. "audit trail" or "owner", the glossary wins). The page should show the builder understands how product teams actually run work.
+- **Not dumbed-down.** Visitors probably use PM tools (Jira, Linear, Asana) themselves. Use the real vocabulary of the space with confidence, where it is accurate: dependencies, blockers, handoffs, status workflow, at-risk projects, wait time, handoffs, triage (but where the glossary says to avoid a term, e.g. "audit trail" or "owner", the glossary wins). The page should show the builder understands how product teams actually run work.
 - Keep the glossary's vocabulary (`docs/glossary.md`): Workspace, Project, Section, Task, Dependency, Project Health, Insight, Task History. One concrete technical detail is fine where it earns its place.
 - Short and specific, with no marketing filler (no testimonials, pricing, logo walls or invented stats).
 
@@ -249,7 +249,7 @@ Existing behaviour stays as it is: DM-2 (**Continue your demo** for an anonymous
    - **Waiting:** How long it's sat idle: in total, right now, and how many times.
    - **Handoff:** How often it lost its Assignee, and how long it sat unassigned.
    - **Focus:** How many Tasks its Assignee has been working on simultaneously.
-7. **Screenshots: two, chosen for recruiters.**
+7. **Screenshots: two, chosen for first-time visitors.**
    - **Insights:** the overview scrolled to the Project intelligence cards. This is the differentiator.
    - **Task table:** proves it's a credible PM tool, with Status, Assignees, Priority, Due Dates and Dependencies.
    - Drop the Project-health overview shot (Health and progress bars are standard in PM tools; the feature cards cover Project Health).

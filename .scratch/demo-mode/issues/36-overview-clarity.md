@@ -1,4 +1,4 @@
-# 36: The project overview reads clearly to a recruiter
+# 36: The project overview reads clearly to a first-time visitor
 
 **What to build:** Fix five things on the project overview that confuse someone who doesn't know how the app works. Found in ticket 27's browser check.
 

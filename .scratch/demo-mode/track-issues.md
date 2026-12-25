@@ -6,10 +6,10 @@ Spec: `docs/features/demo-mode/spec.md` · Tickets: `issues/NN-*.md`
 
 ## Next up
 
-**37, 38 and 39 are Done** (37 and 38 were found by the new CI job, `.github/workflows/backend-tests.yml`, and both needed it to go green; the README badge goes in once CI passes). Next:  **18 — Minimal responsive layout** (deferred). 23 was dropped (owner decision, 2026-12-08). 21 is Done: the owner closed it without its browser check (2026-12-08). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's `feature/recruiter-clarity`, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main).
+**37, 38 and 39 are Done** (37 and 38 were found by the new CI job, `.github/workflows/backend-tests.yml`, and both needed it to go green; the README badge goes in once CI passes). 18 is Done on `feature/responsive-layout` (not yet merged to main). No Demo Mode tickets remain; next work is in the [App Polish tracker](../app-polish/track-issues.md). 23 was dropped (owner decision, 2026-12-08). 21 is Done: the owner closed it without its browser check (2026-12-08). 32 is Done on `feature/landing-screenshots`, based on `feature/holds-up-n-tasks`. 30 was dropped (owner decision, 2026-12-08). 29 is Done on `feature/holds-up-n-tasks`, based on 28's branch. 28 is Done, including its follow-ups (accepted 2026-12-08), on `feature/evidence-status-timeline`, which is based on 36's branch, then 27's `feature/see-the-evidence`, then 26's `feature/insight-baseline-comparison`, then 35's `feature/focus-card-wording`, then 34's `feature/insight-done-marker`, then 33's `feature/same-data-same-insights`, then 25's `feature/insights-update-after-change` (none merged to main).
 
 Previously:
-**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: Done. Built and code-reviewed on `feature/colour-polish`. Ticket 18 (responsive layout) is deliberately deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is Dropped; it was built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch).
+**21 — [Colour and UI/UX polish](issues/21-colour-and-ux-polish.md)**: Done. Built and code-reviewed on `feature/colour-polish`. Ticket 18 (responsive layout) was deferred until after 21. 22 is Done on `feature/demo-subtask-sections` (not yet merged to main). 23 (fuller demo data) is Dropped; it was built and code-reviewed on `feature/demo-atlas-sections` (based on 22's branch).
 
 ## Sequence
 
@@ -32,9 +32,9 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 13 | [Deleting a Section with siblings returns 500](issues/13-fix-delete-section-with-siblings.md) | 10 | Done |
 | 14 | [Subtask changes show stale data on the parent Task](issues/14-fix-stale-subtasks-after-delete.md) | 12 | Done |
 | 15 | [Activity history is wiped when moving to an uncached task](issues/15-fix-activity-wiped-on-task-switch.md) | 12 | Done |
-| 16 | [Redesign the landing page for recruiters](issues/16-landing-page-redesign.md) | 17 | Done |
+| 16 | [Redesign the landing page](issues/16-landing-page-redesign.md) | 17 | Done |
 | 17 | [Visual polish: brand palette, status colours and subtle motion](issues/17-visual-polish-palette-and-motion.md) | none | Done |
-| 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Not Started |
+| 18 | [Minimal responsive layout](issues/18-minimal-responsive-layout.md) | none | Done |
 | 19 | [Project overview always shows "0 members"](issues/19-fix-project-member-count.md) | none | Done |
 | 20 | ["Edit team" on the project overview does nothing](issues/20-edit-team-dialog.md) | none | Done |
 | 21 | [Colour and UI/UX polish: identity colours, Insight icons and clearer selection](issues/21-colour-and-ux-polish.md) | none | Done |
@@ -47,7 +47,7 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 | 35 | [Focus card no longer says "recently"](issues/35-focus-card-wording.md) | none | Done |
 | 26 | [Each Insight card compares with the Project's typical value](issues/26-insight-baseline-comparison.md) | none | Done |
 | 27 | ["See the evidence" panel: comparison bars and how it was found](issues/27-see-the-evidence-panel.md) | 26 | Done |
-| 36 | [The project overview reads clearly to a recruiter](issues/36-recruiter-clarity.md) | 27 | Done |
+| 36 | [The project overview reads clearly to a first-time visitor](issues/36-overview-clarity.md) | 27 | Done |
 | 28 | [Status timeline inside "See the evidence"](issues/28-evidence-status-timeline.md) | 27 | Done |
 | 29 | ["Holds up N Tasks" and most-blocking Insights first](issues/29-holds-up-n-tasks.md) | 34 | Done |
 | 30 | ["Finish these first"](issues/30-finish-these-first.md) | 29 | Dropped |
@@ -66,6 +66,6 @@ Work top to bottom. The order follows every ticket's **Blocked by** line.
 
 ## Progress
 
-- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39
+- **Done:** 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39
 - **Dropped:** 23, 30
-- **Remaining:** 18 (deferred)
+- **Remaining:** none (current work is in the App Polish tracker)
