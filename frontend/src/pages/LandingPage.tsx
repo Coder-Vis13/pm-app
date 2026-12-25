@@ -112,14 +112,14 @@ export function LandingPage() {
 
               <p
                 className="landing-enter mt-7 max-w-[32rem] text-lg leading-relaxed text-pretty text-white/85 sm:text-xl"
-                style={enterDelay(100)}
+                style={enterDelay(50)}
               >
                 <strong className="font-semibold text-white">Flowsight</strong> plans Projects
                 and Tasks like the tools you know, then shows where the time went, with the
                 evidence to back it up.
               </p>
 
-              <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={enterDelay(200)}>
+              <div className="landing-enter mt-9 flex flex-col items-start gap-3" style={enterDelay(100)}>
                 <div className="flex flex-wrap items-center gap-3">
                   {showContinue ? (
                     <Button size="lg" className={primaryClass} onClick={() => navigate(APP_PATH)}>
@@ -173,7 +173,7 @@ export function LandingPage() {
               </div>
             </div>
 
-            <div className="landing-settle w-full" style={enterDelay(320)}>
+            <div className="landing-settle w-full" style={enterDelay(100)}>
               <HeroExplainer />
             </div>
           </section>

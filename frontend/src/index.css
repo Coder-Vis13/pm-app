@@ -213,11 +213,11 @@
      behind once done. A filled transform or filter would trap
      `position: fixed` descendants (see useViewEntrance). */
   .landing-enter {
-    animation: landing-rise 1000ms var(--ease-out-expo) var(--delay, 0ms) backwards;
+    animation: landing-rise 500ms var(--ease-out-expo) var(--delay, 0ms) backwards;
   }
   .landing-settle {
     transform-origin: 50% 0;
-    animation: landing-settle 1600ms var(--ease-out-expo) var(--delay, 0ms) backwards;
+    animation: landing-settle 800ms var(--ease-out-expo) var(--delay, 0ms) backwards;
   }
 
   [data-reveal] {

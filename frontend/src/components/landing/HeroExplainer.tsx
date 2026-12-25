@@ -8,9 +8,9 @@ import { HERO_EXPLAINER } from "@/lib/landing-copy";
 import { enterDelay } from "@/lib/reveal";
 
 /** When the card appears, and the gap before each Insight line after it. */
-const CARD_DELAY_MS = 450;
-const FIRST_LINE_DELAY_MS = 1100;
-const LINE_STEP_MS = 260;
+const CARD_DELAY_MS = 200;
+const FIRST_LINE_DELAY_MS = 350;
+const LINE_STEP_MS = 100;
 
 /**
  * The hero visual (ticket 16, revision 4): an explainer, not example data.
