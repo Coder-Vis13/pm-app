@@ -186,7 +186,8 @@ function sharedFields(trimmedTitle: string) {
   };
 }
 
-async function handleCreateParentForSubtask() {
+/** Creates the Task with its Assignee, then closes or goes on to the Subtask step. */
+async function handleCreateTask(next: "then-close" | "then-subtask") {
   const trimmedTitle = title.trim();
 
   if (!trimmedTitle) {
@@ -195,12 +196,12 @@ async function handleCreateParentForSubtask() {
   }
 
   try {
-    setSaving("then-subtask");
+    setSaving(next);
     setError(null);
 
     let assigneeError: string | null = null;
 
-    const parent = await saveNewTask(
+    const task = await saveNewTask(
       queryClient,
       { projectId, sectionId },
       async () => {
@@ -237,28 +238,36 @@ async function handleCreateParentForSubtask() {
       }
     );
 
+    // Still `saving`, so the buttons stay disabled while the dialog animates
+    // closed. If the Assignee failed, stay open to say so, on the Subtask step
+    // so the Task can't be created again.
+    if (next === "then-close" && !assigneeError) {
+      onClose();
+      return;
+    }
+
 setTaskType("subtask");
-setParentTaskId(parent.id);
-setParentTaskTitle(parent.title);
+setParentTaskId(task.id);
+setParentTaskTitle(task.title);
 
 setTitle("");
 setDescription("");
 setStatus("to_do");
-setPriority(parent.priority);
+setPriority(task.priority);
 setError(assigneeError);
+setSaving(null);
   } catch (err) {
     setError(
       err instanceof Error
         ? err.message
-        : "Failed to create parent task."
+        : "Failed to create task."
     );
-  } finally {
     setSaving(null);
   }
 }
 
 
-  async function handleCreate() {
+  async function handleCreateSubtask() {
     const trimmedTitle = title.trim();
 
     if (!trimmedTitle) {
@@ -266,10 +275,7 @@ setError(assigneeError);
       return;
     }
 
-    if (
-      taskType === "subtask" &&
-      parentTaskId === "none"
-    ) {
+    if (parentTaskId === "none") {
       setError("A parent task is required.");
       return;
     }
@@ -278,23 +284,11 @@ setError(assigneeError);
       setSaving("then-close");
       setError(null);
 
-
-if (taskType === "subtask") {
-  await saveNewTask(
-    queryClient,
-    { projectId, sectionId, parentTaskId },
-    () =>
-      createSubtask(parentTaskId, sharedFields(trimmedTitle))
-  );
-} else {
-  await saveNewTask(queryClient, { projectId, sectionId }, () =>
-    createTask(projectId, {
-      ...sharedFields(trimmedTitle),
-      sectionId,
-      status,
-    })
-  );
-}
+      await saveNewTask(
+        queryClient,
+        { projectId, sectionId, parentTaskId },
+        () => createSubtask(parentTaskId, sharedFields(trimmedTitle))
+      );
 
       // Still `saving`, so the buttons stay disabled while the dialog animates
       // closed. It is mounted afresh the next time it opens.
@@ -370,35 +364,38 @@ if (taskType === "subtask") {
 
             {/* Fields */}
             <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              <CreateField
-                icon={<Flag className="size-4" />}
-                label="Status"
-              >
-                <Select
-                  value={status}
-                  items={STATUS_LABELS}
-                  onValueChange={(value) =>
-                    setStatus(
-                      value as StatusType
-                    )
-                  }
+              {/* The server starts a Subtask as To do, with its parent's first Assignee. */}
+              {taskType === "task" && (
+                <CreateField
+                  icon={<Flag className="size-4" />}
+                  label="Status"
                 >
-                  <SelectTrigger className="h-9 border-neutral-200">
-                    <SelectValue />
-                  </SelectTrigger>
+                  <Select
+                    value={status}
+                    items={STATUS_LABELS}
+                    onValueChange={(value) =>
+                      setStatus(
+                        value as StatusType
+                      )
+                    }
+                  >
+                    <SelectTrigger className="h-9 border-neutral-200">
+                      <SelectValue />
+                    </SelectTrigger>
 
-                  <SelectContent>
-                    {STATUSES.map((value) => (
-                      <SelectItem
-                        key={value}
-                        value={value}
-                      >
-                        {STATUS_LABELS[value]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </CreateField>
+                    <SelectContent>
+                      {STATUSES.map((value) => (
+                        <SelectItem
+                          key={value}
+                          value={value}
+                        >
+                          {STATUS_LABELS[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </CreateField>
+              )}
 
               <CreateField
                 icon={<Flag className="size-4" />}
@@ -430,52 +427,54 @@ if (taskType === "subtask") {
                 </Select>
               </CreateField>
 
-              <CreateField
-                icon={<User className="size-4" />}
-                label="Assignee"
-              >
-                <Select
-                  value={assigneeId}
-                  onValueChange={(value) =>
-                    setAssigneeId(
-                      value ?? "unassigned"
-                    )
-                  }
-                  disabled={loadingMembers}
+              {taskType === "task" && (
+                <CreateField
+                  icon={<User className="size-4" />}
+                  label="Assignee"
                 >
-                  <SelectTrigger className="h-9 border-neutral-200">
-                    <SelectValue>
-                      {assigneeId === "unassigned"
-                        ? "Unassigned"
-                        : selectedMember?.app_user
-                            ?.name ??
-                          "Unknown user"}
-                    </SelectValue>
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    <SelectItem value="unassigned">
-                      Unassigned
-                    </SelectItem>
-
-                    {members.map((member) => {
-                      const value =
-                        member.user_id ??
-                        member.id;
-
-                      return (
-                        <SelectItem
-                          key={value}
-                          value={value}
-                        >
-                          {member.app_user?.name ??
+                  <Select
+                    value={assigneeId}
+                    onValueChange={(value) =>
+                      setAssigneeId(
+                        value ?? "unassigned"
+                      )
+                    }
+                    disabled={loadingMembers}
+                  >
+                    <SelectTrigger className="h-9 border-neutral-200">
+                      <SelectValue>
+                        {assigneeId === "unassigned"
+                          ? "Unassigned"
+                          : selectedMember?.app_user
+                              ?.name ??
                             "Unknown user"}
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              </CreateField>
+                      </SelectValue>
+                    </SelectTrigger>
+
+                    <SelectContent>
+                      <SelectItem value="unassigned">
+                        Unassigned
+                      </SelectItem>
+
+                      {members.map((member) => {
+                        const value =
+                          member.user_id ??
+                          member.id;
+
+                        return (
+                          <SelectItem
+                            key={value}
+                            value={value}
+                          >
+                            {member.app_user?.name ??
+                              "Unknown user"}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </CreateField>
+              )}
 
 {taskType === "subtask" && (
   <CreateField
@@ -537,7 +536,7 @@ if (taskType === "subtask") {
       variant="outline"
       size="sm"
       disabled={creating || !title.trim()}
-      onClick={() => submitOnce(handleCreateParentForSubtask)}
+      onClick={() => submitOnce(() => handleCreateTask("then-subtask"))}
     >
       {saving === "then-subtask" ? (
         <Loader2 className="size-3.5 animate-spin" />
@@ -578,7 +577,13 @@ if (taskType === "subtask") {
       type="button"
       size="sm"
       disabled={creating || !title.trim()}
-      onClick={() => submitOnce(handleCreate)}
+      onClick={() =>
+        submitOnce(
+          taskType === "subtask"
+            ? handleCreateSubtask
+            : () => handleCreateTask("then-close")
+        )
+      }
     >
       {saving === "then-close" && (
         <Loader2 className="size-3.5 animate-spin" />
