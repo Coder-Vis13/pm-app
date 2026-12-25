@@ -34,7 +34,9 @@ export function useSidebarState(initialProjectId?: string) {
 
   const closeMenu = useCallback(() => setOpenMenu(null), []);
 
+  /** Also closes the "…" menu the dialog was opened from. */
   const openDialog = useCallback((next: SidebarDialog) => {
+    setOpenMenu(null);
     setDialog(next);
   }, []);
 
