@@ -248,7 +248,6 @@ export function SectionPage({
             sectionId={sectionId}
             sectionName={sectionName}
             initialParentTaskId={createTaskParentId}
-            onCreated={() => refreshSectionAfterTaskChange()}
           />
         </section>
       </div>

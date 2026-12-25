@@ -16,6 +16,7 @@ export function invalidateAfterTaskChange(
 
   void queryClient.invalidateQueries({ queryKey: queryKeys.myTasks() });
   void queryClient.invalidateQueries({ queryKey: ["section-tasks"] });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.allTaskSubtasks() });
 
   void queryClient.invalidateQueries({ queryKey: ["home-project-overviews"] });
 

@@ -13,6 +13,8 @@ import {
   User,
 } from "lucide-react";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import {
   addTaskAssignee,
   createTask,
@@ -37,6 +39,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { oneAtATime } from "@/lib/one-at-a-time";
+import { saveNewTask } from "@/lib/save-new-task";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/task-format";
 
 import type {
@@ -53,7 +57,6 @@ interface CreateTaskDialogProps {
   projectId: string;
   sectionId: string;
   sectionName?: string;
-  onCreated: () => void;
   // Read only on mount. Callers pass a new `key` each time the dialog opens
   // so it starts fresh.
   initialParentTaskId?: string | null;
@@ -84,9 +87,12 @@ export function CreateTaskDialog({
   projectId,
   sectionId,
   sectionName,
-  onCreated,
   initialParentTaskId,
 }: CreateTaskDialogProps) {
+  const queryClient = useQueryClient();
+  // Ignores a second press of either create button while the first is saving.
+  const [submitOnce] = useState(oneAtATime);
+
   const [taskType, setTaskType] = useState<"task" | "subtask">(
     initialParentTaskId ? "subtask" : "task"
   );
@@ -176,27 +182,52 @@ async function handleCreateParentForSubtask() {
     setCreating(true);
     setError(null);
 
-   const parent = await createTask(projectId, {
-  title: trimmedTitle,
-  sectionId,
-  description: description.trim() || undefined,
-  status,
-  priority,
-  startDate: startDate
-    ? new Date(startDate).toISOString()
-    : undefined,
-  dueDate: dueDate
-    ? new Date(dueDate).toISOString()
-    : undefined,
-});
+    let assigneeError: string | null = null;
 
-if (assigneeId !== "unassigned") {
-  await addTaskAssignee(
-    parent.id,
-    assigneeId,
-    parent.updated_at
-  );
-}
+    const parent = await saveNewTask(
+      queryClient,
+      { projectId, sectionId },
+      async () => {
+        const task = await createTask(projectId, {
+          title: trimmedTitle,
+          sectionId,
+          description: description.trim() || undefined,
+          status,
+          priority,
+          startDate: startDate
+            ? new Date(startDate).toISOString()
+            : undefined,
+          dueDate: dueDate
+            ? new Date(dueDate).toISOString()
+            : undefined,
+        });
+
+        if (assigneeId === "unassigned") {
+          return task;
+        }
+
+        // The Task is saved by now, so a failure here must not send the user
+        // back to create it again.
+        try {
+          const { assignee, updatedAt } = await addTaskAssignee(
+            task.id,
+            assigneeId,
+            task.updated_at
+          );
+
+          return {
+            ...task,
+            updated_at: updatedAt,
+            assignees: [{ ...assignee, app_user: selectedMember?.app_user }],
+          };
+        } catch (err) {
+          assigneeError = `"${task.title}" was created, but its assignee couldn't be added${
+            err instanceof Error ? `: ${err.message}` : "."
+          }`;
+          return task;
+        }
+      }
+    );
 
 setTaskType("subtask");
 setParentTaskId(parent.id);
@@ -206,7 +237,7 @@ setTitle("");
 setDescription("");
 setStatus("to_do");
 setPriority(parent.priority);
-setError(null);
+setError(assigneeError);
   } catch (err) {
     setError(
       err instanceof Error
@@ -241,34 +272,40 @@ setError(null);
 
 
 if (taskType === "subtask") {
-  await createSubtask(parentTaskId, {
-    title: trimmedTitle,
-    description: description.trim() || undefined,
-    priority,
-    startDate: startDate
-      ? new Date(startDate).toISOString()
-      : undefined,
-    dueDate: dueDate
-      ? new Date(dueDate).toISOString()
-      : undefined,
-  });
+  await saveNewTask(
+    queryClient,
+    { projectId, sectionId, parentTaskId },
+    () =>
+      createSubtask(parentTaskId, {
+        title: trimmedTitle,
+        description: description.trim() || undefined,
+        priority,
+        startDate: startDate
+          ? new Date(startDate).toISOString()
+          : undefined,
+        dueDate: dueDate
+          ? new Date(dueDate).toISOString()
+          : undefined,
+      })
+  );
 } else {
-  await createTask(projectId, {
-    title: trimmedTitle,
-    sectionId,
-    description: description.trim() || undefined,
-    status,
-    priority,
-    startDate: startDate
-      ? new Date(startDate).toISOString()
-      : undefined,
-    dueDate: dueDate
-      ? new Date(dueDate).toISOString()
-      : undefined,
-  });
+  await saveNewTask(queryClient, { projectId, sectionId }, () =>
+    createTask(projectId, {
+      title: trimmedTitle,
+      sectionId,
+      description: description.trim() || undefined,
+      status,
+      priority,
+      startDate: startDate
+        ? new Date(startDate).toISOString()
+        : undefined,
+      dueDate: dueDate
+        ? new Date(dueDate).toISOString()
+        : undefined,
+    })
+  );
 }
 
-      onCreated();
       onClose();
     } catch (err) {
       setError(
@@ -509,7 +546,7 @@ if (taskType === "subtask") {
       variant="outline"
       size="sm"
       disabled={creating || !title.trim()}
-      onClick={handleCreateParentForSubtask}
+      onClick={() => submitOnce(handleCreateParentForSubtask)}
     >
       <ListTree className="size-3.5" />
       Create subtask
@@ -546,7 +583,7 @@ if (taskType === "subtask") {
       type="button"
       size="sm"
       disabled={creating || !title.trim()}
-      onClick={handleCreate}
+      onClick={() => submitOnce(handleCreate)}
     >
       {creating && (
         <Loader2 className="size-3.5 animate-spin" />

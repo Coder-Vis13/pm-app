@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createServer, type ViteDevServer } from "vite";
 
 // App Polish ticket 02: a closed dropdown shows the same wording as its
@@ -49,7 +50,13 @@ after(() => vite.close());
 /** The text each closed dropdown shows, in page order. */
 async function closedDropdowns(file: string, name: string, props: object) {
   const module = await vite.ssrLoadModule(file);
-  const html = renderToString(createElement(module[name] as ComponentType, props));
+  const html = renderToString(
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(module[name] as ComponentType, props)
+    )
+  );
   return [...html.matchAll(/data-slot="select-value"[^>]*>([^<]*)</g)].map((match) => match[1]);
 }
 
@@ -93,7 +100,6 @@ test("New task opens with To do, Medium and Unassigned", async () => {
       onClose: noop,
       projectId: "p1",
       sectionId: "s1",
-      onCreated: noop,
     }),
     ["To do", "Medium", "Unassigned"]
   );

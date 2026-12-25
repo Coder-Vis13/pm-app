@@ -44,6 +44,10 @@ export const queryKeys = {
     tab: string
   ) => ["section-tasks", projectId, sectionId, tab] as const,
 
+  // Prefix matching a Section's list on every Status tab.
+  sectionTasksAllTabs: (projectId: string, sectionId: string) =>
+    ["section-tasks", projectId, sectionId] as const,
+
   taskDetailBundle: (taskId: string) => ["task-detail", taskId] as const,
 
   task: (taskId: string) => ["task", taskId] as const,
@@ -67,6 +71,8 @@ export const queryKeys = {
 
   // Prefixes matching every Task's entry, for changes that span many Tasks.
   allTaskAssignees: () => ["task-assignees"] as const,
+
+  allTaskSubtasks: () => ["task-subtasks"] as const,
 
   allTaskAssigneeEvents: () => ["task-assignee-events"] as const,
 };
