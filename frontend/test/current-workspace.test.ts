@@ -71,7 +71,7 @@ test("an addressed Project's Workspace wins over the remembered one", () => {
   assert.equal(workspaceForAddress(TWO, "u1", "own", "joined")?.id, "joined");
 });
 
-test("with no addressed Workspace, or one the user isn't in, the remembered one stays", () => {
+test("with no addressed Workspace, or one the user isn't a Member of, the remembered one stays", () => {
   assert.equal(workspaceForAddress(TWO, "u1", "joined", undefined)?.id, "joined");
   assert.equal(workspaceForAddress(TWO, "u1", "joined", "gone")?.id, "joined");
 });

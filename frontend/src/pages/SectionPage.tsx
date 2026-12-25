@@ -225,7 +225,9 @@ export function SectionPage({
             </StatusTabsList>
           </Tabs>
 
+          {/* Keyed, so its task dialog and expanded rows stay with their Section. */}
           <TaskTable
+            key={sectionId}
             tasks={tasks}
             loading={loading}
             error={error}

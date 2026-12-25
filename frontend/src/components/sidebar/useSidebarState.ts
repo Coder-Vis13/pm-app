@@ -41,6 +41,8 @@ export function useSidebarState() {
     setLastScreenKey(screenKey);
     setVisibility(closeDrawerIn);
     setOpenMenu(null);
+    // A dialog acts on the screen, and the Workspace, it was opened from.
+    setDialog(null);
     if (selected.type === "section" && !expandedProjectIds.has(selected.projectId)) {
       setExpandedProjectIds(new Set(expandedProjectIds).add(selected.projectId));
     }

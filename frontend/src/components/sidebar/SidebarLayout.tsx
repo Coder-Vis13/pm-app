@@ -114,7 +114,9 @@ export function SidebarLayout({ appName }: SidebarLayoutProps) {
       case "project": {
         const project = projects.find((item) => item.id === selected.projectId);
         return (
+          // Keyed, so dialogs and filters don't carry over to another Project.
           <ProjectPage
+            key={selected.projectId}
             projectId={selected.projectId}
             workspaceId={project?.workspace_id}
             projectName={project?.name}

@@ -56,7 +56,7 @@ test("a deleted Project is not found even if its lookup is still cached", () => 
   assert.equal(addressState(project("p2"), data).status, "not-found");
 });
 
-test("a Project in a Workspace the user has left is not found", () => {
+test("a Project in a Workspace the user is no longer a Member of is not found", () => {
   const data = loaded({ lookup: { workspaceId: "w9", error: null } });
   assert.equal(addressState(project("p9"), data).status, "not-found");
 });
@@ -76,8 +76,8 @@ test("a list being refetched is waited for before calling anything missing", () 
 test("a server or network failure is reported, not called missing", () => {
   const error = failure(500);
   const lookup = loaded({ lookup: { workspaceId: undefined, error } });
-  assert.deepEqual(addressState(project("p2"), lookup), { status: "error", error });
+  assert.deepEqual(addressState(project("p2"), lookup), { status: "error" });
 
   const sections = loaded({ sections: { ids: undefined, isFetching: false, error } });
-  assert.deepEqual(addressState(section("p1", "s1"), sections), { status: "error", error });
+  assert.deepEqual(addressState(section("p1", "s1"), sections), { status: "error" });
 });

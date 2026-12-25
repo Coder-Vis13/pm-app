@@ -18,8 +18,8 @@ export function pickCurrentWorkspace(
 }
 
 /**
- * The Workspace to show: the addressed Project's, if the address names one the
- * user belongs to, so a Project never appears under another Workspace's name.
+ * The Workspace to show: the addressed Project's, if the user is a Member of
+ * that Workspace, so a Project never appears under another Workspace's name.
  */
 export function workspaceForAddress(
   workspaces: WorkspaceWithRole[] | undefined,
