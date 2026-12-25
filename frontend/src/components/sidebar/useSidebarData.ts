@@ -14,30 +14,39 @@ import {
 } from "../../api/section";
 import { getWorkspaces } from "../../api/workspace";
 import { useSession } from "../../auth/useSession";
-import {
-  browserStorage,
-  pickCurrentWorkspace,
-  recallWorkspace,
-  rememberWorkspace,
-} from "../../lib/current-workspace";
+import { addressState, type Listing } from "../../lib/address-state";
 import { queryKeys } from "../../lib/query-keys";
 import { EMPTY_ARRAY } from "../../lib/utils";
 import { canCreateProject } from "../../lib/workspace-roles";
-import type { ProjectWithSections } from "./types";
+import type { NavTarget, ProjectWithSections } from "./types";
 import { getErrorMessage } from "./sidebar-errors";
 import { toProjectWithSections } from "./sidebar-utils";
+import { useAddressedWorkspace } from "./useAddressedWorkspace";
+
+const toListing = (query: {
+  data?: { id: string }[];
+  isFetching: boolean;
+  error: unknown;
+}): Listing => ({
+  ids: query.data?.map((item) => item.id),
+  isFetching: query.isFetching,
+  error: query.error,
+});
 
 interface UseSidebarDataOptions {
+  /** What the address names. */
+  screen: NavTarget;
   onProjectCreated?: (projectId: string) => void;
   onProjectDeleted?: (projectId: string) => void;
   onSectionDeleted?: (projectId: string, sectionId: string) => void;
 }
 
 export function useSidebarData({
+  screen,
   onProjectCreated,
   onProjectDeleted,
   onSectionDeleted,
-}: UseSidebarDataOptions = {}) {
+}: UseSidebarDataOptions) {
   const queryClient = useQueryClient();
   const { session } = useSession();
   const [isMutating, setIsMutating] = useState(false);
@@ -50,25 +59,10 @@ export function useSidebarData({
   });
 
   const userId = session?.user.id ?? null;
-  const [pickedWorkspace, setPickedWorkspace] = useState<{ userId: string; id: string } | null>(null);
-  const rememberedId =
-    pickedWorkspace && pickedWorkspace.userId === userId
-      ? pickedWorkspace.id
-      : userId
-        ? recallWorkspace(browserStorage(), userId)
-        : null;
-  const workspace = useMemo(
-    () => pickCurrentWorkspace(workspacesQuery.data, userId, rememberedId),
-    [workspacesQuery.data, userId, rememberedId]
-  );
-
-  const switchWorkspace = useCallback(
-    (id: string) => {
-      if (!userId) return;
-      rememberWorkspace(browserStorage(), userId, id);
-      setPickedWorkspace({ userId, id });
-    },
-    [userId]
+  const { workspace, switchWorkspace, lookup } = useAddressedWorkspace(
+    screen,
+    workspacesQuery.data,
+    userId
   );
   const workspaceId = workspace?.id ?? null;
 
@@ -98,6 +92,17 @@ export function useSidebarData({
     (Boolean(workspaceId) && projectsQuery.isPending) ||
     (projectList.length > 0 &&
       sectionQueries.some((query) => query.isPending));
+
+  const projectId = "projectId" in screen ? screen.projectId : null;
+  const sectionQuery = sectionQueries[projectList.findIndex((item) => item.id === projectId)];
+  const address = addressState(screen, {
+    workspaces: toListing(workspacesQuery),
+    lookup,
+    projects: toListing(projectsQuery),
+    sections: sectionQuery
+      ? toListing(sectionQuery)
+      : { ids: undefined, isFetching: true, error: null },
+  });
 
   const loadError = useMemo(() => {
     if (workspacesQuery.error) {
@@ -137,8 +142,9 @@ export function useSidebarData({
     await queryClient.invalidateQueries({
       queryKey: queryKeys.workspaces(),
     });
-    await queryClient.invalidateQueries({ queryKey: ["projects"] });
-    await queryClient.invalidateQueries({ queryKey: ["sections"] });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.allProjectLookups() });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.allProjects() });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.allSections() });
   }, [queryClient]);
 
   const runMutation = useCallback(
@@ -277,6 +283,8 @@ export function useSidebarData({
     workspace,
     workspaces: workspacesQuery.data ?? EMPTY_ARRAY,
     switchWorkspace,
+    /** Whether what the address names can be shown. */
+    address,
     canCreateProject: canCreateProject(workspace?.role),
     createProject,
     addSection,

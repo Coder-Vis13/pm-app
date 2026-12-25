@@ -17,6 +17,22 @@ export function pickCurrentWorkspace(
   );
 }
 
+/**
+ * The Workspace to show: the addressed Project's, if the user is a Member of
+ * that Workspace, so a Project never appears under another Workspace's name.
+ */
+export function workspaceForAddress(
+  workspaces: WorkspaceWithRole[] | undefined,
+  userId: string | null,
+  rememberedId: string | null,
+  addressedId: string | null | undefined
+): WorkspaceWithRole | undefined {
+  return (
+    workspaces?.find((workspace) => workspace.id === addressedId) ??
+    pickCurrentWorkspace(workspaces, userId, rememberedId)
+  );
+}
+
 /** The slice of `Storage` we need, so tests can pass a fake. */
 export interface WorkspaceStorage {
   getItem(key: string): string | null;

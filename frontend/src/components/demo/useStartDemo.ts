@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useSession } from "@/auth/useSession";
-import { APP_PATH, type AppRouteState } from "@/lib/app-route";
+import { screenPath } from "@/lib/app-route";
 import { startDemo } from "@/lib/demo";
 import { isDemoStarting, type DemoStatus } from "@/lib/demo-start";
 
@@ -14,15 +14,17 @@ export function useStartDemo() {
   const navigate = useNavigate();
   const { isAnonymous } = useSession();
   const [status, setStatus] = useState<DemoStatus>("idle");
-  const [appState, setAppState] = useState<AppRouteState>({});
+  const [projectId, setProjectId] = useState<string | null>(null);
   // State updates are async, so a ref guards against a double click.
   const inFlight = useRef(false);
 
   // Navigate once the new session has reached the AuthProvider, so the
   // `/app` session guard doesn't bounce the Demo Visitor back.
   useEffect(() => {
-    if (status === "awaitingSession" && isAnonymous) navigate(APP_PATH, { state: appState });
-  }, [status, isAnonymous, navigate, appState]);
+    if (status === "awaitingSession" && isAnonymous) {
+      navigate(screenPath(projectId ? { type: "project", projectId } : { type: "home" }));
+    }
+  }, [status, isAnonymous, navigate, projectId]);
 
   const start = async () => {
     if (inFlight.current) return;
@@ -30,7 +32,7 @@ export function useStartDemo() {
     setStatus("settingUp");
     try {
       const { projectId } = await startDemo();
-      setAppState({ projectId });
+      setProjectId(projectId);
       setStatus("awaitingSession");
     } catch {
       inFlight.current = false;

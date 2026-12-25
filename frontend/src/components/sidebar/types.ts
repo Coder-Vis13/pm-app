@@ -1,11 +1,8 @@
+import type { NotFound, Screen } from "../../lib/app-route";
 import type { Project, Section } from "../../types/database";
 
-export type NavTarget =
-  | { type: "home" }
-  | { type: "my-tasks" }
-  | { type: "workspace-members" }
-  | { type: "project"; projectId: string }
-  | { type: "section"; projectId: string; sectionId: string };
+/** What the address names; a bad one selects nothing. */
+export type NavTarget = Screen | NotFound;
 
 export interface ProjectWithSections extends Project {
   sections: Section[];
@@ -25,7 +22,6 @@ export type SidebarDialog =
 
 export interface SidebarUiState {
   isOpen: boolean;
-  selected: NavTarget;
   expandedProjectIds: Set<string>;
   openMenu: OpenMenu | null;
   dialog: SidebarDialog | null;

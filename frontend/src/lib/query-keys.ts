@@ -3,6 +3,8 @@
 export const queryKeys = {
   workspaces: () => ["workspaces"] as const,
 
+  project: (projectId: string) => ["project", projectId] as const,
+
   projects: (workspaceId: string) => ["projects", workspaceId] as const,
 
   sections: (projectId: string) => ["sections", projectId] as const,
@@ -68,6 +70,13 @@ export const queryKeys = {
 
   taskAssigneeEvents: (taskId: string) =>
     ["task-assignee-events", taskId] as const,
+
+  // Prefixes matching every Project's or Section list's entry.
+  allProjectLookups: () => ["project"] as const,
+
+  allProjects: () => ["projects"] as const,
+
+  allSections: () => ["sections"] as const,
 
   // Prefixes matching every Task's entry, for changes that span many Tasks.
   allTaskAssignees: () => ["task-assignees"] as const,

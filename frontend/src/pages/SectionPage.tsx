@@ -67,6 +67,14 @@ export function SectionPage({
   // Bumped on every open so CreateTaskDialog remounts with fresh form state.
   const [createTaskDialogKey, setCreateTaskDialogKey] = useState(0);
   const [taskToOpen, setTaskToOpen] = useState<string | null>(null);
+  // Back or Forward can change Section under an open form, which would then
+  // save into the other Section.
+  const [lastSectionId, setLastSectionId] = useState(sectionId);
+  if (sectionId !== lastSectionId) {
+    setLastSectionId(sectionId);
+    setCreateTaskOpen(false);
+    setCreateTaskParentId(null);
+  }
 
   const {
     data: summary = null,
@@ -217,7 +225,9 @@ export function SectionPage({
             </StatusTabsList>
           </Tabs>
 
+          {/* Keyed, so its task dialog and expanded rows stay with their Section. */}
           <TaskTable
+            key={sectionId}
             tasks={tasks}
             loading={loading}
             error={error}

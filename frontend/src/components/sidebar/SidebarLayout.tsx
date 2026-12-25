@@ -12,16 +12,16 @@ import { ProjectPage } from "../../pages/ProjectPage";
 import { SectionPage } from "../../pages/SectionPage";
 import { WorkspaceMembersPage } from "../../pages/WorkspaceMembersPage";
 import { DemoBanner } from "../demo/DemoBanner";
+import { AddressNotice } from "./AddressNotice";
 
 interface SidebarLayoutProps {
   appName?: string;
-  /** Project selected on first render instead of Home; later changes are ignored. */
-  initialProjectId?: string;
 }
 
-export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps) {
-  const uiState = useSidebarState(initialProjectId);
+export function SidebarLayout({ appName }: SidebarLayoutProps) {
+  const uiState = useSidebarState();
   const data = useSidebarData({
+    screen: uiState.selected,
     onProjectCreated: uiState.handleProjectCreated,
     onProjectDeleted: uiState.handleProjectDeleted,
     onSectionDeleted: uiState.handleSectionDeleted,
@@ -38,6 +38,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     workspace,
     workspaces,
     switchWorkspace,
+    address,
     canCreateProject,
     createProject,
     addSection,
@@ -75,6 +76,16 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   };
 
   const renderMainContent = () => {
+    if (address.status !== "ok") {
+      return (
+        <AddressNotice
+          state={address}
+          onGoHome={() => selectNav({ type: "home" })}
+          onRetry={() => void loadSidebarData()}
+        />
+      );
+    }
+
     switch (selected.type) {
       case "home":
   return (
@@ -103,7 +114,9 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
       case "project": {
         const project = projects.find((item) => item.id === selected.projectId);
         return (
+          // Keyed, so dialogs and filters don't carry over to another Project.
           <ProjectPage
+            key={selected.projectId}
             projectId={selected.projectId}
             workspaceId={project?.workspace_id}
             projectName={project?.name}
@@ -131,23 +144,6 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     />
   );
       }
-      default:
-  return (
-    <HomePage
-      workspace={workspace}
-      onProjectSelect={(projectId) =>
-        selectNav({
-          type: "project",
-          projectId,
-        })
-      }
-      onMyTasksSelect={() =>
-        selectNav({
-          type: "my-tasks",
-        })
-      }
-    />
-  );
     }
   };
 
