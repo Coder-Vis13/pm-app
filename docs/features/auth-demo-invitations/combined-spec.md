@@ -9,7 +9,7 @@ Related: `docs/features/demo-mode/spec.md` specifies Demo Workspaces in implemen
 
 ## Problem Statement
 
-PM App is a junior developer's portfolio project. Recruiters and hiring managers must be able to try it in seconds, with no sign-up or email, and find a Workspace full of realistic Projects, Tasks, Dependencies and Insights, not a blank screen.
+PM App is a junior developer's portfolio project. Visitors must be able to try it in seconds, with no sign-up or email, and find a Workspace full of realistic Projects, Tasks, Dependencies and Insights, not a blank screen.
 
 The current demo fails this:
 - **Shared.** One in-memory copy on the server; every visitor sees (and can wreck) everyone's changes.
@@ -36,33 +36,33 @@ Outside the demo:
 
 ## User Stories
 
-### Recruiter / demo visitor
-1. As a recruiter, I want a "Try the demo" button on the landing page, so that I can explore without creating an account.
-2. As a recruiter, I want the demo to need no email or password, so that I don't hand my details to an app I'm evaluating.
-3. As a recruiter, I want to land directly on a populated Project overview, so that I immediately see what the app does.
-4. As a recruiter, I want realistic Projects, Sections, Tasks, Subtasks and Dependencies, so that it feels like a real team's work.
-5. As a recruiter, I want Insights, Workflow Signals and Project Health already visible, so that I see the distinctive features without generating history myself.
-6. As a recruiter, I want demo dates relative to today, so that Overdue Tasks, Start Dates and Due Dates look plausible whenever I visit.
-7. As a recruiter, I want to create, edit, move and delete Tasks, so that I can judge the interactions.
-8. As a recruiter, I want to change Status, Priority, Start Date and Due Date, so that I can see Health and Insights react.
-9. As a recruiter, I want to add and remove Assignees, so that I can try collaboration features.
-10. As a recruiter, I want to create and remove Dependencies and see Date Conflicts, so that I can try dependency tracking.
-11. As a recruiter, I want to create and delete Sections and Projects, so that I can try structuring work.
-12. As a recruiter, I want My Tasks to show Tasks assigned to me, so that the personal view isn't empty.
-13. As a recruiter, I want my changes private, so that other visitors don't see or overwrite them.
-14. As a recruiter, I want my changes to survive a reload, so that I don't lose my exploration.
-15. As a recruiter, I want to return to the same Demo Workspace later in the same browser, so that I can continue where I left off.
-16. As a recruiter, I want a "Reset demo" button, so that I can restore the original data.
-17. As a recruiter, I want a banner saying I'm in a Demo Workspace, so that I know my data is temporary.
-18. As a recruiter, I want fictional teammates, so that Assignees, Members and Roles are meaningful.
-19. As a recruiter, I want to see the Workspace's Members and Roles, so that I can evaluate membership management.
-20. As a recruiter, I want to add a fictional teammate to a Project with a Role, so that I can try Role management without real people.
-21. As a recruiter, I want to change a fictional teammate's Workspace or Project Role, so that I can see permission management.
-22. As a recruiter, I want to remove a fictional teammate from a Project, so that I can see what happens to their Task assignments.
-23. As a recruiter, I want the Invite button to explain that invitations need an account, so that I know the feature exists and why it's disabled.
-24. As a recruiter, I want a "Create account" link in the demo banner, so that I can sign up if interested.
-25. As a recruiter, I want the demo to load quickly with a clear progress ("setting up") state, so that the first impression isn't a blank or broken page.
-26. As a recruiter, I want a clear error and a retry if setup fails, so that I'm never stuck on a frozen page.
+### Demo Visitor
+1. As a visitor, I want a "Try the demo" button on the landing page, so that I can explore without creating an account.
+2. As a visitor, I want the demo to need no email or password, so that I don't hand my details to an app I'm evaluating.
+3. As a visitor, I want to land directly on a populated Project overview, so that I immediately see what the app does.
+4. As a visitor, I want realistic Projects, Sections, Tasks, Subtasks and Dependencies, so that it feels like a real team's work.
+5. As a visitor, I want Insights, Workflow Signals and Project Health already visible, so that I see the distinctive features without generating history myself.
+6. As a visitor, I want demo dates relative to today, so that Overdue Tasks, Start Dates and Due Dates look plausible whenever I visit.
+7. As a visitor, I want to create, edit, move and delete Tasks, so that I can judge the interactions.
+8. As a visitor, I want to change Status, Priority, Start Date and Due Date, so that I can see Health and Insights react.
+9. As a visitor, I want to add and remove Assignees, so that I can try collaboration features.
+10. As a visitor, I want to create and remove Dependencies and see Date Conflicts, so that I can try dependency tracking.
+11. As a visitor, I want to create and delete Sections and Projects, so that I can try structuring work.
+12. As a visitor, I want My Tasks to show Tasks assigned to me, so that the personal view isn't empty.
+13. As a visitor, I want my changes private, so that other visitors don't see or overwrite them.
+14. As a visitor, I want my changes to survive a reload, so that I don't lose my exploration.
+15. As a visitor, I want to return to the same Demo Workspace later in the same browser, so that I can continue where I left off.
+16. As a visitor, I want a "Reset demo" button, so that I can restore the original data.
+17. As a visitor, I want a banner saying I'm in a Demo Workspace, so that I know my data is temporary.
+18. As a visitor, I want fictional teammates, so that Assignees, Members and Roles are meaningful.
+19. As a visitor, I want to see the Workspace's Members and Roles, so that I can evaluate membership management.
+20. As a visitor, I want to add a fictional teammate to a Project with a Role, so that I can try Role management without real people.
+21. As a visitor, I want to change a fictional teammate's Workspace or Project Role, so that I can see permission management.
+22. As a visitor, I want to remove a fictional teammate from a Project, so that I can see what happens to their Task assignments.
+23. As a visitor, I want the Invite button to explain that invitations need an account, so that I know the feature exists and why it's disabled.
+24. As a visitor, I want a "Create account" link in the demo banner, so that I can sign up if interested.
+25. As a visitor, I want the demo to load quickly with a clear progress ("setting up") state, so that the first impression isn't a blank or broken page.
+26. As a visitor, I want a clear error and a retry if setup fails, so that I'm never stuck on a frozen page.
 
 ### New and returning user
 27. As a new user, I want to sign up with name, email and password, so that I have my own account.
@@ -135,11 +135,11 @@ Outside the demo:
 ### Landing page (every visitor)
 85. As a first-time visitor, I want a one-line description of the app, so that I understand it before choosing.
 86. As a first-time visitor, I want Try the demo, Sign up and Sign in visible together, so that I can pick a path without hunting.
-87. As a recruiter, I want "Try the demo" most prominent, with a note that it's private sample data deleted after 7 days, so that I know it's safe and quick.
+87. As a visitor, I want "Try the demo" most prominent, with a note that it's private sample data deleted after 7 days, so that I know it's safe and quick.
 88. As a returning demo visitor, I want "Continue your demo", so that I get back to my sandbox instead of starting over.
 89. As a signed-in user, I want the landing page to take me straight into the app, so that I don't click through it every time.
 90. As anyone, I want sign-out to return me to the landing page, so that the next step is obvious.
-91. As a recruiter, I want a link to the source code, so that I can review the engineering.
+91. As a visitor, I want a link to the source code, so that I can review the engineering.
 92. As a visitor on a slow free-tier host, I want the backend woken as soon as the landing page loads, so that the demo starts faster.
 
 ## Implementation Decisions

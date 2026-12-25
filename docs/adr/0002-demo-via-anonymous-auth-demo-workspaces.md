@@ -1,6 +1,6 @@
 # Demo via anonymous-auth Demo Workspaces; backend as the sole authorization layer
 
-Try the demo signs the Demo Visitor in as a Supabase anonymous user, and the backend seeds their own **Demo Workspace** in the real database from the fixtures. From then on the demo runs on the same routes, services, triggers and Insight pipeline as every other Workspace. We chose this because recruiters need a populated, private Workspace in one click, and the old shared in-memory demo leaked data between Demo Visitors, lost it on restart, and duplicated about 1,500 lines of backend.
+Try the demo signs the Demo Visitor in as a Supabase anonymous user, and the backend seeds their own **Demo Workspace** in the real database from the fixtures. From then on the demo runs on the same routes, services, triggers and Insight pipeline as every other Workspace. We chose this because visitors need a populated, private Workspace in one click, and the old shared in-memory demo leaked data between Demo Visitors, lost it on restart, and duplicated about 1,500 lines of backend.
 
 Because the browser now holds the public anon key, the Express backend (service-role key) is the only authorization layer, and the database is closed to everything else: every `public` table has RLS enabled with **no policies**. The `anon` and `authenticated` roles keep their default table grants, but with no policy to match, RLS gives them no rows to read and rejects their writes through the REST API.
 

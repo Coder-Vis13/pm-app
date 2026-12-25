@@ -10,7 +10,7 @@ Status: proposed · Date: 2026-12-02 · Branch: `feature/sandbox-demo`
 - **Delete the in-memory demo mode.** Replace it with **Demo Workspaces**: when a visitor clicks **"Try the demo"**, they are signed in as a **Supabase anonymous user**. The backend then seeds a **private, real-database Workspace** for them from the existing fixtures in `backend/src/demo/demoData.ts`. From there they use the *same* routes, services, triggers and Insight pipeline as a real user.
 - **Auth = Supabase Auth (email + password) on the frontend.** The backend verifies a Bearer JWT with `supabase.auth.getClaims()`. This replaces the spoofable `X-User-Id` header. The Express backend stays the **only** authorization layer (service-role key). The wide-open `allow all for demo` RLS policies are dropped so the soon-to-be-public anon key can't read or write tables directly.
 - **Invitations = email-bound, single-use links.** A Workspace Admin enters one or more email addresses. The app stores each Invitation in its **own table** and emails a unique link. The invitee signs in or signs up (with Supabase Auth) **as that email address**, then accepts, and joins as a Workspace Member. Supabase's built-in `inviteUserByEmail` is **not** used; §11 explains why. Joining a Workspace grants **no** Project Roles.
-- **In a Demo Workspace, invitations are disabled** (with a "Create an account to invite teammates" prompt). Membership and Role management *do* work against **pre-seeded fictional teammates**, so recruiters can still try the feature without any real email addresses.
+- **In a Demo Workspace, invitations are disabled** (with a "Create an account to invite teammates" prompt). Membership and Role management *do* work against **pre-seeded fictional teammates**, so visitors can still try the feature without any real email addresses.
 - Estimated effort: **~5–7 focused days** for the MVP. It removes ~2,000 lines of duplicated demo code and adds roughly 1,000.
 
 ## 2. What exists today (verified)
@@ -34,7 +34,7 @@ Status: proposed · Date: 2026-12-02 · Branch: `feature/sandbox-demo`
 | Migrations | `supabase/migrations/` lags the live DB (live `task` has `updated_by`, `version`). `pg_cron` is not installed. | live DB |
 
 **Verdict on the current demo:** it isn't just unfinished; the approach itself is the problem.
-1. Visitors share state, so recruiter B sees (or loses) recruiter A's edits.
+1. Visitors share state, so visitor B sees (or loses) visitor A's edits.
 2. Every feature has to be built twice, and the two copies already drifted once (ADR-0001 §A fixed demo `insight_type`s that didn't match the real pipeline).
 3. The demo doesn't prove the real system works. A reviewer reading the code sees a mock.
 4. Reset only happens on a restart.
@@ -42,7 +42,7 @@ Status: proposed · Date: 2026-12-02 · Branch: `feature/sandbox-demo`
 
 ## 3. Requirements
 
-- R1. A recruiter reaches a populated, interactive Workspace in **≤ 2 clicks, with no signup or email**.
+- R1. A visitor reaches a populated, interactive Workspace in **≤ 2 clicks, with no signup or email**.
 - R2. Full CRUD on Tasks, Sections, Projects, Dependencies and Assignees, plus Insights and Health on realistic history.
 - R3. Each visitor's changes are **isolated** from other visitors' and **persist** across reloads during their visit.
 - R4. The demo can be **reset** on demand and is **cleaned up** automatically.
@@ -57,20 +57,20 @@ What portfolio and SaaS products actually do, and how each fits:
 
 | Approach | Used by | Fits? |
 |---|---|---|
-| Screenshots / Loom video in README | Most junior portfolios | **Necessary but not sufficient.** Recruiters skim. Do it anyway (60-sec GIF). It doesn't prove the app works. |
+| Screenshots / Loom video in README | Most junior portfolios | **Necessary but not sufficient.** Visitors skim. Do it anyway (60-sec GIF). It doesn't prove the app works. |
 | Shared demo account (`demo@… / password` in README) | Very common | Typing credentials is friction. Shared state gets vandalised. Needs a reset cron. Fails R3. |
 | Client-side mock (MSW/localStorage) | Some frontend portfolios | Isolated, but the same duplication problem as today. Backend, triggers and Insights go unexercised, so it hides the most impressive part. Fails R8 credibility. |
 | Current in-memory server demo | — | Fails R3, R4 and R8 (§2). |
 | **Per-visitor sandbox in the real DB via anonymous auth** | Linear-, Notion- and Vercel-template-style "try without signup"; Supabase ships anonymous sign-ins for exactly this | **Meets all of R1–R8.** One code path. The demo *is* the product. |
 | Separate demo deployment + DB with nightly reset | Larger products | Two deployments to maintain, still shared state. Overkill. |
 
-**Decision:** keep a demo, implement it as **anonymous-auth Demo Workspaces**, and add a short README GIF. The demo is the main thing that makes the project credible to recruiters, and done this way it costs *less* code than the current one.
+**Decision:** keep a demo, implement it as **anonymous-auth Demo Workspaces**, and add a short README GIF. The demo is the main thing that makes the project credible to visitors, and done this way it costs *less* code than the current one.
 
 ## 5. Options compared (the three problems together)
 
 | | A. Fix current in-memory demo (per-session stores) + add Auth separately | B. Shared seeded demo account + Auth | **C. Anonymous-auth Demo Workspace + Auth (recommended)** |
 |---|---|---|---|
-| Recruiter friction | 1 click | Copy creds, log in | **1 click** |
+| Visitor friction | 1 click | Copy creds, log in | **1 click** |
 | Isolation | Per session (in memory) | None | **Per visitor (DB)** |
 | Persistence | Lost on restart/deploy | Yes | **Yes, until cleanup** |
 | Reset | Restart / custom | Cron for everyone | **Per-visitor "Reset demo" + cron purge** |
@@ -98,7 +98,7 @@ Postgres (RLS on, NO client policies → anon/authenticated roles get nothing)
 ```
 
 - **Frontend:** add `@supabase/supabase-js`, `src/lib/supabase.ts`, and an `AuthProvider` (session from `onAuthStateChange`). Routes: `/` (landing), `/login`, `/signup`, `/invite/:token`, and a guarded app shell at `/app` (§6.4). The `api-client.ts` interceptor attaches `Authorization: Bearer ${session.access_token}`. Remove `VITE_USER_ID`, `VITE_DEMO_MODE` and `DEMO_USER_ID`.
-- **Sign-up:** email + password. Pass `options.data.name`. **Turn email confirmation on** (revised; see §11.4). Email-bound Invitations only mean something if a session's email is proven, and Supabase warns that with confirmation off anyone can sign up with an address they don't own. This needs **custom SMTP** (e.g. Resend), which Invitations need anyway. Recruiters are unaffected, since the demo uses anonymous sign-in. OAuth (GitHub/Google) is deferred.
+- **Sign-up:** email + password. Pass `options.data.name`. **Turn email confirmation on** (revised; see §11.4). Email-bound Invitations only mean something if a session's email is proven, and Supabase warns that with confirmation off anyone can sign up with an address they don't own. This needs **custom SMTP** (e.g. Resend), which Invitations need anyway. Visitors are unaffected, since the demo uses anonymous sign-in. OAuth (GitHub/Google) is deferred.
 - **Backend `requireUser`** (`backend/src/middleware/auth.ts`): read the Bearer token and call `supabase.auth.getClaims(token)`. With the project's asymmetric JWT signing keys this verifies locally via JWKS, so there's no network round-trip per request (relevant given the earlier "reduce latency" work). On failure, return 401. Set `req.userId = claims.sub` and `req.isAnonymous = claims.is_anonymous === true`. `getUserId()` in `utils/auth.ts` stays unchanged, so **no service signature changes**.
 - **Delete:** `middleware/demoMode.ts`, the `isDemoMode` global type, and the `X-User-Id` path.
 - **`handle_new_user()`:** read `new.raw_user_meta_data->>'name'`, falling back to the email's local part, or `'Guest'` for anonymous users. Keep the workspace creation.
@@ -115,7 +115,7 @@ Postgres (RLS on, NO client policies → anon/authenticated roles get nothing)
 
 **Seeding** (`backend/src/services/demoSeedService.ts`, replacing `demoDataService.ts`):
 - **Reuse `demoData.ts` fixtures as-is.** Map every fixture ID to a fresh `randomUUID()` so many sandboxes can coexist. Map the fixture's demo-user ID to the caller's ID.
-- **Fictional teammates:** the fixture's other people (the 4 fixed IDs already in `app_user`) become **global persona rows**. They're seeded once by migration with names like "Priya Shah" and `@example.invalid` emails (the reserved TLD, so nothing can be delivered), and are reused as Members of every Demo Workspace. `workspace_members_unique (workspace_id,user_id)` allows this. Seed them with mixed Roles, and **leave at least one persona as a Workspace Member with no Project Role**, so the recruiter has someone to "add to project → set Role".
+- **Fictional teammates:** the fixture's other people (the 4 fixed IDs already in `app_user`) become **global persona rows**. They're seeded once by migration with names like "Priya Shah" and `@example.invalid` emails (the reserved TLD, so nothing can be delivered), and are reused as Members of every Demo Workspace. `workspace_members_unique (workspace_id,user_id)` allows this. Seed them with mixed Roles, and **leave at least one persona as a Workspace Member with no Project Role**, so the visitor has someone to "add to project → set Role".
 - **Shift time:** move every timestamp and date forward by whole weeks, `floor((now − fixtureAnchor) / 7 days)` weeks, where the anchor is the latest fixture *event* (creation or history), not the latest date. Weekdays and Working-Hours durations stay exactly as authored, events stay ≤ now, later Due Dates stay in the future, and no snapping is needed. That way Overdue, Health and Insights always look current. *(Revised 2026-12-04; was "latest fixture date, then snap to Working Hours". See `docs/features/demo-mode/spec.md` Q2.)*
 - **History:** insert projects → sections → tasks → assignees → dependencies. Then **delete the trigger-generated `task_history`/`assignee_event` rows for the seeded tasks** and insert the fixture's curated history (with shifted timestamps). This avoids disabling triggers, which would take table locks.
 - **Insights:** don't insert the fixture's `projectInsights`. Call the real `computeProjectInsights` after seeding, so the Demo Workspace shows real pipeline output. (If that's too slow for first paint, compute in the background and let the page's existing 15-min cache path pick it up.)
@@ -189,7 +189,7 @@ Added 2026-12-02. The public front door: every option is visible before anyone e
   1. **Try the demo — no sign-up** (primary button), with the helper text "A private sandbox with sample data. Deleted after 7 days."
   2. **Sign up** (secondary button) → `/signup`.
   3. **Sign in** (secondary button or link) → `/login`.
-- Footer: GitHub link to the repo (useful for recruiters).
+- Footer: GitHub link to the repo (useful for visitors).
 
 **Behaviour by session state:**
 
@@ -255,7 +255,7 @@ Each step is a mergeable slice. Track them as `.scratch/auth-demo-invitations/is
 | 09 | **Invitations** (revised; see §11): custom SMTP + confirmation on, `workspace_invitation` table, email sender, invite/resend/link/cancel/preview/signup/accept routes, Invite-members dialog, pending list, `/invite/:token` page; anonymous blocked. | migration, `services/invitationService.ts`, `lib/mailer.ts`, `routes/invitations.ts`, frontend | 1.5–2d |
 | 10 | **Docs**: update `docs/glossary.md` (Invitation, Demo Workspace, who manages Project Members); add ADR-0002 ("Demo via anonymous auth; backend as sole authz layer"); refresh `db_schema.md` and the README. | docs | 0.25d |
 
-Order rationale: auth first (everything depends on a real `userId`); RLS together with the public key; demo before membership because it's what recruiters see first; invitations last because recruiters can't exercise them anyway.
+Order rationale: auth first (everything depends on a real `userId`); RLS together with the public key; demo before membership because it's what visitors see first; invitations last because visitors can't exercise them anyway.
 
 ## 9. Risks and mitigations
 

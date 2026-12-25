@@ -13,7 +13,7 @@ Sibling features (specified in the sources, implemented after Demo Mode): **Auth
 
 ## 1. Purpose
 
-Recruiters must reach a populated, interactive Workspace in one click from the landing page, with no sign-up or email (DD R1). The current demo fails because:
+Visitors must reach a populated, interactive Workspace in one click from the landing page, with no sign-up or email (DD R1). The current demo fails because:
 
 | Problem today | Cause |
 |---|---|
@@ -381,7 +381,7 @@ All resolved 2026-12-04; none open. Each entry gives the decision, where it is s
     - `window.confirm`: browser-native look; can't show progress or errors.
     - A new shadcn AlertDialog: new component and dependency for no gain.
 11. **Workspace name** → every seed (setup and reset) renames the caller's Workspace to the fixture's name, read from the fixture, under the step-6 failure rule (§5.4 step 2); `handle_new_user` unchanged. Rejected:
-    - Keeping "My Workspace": reads as an empty personal account on the recruiter's first screen.
+    - Keeping "My Workspace": reads as an empty personal account on the visitor's first screen.
     - "Demo Workspace" or "… (Demo)": the banner already says it's a demo.
     - Naming it in `handle_new_user`: a migration on a trigger registered users share, and demo knowledge in the database.
 12. **Audit hash chain vs purge (C7)** → Demo Workspaces write no audit rows: `taskService` skips `taskHistoryEntry` when the route passes `audit: !isAnonymous(req)`; detection by caller, not Workspace owner; purge step 4 kept as a no-op safety net; the audit feature itself is unchanged and its future is out of scope (§5.8). Rejected:
@@ -438,9 +438,9 @@ One seam: **the HTTP API**. Tests run `createApp()` over HTTP against a local Su
 
 **What's wrong now.** The current demo is a fake copy of the backend living in the server's memory. Everyone shares the same data, so one visitor can wreck it for the next. It vanishes whenever the server restarts, there's no reset button, and its dates are fixed in mid-2026, so "overdue" and the Insights look more wrong every day. And because it's a copy, it doesn't prove your real app works.
 
-**The new idea.** When a recruiter clicks **Try the demo**, Supabase quietly gives them a temporary guest account with no email or password (an *anonymous user*). Your backend fills that guest's own Workspace with the sample data from `demoData.ts`, in the **real database**. From then on the recruiter uses the real app exactly like a normal user, and all the separate demo code is deleted.
+**The new idea.** When a visitor clicks **Try the demo**, Supabase quietly gives them a temporary guest account with no email or password (an *anonymous user*). Your backend fills that guest's own Workspace with the sample data from `demoData.ts`, in the **real database**. From then on the visitor uses the real app exactly like a normal user, and all the separate demo code is deleted.
 
-**What the recruiter sees.**
+**What the visitor sees.**
 1. A one-screen landing page: app name, a one-line pitch, three feature lines, a link to your source code, and one big **Try the demo — no sign-up** button. Sign up / Sign in aren't shown yet; they arrive with Authentication.
 2. As the page loads, it silently pings the backend, so a sleeping free-tier server starts waking up before they click.
 3. They click; the button says "Setting up your demo workspace…" and ignores extra clicks. If something fails, they get an error and a **Retry** button (which reuses the same guest instead of creating another).
@@ -448,10 +448,10 @@ One seam: **the HTTP API**. Tests run `createApp()` over HTTP against a local Su
 5. A slim banner on every page says it's a private demo deleted after 7 days, with a **Reset demo** button.
 6. If they come back later in the same browser, the landing page says **Continue your demo** and takes them straight back to their own data.
 
-**How the sample data is copied in.** The sample file has three Projects, but only **Atlas Mobile Launch** is copied: it's the richest one and carries all the sample Insights, so recruiters get one focused Project that still shows every feature. When copying it:
+**How the sample data is copied in.** The sample file has three Projects, but only **Atlas Mobile Launch** is copied: it's the richest one and carries all the sample Insights, so visitors get one focused Project that still shows every feature. When copying it:
 - every ID becomes a brand-new one, so any number of guests can each have their own copy;
 - the sample "me" user becomes the guest, so My Tasks isn't empty and the guest is Atlas's Project Admin;
-- every date moves forward by the same whole number of weeks, so the last bit of sample activity (Fri 25 Sep) lands within the past week. Fridays stay Fridays and 09:00 stays 09:00, so the working-hours maths and Insights come out exactly as written whichever day a recruiter visits. Some Tasks are overdue and others still upcoming, so the Project looks busy but realistic;
+- every date moves forward by the same whole number of weeks, so the last bit of sample activity (Fri 25 Sep) lands within the past week. Fridays stay Fridays and 09:00 stays 09:00, so the working-hours maths and Insights come out exactly as written whichever day a visitor visits. Some Tasks are overdue and others still upcoming, so the Project looks busy but realistic;
 - the automatic history the database writes when rows are inserted is swapped for the sample's hand-written history, so Task History tells a realistic story;
 - the Workspace is renamed from the default "My Workspace" to the sample's "Northstar Product Studio", so the first screen looks like a real team's Workspace;
 - Insights aren't copied: your real Insight code calculates them the first time the overview asks (see "Keeping Insights current").
@@ -460,13 +460,13 @@ If two tabs start the demo at the same moment, a lock makes sure the data is cop
 
 **Fake teammates.** Five made-up people exist once in the database and are added to every demo Workspace. Their emails end in `.invalid`, which can never receive mail, so nothing is ever sent to a real person.
 - Priya Nair (Workspace Admin), Mateo Silva, Jordan Lee and Lina Patel (Workspace Editors) all work on Atlas and have Tasks assigned.
-- Noah Kim (Workspace Viewer) is in the Workspace but not in Atlas, so a recruiter can try adding him to the Project with a Role. Adding a Workspace *Viewer* as a Project *Editor* also shows that Workspace and Project Roles are separate.
-- Recruiters can change these people's Roles or remove them from Atlas (their Task assignments go with them). It only affects their own Workspace, and Reset puts everything back.
+- Noah Kim (Workspace Viewer) is in the Workspace but not in Atlas, so a visitor can try adding him to the Project with a Role. Adding a Workspace *Viewer* as a Project *Editor* also shows that Workspace and Project Roles are separate.
+- Visitors can change these people's Roles or remove them from Atlas (their Task assignments go with them). It only affects their own Workspace, and Reset puts everything back.
 - These five reused IDs previously held old test people with `@demo.com` emails (a real domain). They were overwritten, so the names also changed in your "Backend Test WS" dev Workspace.
 
-**Deleting is permanent (until Reset).** The sample data is copied in only once per Workspace. If a recruiter deletes Atlas, it stays deleted when they come back, and they land on whatever Project they have left (or the empty state). **Reset demo** is the only way to get it back. It first asks "Reset demo?", so a stray click does nothing; on confirm it wipes their data, copies the sample in fresh with new IDs, resets the teammates' Roles and puts back the sample Workspace name. If the reset fails, the dialog stays open and pressing Reset again retries. Reset does *not* restart the 7-day clock.
+**Deleting is permanent (until Reset).** The sample data is copied in only once per Workspace. If a visitor deletes Atlas, it stays deleted when they come back, and they land on whatever Project they have left (or the empty state). **Reset demo** is the only way to get it back. It first asks "Reset demo?", so a stray click does nothing; on confirm it wipes their data, copies the sample in fresh with new IDs, resets the teammates' Roles and puts back the sample Workspace name. If the reset fails, the dialog stays open and pressing Reset again retries. Reset does *not* restart the 7-day clock.
 
-**Keeping Insights current.** Today, Insights are only calculated when someone calls a "compute" endpoint that nothing in the app calls, so they never update and the code's "15-minute refresh" is never used (this affects real Projects too). Now, whenever the overview asks for Insights, the backend returns the saved ones if they're under 15 minutes old and no Task has changed since, and otherwise recalculates them first. Copying the demo no longer calculates Insights, so it can't fail because of them. If a calculation fails, only the Insights panel shows an error, and the next visit tries again. A recruiter's Task edits show up the next time they open the overview.
+**Keeping Insights current.** Today, Insights are only calculated when someone calls a "compute" endpoint that nothing in the app calls, so they never update and the code's "15-minute refresh" is never used (this affects real Projects too). Now, whenever the overview asks for Insights, the backend returns the saved ones if they're under 15 minutes old and no Task has changed since, and otherwise recalculates them first. Copying the demo no longer calculates Insights, so it can't fail because of them. If a calculation fails, only the Insights panel shows an error, and the next visit tries again. A visitor's Task edits show up the next time they open the overview.
 
 **The audit log.** Every real Task change gets a "fingerprint" that also includes the previous change's fingerprint, forming one chain across the whole app; a checker walks the chain to prove nobody secretly altered history. Deleting a demo's entries from the middle would make the checker report "broken" for everyone. So guests' changes simply aren't fingerprinted: their Task History is still recorded (so History and Insights work), but nothing of theirs is in the chain, and wiping their sandbox can't break it. Fingerprinting throwaway sample data would protect nothing anyway.
 
@@ -502,7 +502,7 @@ References: **IC-n** = requirement in this section. Terms follow `docs/glossary.
 
 ### Why
 
-The demo is what recruiters see first, and its Insights are its weakest part:
+The demo is what visitors see first, and its Insights are its weakest part:
 
 - The seeded Atlas Project yields only **3 Insights**, two of them about the same Task ("Resolve payment-service integration").
 - **Isolation Forest never runs in the demo.** Detection switches from the IQR rule to Isolation Forest at 15 rows with evidence; Atlas never gets there, so the most impressive part of the pipeline is invisible.
@@ -549,7 +549,7 @@ Goal: with the fewest changes, make Insights plentiful, believable to everyday u
 ### Decisions log
 
 - Showing the method (IQR / Isolation Forest), score and cutoff on the card face was rejected: everyday users don't care about the math. The card shows the Baseline comparison; "See the evidence" shows the comparisons behind it (IC-4, IC-5).
-- Showing the score against the cutoff inside "See the evidence" was dropped (owner decision, 2026-12-08): a recruiter does not know how it is calculated, so it adds nothing.
+- Showing the score against the cutoff inside "See the evidence" was dropped (owner decision, 2026-12-08): a visitor does not know how it is calculated, so it adds nothing.
 - Naming the method ("Isolation Forest", "outlier test (IQR)") inside the panel was also dropped (owner decision, 2026-12-08), for the same reason. Method and sample size are still stored.
 - Rejected button names: "Why flagged?" (sounds accusatory); an ⓘ icon (easy to miss).
 - Rejected section names: "Biggest wins" (reads as past achievements), "Top priorities" (clashes with **Priority**).
