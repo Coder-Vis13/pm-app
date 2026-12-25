@@ -274,10 +274,10 @@ test("the payment Task starts on the day its history begins", async (t) => {
   const tasks = await listTasks(api, demoVisitor, projectId!);
   const payment = tasks.find((task) => task.title === "Resolve payment-service integration")!;
   const history = await json(await api.requestAs(demoVisitor, `/api/history/tasks/${payment.id}`), 200);
-  const [firstEntry] = sortedTimes(history);
+  const [firstEntryTime] = sortedTimes(history);
   assert.equal(
     new Date(payment.start_date!).toISOString().slice(0, 10),
-    new Date(firstEntry).toISOString().slice(0, 10)
+    new Date(firstEntryTime).toISOString().slice(0, 10)
   );
 });
 
