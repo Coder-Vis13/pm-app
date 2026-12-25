@@ -55,7 +55,7 @@ Not every decision survived, and I'm glad some didn't.
 
 - **I cut a feature that worked.** It ranked which tasks to finish first, but it largely repeated the insights and relied on rules users couldn't see. I didn't want to give people recommendations they couldn't understand or question.
 - **I rebuilt the demo days after finishing it.** The first version used in-memory sample data, separate from the actual app. I replaced it with temporary workspaces on the real system, so visitors could try the app itself rather than a simulation.
-- **I made the insights reproducible.** The anomaly detection model uses randomness, and at first I thought fixing its seed was too invasive. Then I watched insights appear and disappear when nothing meaningful had changed. In one case, an insight showed up in only 18 of 30 recalculations of the same data. I reconsidered: the same data should give the same results.
+- **I moved a guarantee into the database.** Task history is a chain in which each record links to the one before it, and at first my application code alone decided where a new record went. Two changes arriving at once could split the chain, making untouched history look tampered with. Now the database allows only one record to follow another, and the losing write retries.
 
 I try to understand why something isn't working before deciding what to do next. Sometimes it needs to be improved. Sometimes it needs to go.
 
@@ -73,14 +73,6 @@ I'd rather add a tool because I have a problem it can solve than add it for its 
 - **TanStack Query:** Pages were getting slow. I added caching and parallel queries, along with timing logs so I could see where the time was going.
 - **Claude Code:** With the core of the app in place, I wanted to learn how to make AI part of a disciplined engineering workflow, not just a quick way to generate code. I moved to spec-driven development: specs and design documents first, a shared glossary to keep terms consistent, work split into scoped tickets, and automated tests to verify the results. Most of the later work was built this way.
 - **GitHub Actions:** I set up CI so the automated tests would run on every push.
-
-### Working isn't the same as correct
-
-I had planned for two people editing the same task from the beginning. But I missed the same kind of problem in my own audit log, where each entry links to the one before it and simultaneous changes could break the chain. I fixed it with database-level protection and retries.
-
-That changed how I think about correctness. It's not enough for a safeguard to exist or a test to pass. I need to understand what it actually guarantees, what it doesn't check, and where my assumptions might still be wrong.
-
-I'm still learning to ask those questions earlier, rather than waiting for something to expose them.
 
 ## Architecture
 
