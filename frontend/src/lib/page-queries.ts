@@ -21,11 +21,13 @@ export const sectionSummaryQuery = (projectId: string, sectionId: string) =>
     queryFn: () => getSectionTaskSummary(projectId, sectionId),
   });
 
+export type SectionTaskTab = "all" | StatusType;
+
 /** A Section's Task list on one Status tab; it opens on "all". */
 export const sectionTasksQuery = (
   projectId: string,
   sectionId: string,
-  tab: "all" | StatusType = "all"
+  tab: SectionTaskTab = "all"
 ) =>
   queryOptions({
     queryKey: queryKeys.sectionTasks(projectId, sectionId, tab),

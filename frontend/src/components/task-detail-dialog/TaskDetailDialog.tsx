@@ -143,10 +143,10 @@ export function TaskDetailDialog({
 
   const taskQueriesEnabled = open && !!currentTaskId;
 
-  const bundleQuery = taskDetailQuery(currentTaskId ?? "");
+  const detailOptions = taskDetailQuery(currentTaskId ?? "");
   const detailQuery = useQuery({
-    ...bundleQuery,
-    queryFn: currentTaskId ? bundleQuery.queryFn : skipToken,
+    ...detailOptions,
+    queryFn: currentTaskId ? detailOptions.queryFn : skipToken,
     enabled: taskQueriesEnabled,
   });
 

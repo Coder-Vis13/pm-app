@@ -60,11 +60,14 @@ afterEach(() => {
   mock.timers.reset();
 });
 
-const mouse = { pointerType: "mouse" };
+const mouse = { pointerType: "mouse", currentTarget: { isConnected: true } };
 
 /** An element's focus event; `byKeyboard` is what `:focus-visible` reports. */
 const focus = (byKeyboard: boolean) => ({
-  currentTarget: { matches: (selector: string) => selector === ":focus-visible" && byKeyboard },
+  currentTarget: {
+    isConnected: true,
+    matches: (selector: string) => selector === ":focus-visible" && byKeyboard,
+  },
 });
 
 /** Lets the faked requests that are under way finish. */
@@ -103,7 +106,7 @@ test("sweeping down a list of Tasks loads only the one the pointer stops on", as
 });
 
 test("a tap on a touch screen is not pointing", async () => {
-  task("t1").onPointerEnter({ pointerType: "touch" });
+  task("t1").onPointerEnter({ ...mouse, pointerType: "touch" });
   await wait(100);
   assert.deepEqual(requests, []);
 });
@@ -209,4 +212,74 @@ test("resting on a Project loads its overview and never computes Insights", asyn
   await wait(100);
 
   assert.deepEqual(requests, ["/api/metrics/projects/p1/overview-core"]);
+});
+
+const offline = async () => {
+  throw new Error("offline");
+};
+
+/** The Task, loaded long enough ago to be stale. */
+function loadedEarlier(taskId: string) {
+  queryClient.setQueryData(
+    pageQueries.taskDetailQuery(taskId).queryKey,
+    { title: "Old" } as never,
+    { updatedAt: Date.now() - 3 * 60 * 1000 }
+  );
+}
+
+test("a failed early load leaves no error on a Task loaded earlier", async () => {
+  loadedEarlier("t1");
+  respond = offline;
+  task("t1").onPointerEnter(mouse);
+  await wait(100);
+  assert.equal(requests.length, 1);
+
+  respond = () => new Promise(() => {}); // the click's own load is under way
+  const dialog = open("t1");
+  assert.equal(dialog.result().error, null);
+  assert.deepEqual(dialog.result().data, { title: "Old" });
+  assert.equal(requests.length, 2, "the data is still stale, so it loads");
+  dialog.stop();
+});
+
+test("resting on the item whose screen is open can't put an error on it", async () => {
+  respond = async () => ({ title: "Draft" });
+  const dialog = open("t1");
+  await settle();
+  await queryClient.invalidateQueries({ refetchType: "none" }); // now stale
+
+  respond = offline;
+  task("t1").onPointerEnter(mouse);
+  await wait(100);
+
+  assert.equal(dialog.result().error, null);
+  assert.deepEqual(dialog.result().data, { title: "Draft" });
+  dialog.stop();
+});
+
+test("a click that joins an early load still hears that it failed", async () => {
+  loadedEarlier("t1");
+  let fail!: (error: Error) => void;
+  respond = () => new Promise((_, reject) => (fail = reject));
+  task("t1").onPointerEnter(mouse);
+  await wait(100);
+
+  const dialog = open("t1");
+  fail(new Error("offline"));
+  await settle();
+
+  assert.equal(requests.length, 1);
+  assert.equal(dialog.result().error?.message, "offline");
+  dialog.stop();
+});
+
+test("an item removed before the moment is up loads nothing", async () => {
+  // Navigating or signing out removes it without the pointer ever leaving.
+  const element = { isConnected: true };
+  task("t1").onPointerEnter({ pointerType: "mouse", currentTarget: element });
+  await wait(50);
+  element.isConnected = false;
+  await wait(50);
+
+  assert.deepEqual(requests, []);
 });

@@ -22,17 +22,32 @@ function cancel() {
   clearTimeout(pending);
 }
 
-function prefetch<Data, Key extends QueryKey>(
+/** Runs one query ahead of the click. A failure leaves nothing to see. */
+function fetchEarly<Data, Key extends QueryKey>(
   queryClient: QueryClient,
   query: FetchQueryOptions<Data, Error, Data, Key>
 ) {
-  // Swallows failures: the load on click reports any error.
-  void queryClient.prefetchQuery({
-    ...query,
-    // A prefetch doesn't retry unless told to, and a click that arrives while
-    // one is under way shares its outcome.
-    retry: queryClient.getDefaultOptions().queries?.retry ?? 3,
-  });
+  const cached = queryClient.getQueryCache().find({ queryKey: query.queryKey });
+  // A screen watching the query has already loaded it. An early load there could
+  // only surface an error on it.
+  if (cached && cached.getObserversCount() > 0) return;
+  const before = cached?.state;
+
+  queryClient
+    .fetchQuery({
+      ...query,
+      // An early load doesn't retry unless told to, and a click that arrives
+      // while one is under way shares its outcome.
+      retry: queryClient.getDefaultOptions().queries?.retry ?? 3,
+    })
+    .catch(() => {
+      // Data loaded earlier would otherwise carry this error onto its screen.
+      // If a screen has started watching since, it is waiting on this request,
+      // so the error is its to report.
+      if (before?.data !== undefined && cached?.getObserversCount() === 0) {
+        cached.setState({ error: before.error, status: before.status });
+      }
+    });
 }
 
 /** Loads what opening `target` waits for, unless it is loaded and still fresh. */
@@ -40,14 +55,14 @@ function load(queryClient: QueryClient, target: PrefetchTarget) {
   switch (target.type) {
     case "project":
       // Not the Insights: the heaviest request, and it can write to the database.
-      prefetch(queryClient, projectOverviewCoreQuery(target.projectId));
+      fetchEarly(queryClient, projectOverviewCoreQuery(target.projectId));
       break;
     case "section":
-      prefetch(queryClient, sectionSummaryQuery(target.projectId, target.sectionId));
-      prefetch(queryClient, sectionTasksQuery(target.projectId, target.sectionId));
+      fetchEarly(queryClient, sectionSummaryQuery(target.projectId, target.sectionId));
+      fetchEarly(queryClient, sectionTasksQuery(target.projectId, target.sectionId));
       break;
     case "task":
-      prefetch(queryClient, taskDetailQuery(target.taskId));
+      fetchEarly(queryClient, taskDetailQuery(target.taskId));
       break;
   }
 }
@@ -57,20 +72,28 @@ function load(queryClient: QueryClient, target: PrefetchTarget) {
  * tabbing to it, starts loading what it opens.
  */
 export function prefetchHandlers(queryClient: QueryClient, target: PrefetchTarget) {
-  const start = () => {
+  const start = (element: Pick<Element, "isConnected">) => {
     cancel();
-    pending = setTimeout(() => load(queryClient, target), HOVER_DELAY_MS);
+    pending = setTimeout(() => {
+      // Navigating or signing out removes an item without a leave or blur.
+      if (element.isConnected) load(queryClient, target);
+    }, HOVER_DELAY_MS);
   };
 
   return {
     // A finger has no hover; its "enter" is the tap itself.
-    onPointerEnter: (event: { pointerType: string }) => {
-      if (event.pointerType !== "touch") start();
+    onPointerEnter: (event: {
+      pointerType: string;
+      currentTarget: Pick<Element, "isConnected">;
+    }) => {
+      if (event.pointerType !== "touch") start(event.currentTarget);
     },
     onPointerLeave: cancel,
     // Clicks focus too, as does a closing dialog; only the keyboard counts.
-    onFocus: (event: { currentTarget: Pick<Element, "matches"> }) => {
-      if (event.currentTarget.matches(":focus-visible")) start();
+    onFocus: (event: {
+      currentTarget: Pick<Element, "matches" | "isConnected">;
+    }) => {
+      if (event.currentTarget.matches(":focus-visible")) start(event.currentTarget);
     },
     onBlur: cancel,
   };

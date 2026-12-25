@@ -15,9 +15,11 @@ import {
 import { Tabs } from "@/components/ui/tabs";
 
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
-import { sectionSummaryQuery, sectionTasksQuery } from "@/lib/page-queries";
-
-import type { StatusType } from "@/types/database";
+import {
+  sectionSummaryQuery,
+  sectionTasksQuery,
+  type SectionTaskTab,
+} from "@/lib/page-queries";
 
 import { TaskTable } from "./TaskTable";
 import {
@@ -38,9 +40,7 @@ interface SectionPageProps {
   sectionName?: string;
 }
 
-type TaskTab = "all" | StatusType;
-
-const TABS: { value: TaskTab; label: string }[] = [
+const TABS: { value: SectionTaskTab; label: string }[] = [
   { value: "all", label: "All" },
   { value: "to_do", label: "To do" },
   { value: "in_progress", label: "In progress" },
@@ -55,7 +55,7 @@ export function SectionPage({
   sectionName,
 }: SectionPageProps) {
   const queryClient = useQueryClient();
-  const [selectedTab, setSelectedTab] = useState<TaskTab>("all");
+  const [selectedTab, setSelectedTab] = useState<SectionTaskTab>("all");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [createTaskParentId, setCreateTaskParentId] = useState<string | null>(null);
@@ -190,7 +190,7 @@ export function SectionPage({
           <Tabs
             value={selectedTab}
             onValueChange={(value) =>
-              setSelectedTab(value as TaskTab)
+              setSelectedTab(value as SectionTaskTab)
             }
           >
             <StatusTabsList>
