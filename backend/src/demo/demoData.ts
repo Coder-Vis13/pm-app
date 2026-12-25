@@ -383,6 +383,7 @@ export function createDemoData(): DemoData {
       priority: "critical",
       status: "blocked",
       created_at: "2026-08-01T09:00:00.000Z",
+      start_date: "2026-07-01T09:00:00.000Z",
       due_date: "2026-09-18T17:00:00.000Z",
       position: 2,
     }),
