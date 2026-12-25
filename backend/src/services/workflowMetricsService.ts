@@ -13,7 +13,9 @@ import {
 } from "./historyService";
 import { getDependenciesForTaskIds } from "./dependencyService";
 import {
+  loadProjectAnalyticsData,
   loadProjectAnalyticsSnapshot,
+  timePerformanceOperation,
 } from "./projectAnalyticsDataService";
 import type { ProjectAnalyticsSnapshot } from "./projectAnalyticsDataService";
 import {
@@ -569,12 +571,14 @@ export async function getProjectOverviewCore(
   sectionProgress: ProjectSectionProgress;
   lastUpdatedAt: string;
 }> {
-  const snapshot = await loadProjectAnalyticsSnapshot(
-    projectId,
-    userId,
-    "overview"
+  await timePerformanceOperation("overview.requireProjectAccess", () =>
+    requireProjectAccess(userId, projectId, "viewer")
   );
-  const lastUpdatedAt = await fetchProjectLastUpdatedAt(projectId);
+
+  const [snapshot, lastUpdatedAt] = await Promise.all([
+    loadProjectAnalyticsData(projectId, "overview"),
+    fetchProjectLastUpdatedAt(projectId),
+  ]);
 
   return {
     overview: buildOverviewFromSnapshot(projectId, snapshot),

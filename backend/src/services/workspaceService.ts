@@ -47,18 +47,18 @@ async function requireAccount(userId: string) {
 
 /** The caller's Workspaces, oldest first, each with the caller's Workspace `role` (the Owner's is always Admin). */
 export async function listWorkspaces(userId: string) {
-  const { data: owned, error: ownedError } = await supabase
-    .from("workspace")
-    .select("*")
-    .eq("owner_user_id", userId);
+  const [ownedResult, membershipsResult] = await Promise.all([
+    supabase.from("workspace").select("*").eq("owner_user_id", userId),
+    supabase
+      .from("workspace_members")
+      .select("role, workspace:workspace_id(*)")
+      .eq("user_id", userId),
+  ]);
+
+  const { data: owned, error: ownedError } = ownedResult;
+  const { data: memberships, error: memberError } = membershipsResult;
 
   if (ownedError) throw new AppError(ownedError.message, 500);
-
-  const { data: memberships, error: memberError } = await supabase
-    .from("workspace_members")
-    .select("role, workspace:workspace_id(*)")
-    .eq("user_id", userId);
-
   if (memberError) throw new AppError(memberError.message, 500);
 
   type WorkspaceRow = NonNullable<(typeof owned)[number]>;

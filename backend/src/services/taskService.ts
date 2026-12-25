@@ -241,7 +241,6 @@ export async function listTasks(projectId: string, userId: string) {
 
 export async function listSectionTasks(projectId: string, sectionId: string, userId: string, status?: StatusType) {
   await requireProjectAccess(userId, projectId, "viewer");
-  await checkSectionInProject(sectionId, projectId);
 
   let query = supabase
   .from("task")
@@ -255,7 +254,11 @@ export async function listSectionTasks(projectId: string, sectionId: string, use
   if (status !== undefined) {
     query = query.eq("status", status);
   }
-  const {data: tasks , error} = await query;
+  // A failed Section check rejects, so its error wins over one from the Tasks.
+  const [, { data: tasks, error }] = await Promise.all([
+    checkSectionInProject(sectionId, projectId),
+    query,
+  ]);
 
   if (error) throw new AppError(error.message, 500);
 
@@ -265,28 +268,24 @@ export async function listSectionTasks(projectId: string, sectionId: string, use
 
   const taskIds = tasks.map((task) => task.id); 
 
-  const {data: assignees, error: assigneeError} = await supabase
-  .from("task_assignees")
-  .select("id, task_id, user_id, app_user(id, name, email, job_role_id)")
-  .in("task_id", taskIds);
+  const [assigneesResult, subtasksResult, deps] = await Promise.all([
+    supabase
+      .from("task_assignees")
+      .select("id, task_id, user_id, app_user(id, name, email, job_role_id)")
+      .in("task_id", taskIds),
+    supabase
+      .from("task")
+      .select("id, parent_task_id")
+      .in("parent_task_id", taskIds)
+      .eq("is_deleted", false),
+    getDependenciesForTasks(taskIds),
+  ]);
 
-  if (assigneeError) {
-    throw new AppError(assigneeError.message, 500);
-  }
+  const { data: assignees, error: assigneeError } = assigneesResult;
+  const { data: subtasks, error: subtaskError } = subtasksResult;
 
-  const { data: subtasks, error: subtaskError } = await supabase
-  .from("task")
-  .select("id, parent_task_id")
-  .in("parent_task_id", taskIds)
-  .eq("is_deleted", false);
-
-if (subtaskError) {
-  throw new AppError(subtaskError.message, 500);
-}
-
-  //const deps = await getProjectDeps(projectId);
-
-  const deps = await getDependenciesForTasks(taskIds);
+  if (assigneeError) throw new AppError(assigneeError.message, 500);
+  if (subtaskError) throw new AppError(subtaskError.message, 500);
 
   const assigneesByTask = new Map<string, typeof assignees>();
 

@@ -123,7 +123,7 @@ function createProjectAnalyticsSnapshot(
 }
 
 // TEMP PERF: Time one analytics query while keeping parallel execution.
-function timePerformanceOperation<T>(
+export function timePerformanceOperation<T>(
   label: string | undefined,
   operation: () => PromiseLike<T>
 ): Promise<T> {
@@ -148,6 +148,14 @@ export async function loadProjectAnalyticsSnapshot(
     () => requireProjectAccess(userId, projectId, "viewer")
   );
 
+  return loadProjectAnalyticsData(projectId, performanceLabel);
+}
+
+/** The reads behind `loadProjectAnalyticsSnapshot`. Call only after an access check. */
+export async function loadProjectAnalyticsData(
+  projectId: string,
+  performanceLabel?: string
+): Promise<ProjectAnalyticsSnapshot> {
   const [tasksResult, sectionsResult] = await Promise.all([
     timePerformanceOperation(
       performanceLabel ? `${performanceLabel}.taskLoading` : undefined,
