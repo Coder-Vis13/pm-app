@@ -88,6 +88,8 @@ export function SectionRow({
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-md text-neutral-400 transition-all",
               "opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100",
+              // No hover on a touch screen: always visible, and as tall as the row.
+              "[@media(hover:none)]:size-8 [@media(hover:none)]:opacity-100",
               isMenuOpen && "bg-neutral-100 text-neutral-600 opacity-100"
             )}
           >
