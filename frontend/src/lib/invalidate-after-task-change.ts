@@ -27,7 +27,10 @@ export function invalidateAfterTaskChange(
       queryKey: queryKeys.projectOverviewCore(projectId),
     });
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.projectOverviewSecondary(projectId),
+      queryKey: queryKeys.projectOverviewInsights(projectId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.projectOverviewWorkflowTotals(projectId),
     });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.projectTasks(projectId),

@@ -29,8 +29,11 @@ export const queryKeys = {
   projectOverviewCore: (projectId: string) =>
     ["project-overview-core", projectId] as const,
 
-  projectOverviewSecondary: (projectId: string) =>
-    ["project-overview-secondary", projectId] as const,
+  projectOverviewInsights: (projectId: string) =>
+    ["project-overview-insights", projectId] as const,
+
+  projectOverviewWorkflowTotals: (projectId: string) =>
+    ["project-overview-workflow-totals", projectId] as const,
 
   sectionSummary: (projectId: string, sectionId: string) =>
     ["section-summary", projectId, sectionId] as const,

@@ -288,7 +288,7 @@ So Insights are computed only when someone calls `/compute` by hand; real Projec
 **Accepted trade-offs:**
 - Changes that write neither a `task_history` nor an `assignee_event` row (such as adding or removing a Dependency) show up only once the stored Insights are ≥ 15 minutes old (IC-7).
 - A Project for which the pipeline flags nothing stores zero rows, so it recomputes on every load (softened by the frontend's 2-minute React Query cache). Atlas always yields Insights. Revisit only if this proves slow.
-- Two simultaneous loads on stale data can both recompute; the delete-then-insert in `replaceProjectInsights` may then briefly leave duplicate rows until the next recompute. The same race already exists on `POST /compute`.
+- Simultaneous loads don't store Insights twice: computes run one at a time per Project, including those from `POST /compute`, and a load that waited returns what the previous compute stored (App Polish 04). The queue is held in memory, so it assumes one server instance.
 - If a compute fails on read, only the Insights request errors (500); the overview's core data is unaffected and the next load retries.
 
 ## 6. Edge cases and failure scenarios

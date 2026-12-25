@@ -16,19 +16,17 @@ export interface ProjectOverviewCoreData {
   lastUpdatedAt: string;
 }
 
-export interface ProjectOverviewSecondaryData {
-  insights: ProjectInsight[];
-  workflowMetrics: {
-    totalIdleHours: number;
-    handoffCount: number;
-    focusMemberCount: number;
-  };
+/** The Workflow Signals totals that don't come from the Insights. */
+export interface WorkflowTotals {
+  totalIdleHours: number;
+  handoffCount: number;
 }
 
 /** Raw bundle from backend API responses. */
 export interface ProjectOverviewRawData
-  extends ProjectOverviewCoreData,
-    ProjectOverviewSecondaryData {
+  extends ProjectOverviewCoreData {
+  insights: ProjectInsight[];
+  workflowMetrics: WorkflowTotals & { focusMemberCount: number };
   projectMeta: {
     workspaceName: string;
     name: string;
@@ -39,7 +37,7 @@ export interface ProjectOverviewRawData
   };
 }
 
-function countFocusInsights(insights: ProjectInsight[]): number {
+export function countFocusInsights(insights: ProjectInsight[]): number {
   return insights.filter((insight) => {
     const type = insight.insight_type;
     return type === "focus" || type === "focus_overload";
@@ -53,46 +51,22 @@ export async function fetchProjectOverviewCore(
   return getProjectOverviewCore(projectId);
 }
 
-// Load workflow metrics and insights for the project overview.
-export async function fetchProjectOverviewSecondary(
+// Load the Project's Insights.
+export async function fetchProjectOverviewInsights(
   projectId: string
-): Promise<ProjectOverviewSecondaryData> {
-  const [insights, metrics] = await Promise.all([
-    getProjectInsights(projectId),
-    getProjectMetrics(projectId),
-  ]);
-
-  const normalizedInsights = insights ?? [];
-
-  return {
-    insights: normalizedInsights,
-    workflowMetrics: {
-      totalIdleHours: metrics.totalIdleHours ?? 0,
-      handoffCount: metrics.assigneeHandoffs?.length ?? 0,
-      focusMemberCount: countFocusInsights(normalizedInsights),
-    },
-  };
+): Promise<ProjectInsight[]> {
+  return (await getProjectInsights(projectId)) ?? [];
 }
 
-export async function fetchProjectOverviewRaw(
+// Load the Workflow Signals totals that don't come from the Insights.
+export async function fetchProjectOverviewWorkflowTotals(
   projectId: string
-): Promise<ProjectOverviewRawData> {
-  const [core, secondary] = await Promise.all([
-    fetchProjectOverviewCore(projectId),
-    fetchProjectOverviewSecondary(projectId),
-  ]);
+): Promise<WorkflowTotals> {
+  const metrics = await getProjectMetrics(projectId);
 
   return {
-    ...core,
-    ...secondary,
-    projectMeta: {
-      workspaceName: "",
-      name: "",
-      description: "",
-      memberCount: 0,
-      taskLabels: {},
-      userLabels: {},
-    },
+    totalIdleHours: metrics.totalIdleHours ?? 0,
+    handoffCount: metrics.assigneeHandoffs?.length ?? 0,
   };
 }
 
