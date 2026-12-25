@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from "react";
 import { Home, ListTodo, Users } from "lucide-react";
 import type { SidebarState } from "./useSidebarState";
 import type { ProjectWithSections } from "./types";
@@ -9,9 +10,12 @@ import { SidebarNavItem } from "./SidebarNavItem";
 import { ProjectsSectionHeader } from "./ProjectsSectionHeader";
 import { ProjectRow } from "./ProjectRow";
 import { cn } from "./sidebar-utils";
+import { useDrawerKeyboard } from "./useDrawerKeyboard";
 
 interface SidebarProps {
   state: SidebarState;
+  /** The page's Open sidebar button, which gets focus back when the drawer closes. */
+  openButtonRef: RefObject<HTMLButtonElement | null>;
   projects: ProjectWithSections[];
   workspaces: readonly WorkspaceWithRole[];
   currentWorkspaceId?: string;
@@ -26,6 +30,7 @@ interface SidebarProps {
 
 export function Sidebar({
   state,
+  openButtonRef,
   projects,
   workspaces,
   currentWorkspaceId,
@@ -37,11 +42,14 @@ export function Sidebar({
   appName,
 }: SidebarProps) {
   const {
+    isDrawer,
     isOpen,
+    dialog,
     selected,
     expandedProjectIds,
     openMenu,
     toggleSidebar,
+    closeDrawer,
     selectNav,
     toggleProjectExpanded,
     openProjectMenu,
@@ -49,6 +57,18 @@ export function Sidebar({
     closeMenu,
     setDialog,
   } = state;
+
+  const drawerRef = useRef<HTMLElement>(null);
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  useDrawerKeyboard({
+    isDrawer,
+    isOpen,
+    hasDialog: dialog !== null,
+    onClose: closeDrawer,
+    drawerRef,
+    collapseButtonRef,
+    openButtonRef,
+  });
 
   const projectsDisabled = isLoading || Boolean(loadError);
 
@@ -78,11 +98,24 @@ export function Sidebar({
         }
       `}</style>
 
+      {isDrawer && isOpen && (
+        <div
+          aria-hidden
+          onClick={closeDrawer}
+          className="fixed inset-0 z-30 bg-black/25 animate-in fade-in-0 duration-200"
+        />
+      )}
+
       <aside
+        ref={drawerRef}
         aria-hidden={!isOpen}
+        inert={isDrawer && !isOpen}
         className={cn(
           "flex h-full shrink-0 flex-col border-r border-neutral-200 bg-neutral-50/80 transition-[width,opacity] duration-300 ease-in-out",
-          isOpen ? "w-65 opacity-100" : "w-0 overflow-hidden opacity-0"
+          "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:w-65 max-md:bg-neutral-50 max-md:opacity-100 max-md:transition-transform",
+          isOpen
+            ? "w-65 opacity-100 max-md:shadow-xl"
+            : "w-0 overflow-hidden opacity-0 max-md:-translate-x-full"
         )}
       >
         <div
@@ -91,7 +124,7 @@ export function Sidebar({
             !isOpen && "pointer-events-none"
           )}
         >
-          <SidebarHeader appName={appName} onCollapse={toggleSidebar} />
+          <SidebarHeader appName={appName} onCollapse={toggleSidebar} collapseButtonRef={collapseButtonRef} />
           <WorkspaceSwitcher
             workspaces={workspaces}
             currentWorkspaceId={currentWorkspaceId}

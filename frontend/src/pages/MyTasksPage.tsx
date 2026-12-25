@@ -62,14 +62,14 @@ export function MyTasksPage() {
 
   if (errorMessage && !loading) {
     return (
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <ErrorState message={errorMessage} />
       </div>
     );
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="space-y-6">
         <header className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">

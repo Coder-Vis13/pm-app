@@ -1,13 +1,16 @@
+import type { Ref } from "react";
 import { Layers, PanelLeftClose } from "lucide-react";
 
 interface SidebarHeaderProps {
   appName?: string;
   onCollapse: () => void;
+  collapseButtonRef?: Ref<HTMLButtonElement>;
 }
 
 export function SidebarHeader({
   appName = "Flowsight",
   onCollapse,
+  collapseButtonRef,
 }: SidebarHeaderProps) {
   return (
     <div className="flex shrink-0 items-center justify-between px-3 py-3">
@@ -23,6 +26,7 @@ export function SidebarHeader({
         </span>
       </div>
       <button
+        ref={collapseButtonRef}
         type="button"
         aria-label="Collapse sidebar"
         onClick={onCollapse}

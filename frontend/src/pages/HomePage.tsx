@@ -128,7 +128,7 @@ export function HomePage({
 
   if (loading) {
     return (
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <div className="mx-auto max-w-6xl animate-pulse space-y-10">
           <div className="space-y-2">
             <div className="h-3 w-24 rounded bg-neutral-100" />
@@ -160,7 +160,7 @@ export function HomePage({
 
   if (error) {
     return (
-      <div className="p-8">
+      <div className="p-4 sm:p-8">
         <div className="mx-auto max-w-6xl rounded-xl border border-neutral-200 bg-background px-6 py-8">
           <p className="text-sm text-destructive">{error}</p>
 
@@ -179,7 +179,7 @@ export function HomePage({
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="mx-auto max-w-6xl space-y-10">
         {/* Header */}
         <header className="space-y-2">

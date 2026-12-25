@@ -152,8 +152,8 @@ export function TaskDetailDialogView({
   setActivityOpen,
 }: TaskDetailDialogViewProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-3 backdrop-blur-[2px] animate-in fade-in-0 duration-200 sm:p-6">
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-background shadow-[0_24px_80px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-soft">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-[2px] animate-in fade-in-0 duration-200 sm:p-6">
+      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-background sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-neutral-200 shadow-[0_24px_80px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-soft">
 
         {/* Top bar */}
         <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3">
@@ -205,7 +205,7 @@ export function TaskDetailDialogView({
           </div>
         </div>
 
-        <div className="overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto sm:flex-initial">
           {loading ? (
             <div className="flex min-h-130 items-center justify-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 size-4 animate-spin" />

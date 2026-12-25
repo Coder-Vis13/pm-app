@@ -135,7 +135,7 @@ export function WorkspaceMembersPage({ workspace, onLeftWorkspace }: WorkspaceMe
   const [inviteOpen, setInviteOpen] = useState(false);
 
   return (
-    <div className="p-8">
+    <div className="p-4 sm:p-8">
       <div className="space-y-6">
         <header className="flex items-start justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
