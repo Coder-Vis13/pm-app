@@ -264,6 +264,23 @@ test("seeded dates are shifted by whole weeks so history is in the past and Heal
   assert.ok(overview.health.supportingMetrics.depCount > 0);
 });
 
+test("the payment Task starts on the day its history begins", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const demoVisitor = await createAnonymousUser();
+
+  const { projectId } = await setUpDemo(api, demoVisitor);
+
+  const tasks = await listTasks(api, demoVisitor, projectId!);
+  const payment = tasks.find((task) => task.title === "Resolve payment-service integration")!;
+  const history = await json(await api.requestAs(demoVisitor, `/api/history/tasks/${payment.id}`), 200);
+  const [firstEntryTime] = sortedTimes(history);
+  assert.equal(
+    new Date(payment.start_date!).toISOString().slice(0, 10),
+    new Date(firstEntryTime).toISOString().slice(0, 10)
+  );
+});
+
 test("seeding moves the fixture by the whole weeks between its anchor and now, rounded down", async (t) => {
   const api = await startApi();
   t.after(api.close);
