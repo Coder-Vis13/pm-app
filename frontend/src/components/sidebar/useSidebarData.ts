@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createProject as apiCreateProject,
   deleteProject as apiDeleteProject,
+  getProject as apiGetProject,
   getProjects as apiGetProjects,
   updateProject as apiUpdateProject,
 } from "../../api/project";
@@ -16,28 +17,43 @@ import { getWorkspaces } from "../../api/workspace";
 import { useSession } from "../../auth/useSession";
 import {
   browserStorage,
-  pickCurrentWorkspace,
   recallWorkspace,
   rememberWorkspace,
+  workspaceForAddress,
 } from "../../lib/current-workspace";
+import { addressState, isMissingError, type Listing } from "../../lib/address-state";
 import { queryKeys } from "../../lib/query-keys";
 import { EMPTY_ARRAY } from "../../lib/utils";
 import { canCreateProject } from "../../lib/workspace-roles";
-import type { ProjectWithSections } from "./types";
+import type { Project, Section } from "../../types/database";
+import type { NavTarget, ProjectWithSections } from "./types";
 import { getErrorMessage } from "./sidebar-errors";
 import { toProjectWithSections } from "./sidebar-utils";
 
+const toListing = (query: {
+  data?: { id: string }[];
+  isFetching: boolean;
+  error: unknown;
+}): Listing => ({
+  ids: query.data?.map((item) => item.id),
+  isFetching: query.isFetching,
+  error: query.error,
+});
+
 interface UseSidebarDataOptions {
+  /** What the address names. */
+  screen: NavTarget;
   onProjectCreated?: (projectId: string) => void;
   onProjectDeleted?: (projectId: string) => void;
   onSectionDeleted?: (projectId: string, sectionId: string) => void;
 }
 
 export function useSidebarData({
+  screen,
   onProjectCreated,
   onProjectDeleted,
   onSectionDeleted,
-}: UseSidebarDataOptions = {}) {
+}: UseSidebarDataOptions) {
   const queryClient = useQueryClient();
   const { session } = useSession();
   const [isMutating, setIsMutating] = useState(false);
@@ -57,10 +73,62 @@ export function useSidebarData({
       : userId
         ? recallWorkspace(browserStorage(), userId)
         : null;
+  const projectId = "projectId" in screen ? screen.projectId : null;
+  const sectionId = screen.type === "section" ? screen.sectionId : null;
+
+  // Which Workspace the addressed Project is in; it may not be the current one.
+  const lookupQuery = useQuery({
+    queryKey: queryKeys.project(projectId ?? ""),
+    queryFn: () => apiGetProject(projectId!),
+    enabled: Boolean(projectId),
+    // Already listed when opened from within the app, so no request then.
+    initialData: () =>
+      queryClient
+        .getQueriesData<Project[]>({ queryKey: ["projects"] })
+        .flatMap(([, list]) => list ?? [])
+        .find((project) => project.id === projectId),
+    retry: (failures, error) => !isMissingError(error) && failures < 2,
+  });
+  const addressedWorkspaceId = projectId ? lookupQuery.data?.workspace_id : null;
+
   const workspace = useMemo(
-    () => pickCurrentWorkspace(workspacesQuery.data, userId, rememberedId),
-    [workspacesQuery.data, userId, rememberedId]
+    () =>
+      workspaceForAddress(workspacesQuery.data, userId, rememberedId, addressedWorkspaceId),
+    [workspacesQuery.data, userId, rememberedId, addressedWorkspaceId]
   );
+
+  // Arriving at a Project's address also makes its Workspace the remembered one.
+  // Only on arrival: switching Workspace must not be undone while the old address
+  // is still on screen.
+  const isMember = workspacesQuery.data?.some((item) => item.id === addressedWorkspaceId);
+  const arrival = isMember ? `${projectId}:${addressedWorkspaceId}` : null;
+  const [lastArrival, setLastArrival] = useState<string | null>(null);
+  if (arrival !== lastArrival) {
+    setLastArrival(arrival);
+    if (arrival && userId) setPickedWorkspace({ userId, id: addressedWorkspaceId! });
+  }
+  useEffect(() => {
+    if (pickedWorkspace) {
+      rememberWorkspace(browserStorage(), pickedWorkspace.userId, pickedWorkspace.id);
+    }
+  }, [pickedWorkspace]);
+
+  // A cached list may predate what the address names (added elsewhere), so
+  // refetch before calling it missing.
+  useEffect(() => {
+    if (!projectId) return;
+    const lists = queryClient
+      .getQueriesData<Project[]>({ queryKey: ["projects"] })
+      .flatMap(([, list]) => (list ? [list] : []));
+    const listed = lists.some((list) => list.some((project) => project.id === projectId));
+    if (lists.length > 0 && !listed) {
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+    }
+    const sections = queryClient.getQueryData<Section[]>(queryKeys.sections(projectId));
+    if (sectionId && sections && !sections.some((section) => section.id === sectionId)) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sections(projectId) });
+    }
+  }, [projectId, sectionId, queryClient]);
 
   const switchWorkspace = useCallback(
     (id: string) => {
@@ -98,6 +166,19 @@ export function useSidebarData({
     (Boolean(workspaceId) && projectsQuery.isPending) ||
     (projectList.length > 0 &&
       sectionQueries.some((query) => query.isPending));
+
+  const sectionQuery = sectionQueries[projectList.findIndex((item) => item.id === projectId)];
+  const address = addressState(screen, {
+    workspaces: toListing(workspacesQuery),
+    lookup: {
+      workspaceId: lookupQuery.data?.workspace_id,
+      error: lookupQuery.error,
+    },
+    projects: toListing(projectsQuery),
+    sections: sectionQuery
+      ? toListing(sectionQuery)
+      : { ids: undefined, isFetching: true, error: null },
+  });
 
   const loadError = useMemo(() => {
     if (workspacesQuery.error) {
@@ -137,6 +218,7 @@ export function useSidebarData({
     await queryClient.invalidateQueries({
       queryKey: queryKeys.workspaces(),
     });
+    await queryClient.invalidateQueries({ queryKey: ["project"] });
     await queryClient.invalidateQueries({ queryKey: ["projects"] });
     await queryClient.invalidateQueries({ queryKey: ["sections"] });
   }, [queryClient]);
@@ -277,6 +359,8 @@ export function useSidebarData({
     workspace,
     workspaces: workspacesQuery.data ?? EMPTY_ARRAY,
     switchWorkspace,
+    /** Whether what the address names can be shown. */
+    address,
     canCreateProject: canCreateProject(workspace?.role),
     createProject,
     addSection,

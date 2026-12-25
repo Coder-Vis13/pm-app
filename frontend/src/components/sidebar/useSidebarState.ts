@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { screenAt, screenPath, type Screen } from "../../lib/app-route";
 import type { NavTarget, OpenMenu, SidebarDialog } from "./types";
-import { toggleExpandedProject } from "./sidebar-utils";
+import { navTargetKey, toggleExpandedProject } from "./sidebar-utils";
 import {
   closeDrawer as closeDrawerIn,
   INITIAL_SIDEBAR_VISIBILITY,
@@ -9,10 +11,14 @@ import {
 } from "./sidebar-visibility";
 import { useSidebarMode } from "./useSidebarMode";
 
-const defaultNav: NavTarget = { type: "home" };
+const home: Screen = { type: "home" };
 
-/** `initialProjectId`, if given, is selected and expanded on first render only. */
-export function useSidebarState(initialProjectId?: string) {
+export function useSidebarState() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // The address is the only record of which screen is open.
+  const selected: NavTarget = screenAt(pathname);
+
   const mode = useSidebarMode();
   const [visibility, setVisibility] = useState(INITIAL_SIDEBAR_VISIBILITY);
   // Crossing `md` closes the drawer, so it's never already open on the way back.
@@ -23,14 +29,22 @@ export function useSidebarState(initialProjectId?: string) {
   }
   const isDrawer = mode === "drawer";
   const isOpen = isSidebarOpen(visibility, mode);
-  const [selected, setSelected] = useState<NavTarget>(() =>
-    initialProjectId ? { type: "project", projectId: initialProjectId } : defaultNav
-  );
   const [expandedProjectIds, setExpandedProjectIds] = useState<Set<string>>(
-    () => new Set(initialProjectId ? [initialProjectId] : [])
+    () => new Set("projectId" in selected ? [selected.projectId] : [])
   );
   const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);
+  // Back and Forward change the screen without a click, so tidy up here too.
+  const screenKey = navTargetKey(selected);
+  const [lastScreenKey, setLastScreenKey] = useState(screenKey);
+  if (screenKey !== lastScreenKey) {
+    setLastScreenKey(screenKey);
+    setVisibility(closeDrawerIn);
+    setOpenMenu(null);
+    if (selected.type === "section" && !expandedProjectIds.has(selected.projectId)) {
+      setExpandedProjectIds(new Set(expandedProjectIds).add(selected.projectId));
+    }
+  }
 
   const closeMenu = useCallback(() => setOpenMenu(null), []);
 
@@ -50,13 +64,16 @@ export function useSidebarState(initialProjectId?: string) {
 
   const closeDrawer = useCallback(() => setVisibility(closeDrawerIn), []);
 
+  /** `replace` for leaving a screen that Back shouldn't return to. */
   const selectNav = useCallback(
-    (target: NavTarget) => {
-      setSelected(target);
+    (target: Screen, { replace = false }: { replace?: boolean } = {}) => {
+      const to = screenPath(target);
+      // Picking the open screen again must not add a history entry.
+      navigate(to, { replace: replace || to === pathname });
       closeMenu();
       closeDrawer();
     },
-    [closeMenu, closeDrawer]
+    [navigate, pathname, closeMenu, closeDrawer]
   );
 
   const expandProject = useCallback((projectId: string) => {
@@ -105,35 +122,24 @@ export function useSidebarState(initialProjectId?: string) {
       next.delete(projectId);
       return next;
     });
-    setSelected((prev) => {
-      if (prev.type === "project" && prev.projectId === projectId) {
-        return defaultNav;
-      }
-      if (prev.type === "section" && prev.projectId === projectId) {
-        return defaultNav;
-      }
-      return prev;
-    });
+    const open = screenAt(pathname);
+    if ("projectId" in open && open.projectId === projectId) {
+      selectNav(home, { replace: true });
+    }
     setOpenMenu(null);
     closeDialog();
-  }, [closeDialog]);
+  }, [pathname, selectNav, closeDialog]);
 
   const handleSectionDeleted = useCallback(
     (projectId: string, sectionId: string) => {
-      setSelected((prev) => {
-        if (
-          prev.type === "section" &&
-          prev.projectId === projectId &&
-          prev.sectionId === sectionId
-        ) {
-          return { type: "project", projectId };
-        }
-        return prev;
-      });
+      const open = screenAt(pathname);
+      if (open.type === "section" && open.sectionId === sectionId) {
+        selectNav({ type: "project", projectId }, { replace: true });
+      }
       setOpenMenu(null);
       closeDialog();
     },
-    [closeDialog]
+    [pathname, selectNav, closeDialog]
   );
 
   return {

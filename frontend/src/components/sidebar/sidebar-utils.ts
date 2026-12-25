@@ -7,6 +7,7 @@ export function navTargetKey(target: NavTarget): string {
     case "home":
     case "my-tasks":
     case "workspace-members":
+    case "not-found":
       return target.type;
     case "project":
       return `project:${target.projectId}`;

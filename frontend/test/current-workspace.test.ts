@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickCurrentWorkspace, recallWorkspace, rememberWorkspace } from "../src/lib/current-workspace.ts";
+import {
+  pickCurrentWorkspace,
+  recallWorkspace,
+  rememberWorkspace,
+  workspaceForAddress,
+} from "../src/lib/current-workspace.ts";
 
 // Membership & Roles ticket 04: after leaving a Workspace you land in your own.
 
@@ -54,4 +59,19 @@ test("unavailable storage neither throws nor remembers", () => {
   rememberWorkspace(broken, "u1", "x");
   assert.equal(recallWorkspace(broken, "u1"), null);
   assert.equal(recallWorkspace(null, "u1"), null);
+});
+
+// App polish 01: an address for a Project opens in that Project's Workspace.
+const TWO = [
+  { id: "own", owner_user_id: "u1" },
+  { id: "joined", owner_user_id: "u2" },
+] as Parameters<typeof workspaceForAddress>[0];
+
+test("an addressed Project's Workspace wins over the remembered one", () => {
+  assert.equal(workspaceForAddress(TWO, "u1", "own", "joined")?.id, "joined");
+});
+
+test("with no addressed Workspace, or one the user isn't in, the remembered one stays", () => {
+  assert.equal(workspaceForAddress(TWO, "u1", "joined", undefined)?.id, "joined");
+  assert.equal(workspaceForAddress(TWO, "u1", "joined", "gone")?.id, "joined");
 });
