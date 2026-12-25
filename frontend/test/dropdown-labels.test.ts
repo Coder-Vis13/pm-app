@@ -1,15 +1,14 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import path from "node:path";
 import { createElement, type ComponentType } from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createServer, type ViteDevServer } from "vite";
+import type { ViteDevServer } from "vite";
+import { createViteTestServer } from "./vite-test-server.ts";
 
 // App Polish ticket 02: a closed dropdown shows the same wording as its
 // options, never the stored value.
 
-const root = path.resolve(import.meta.dirname, "..");
 const DIALOG_STUB = "\0inline-dialog";
 
 let vite: ViteDevServer;
@@ -18,31 +17,21 @@ before(async () => {
   process.env.VITE_SUPABASE_URL = "http://localhost";
   process.env.VITE_SUPABASE_ANON_KEY = "test";
   process.env.VITE_API_URL = "http://localhost";
-  vite = await createServer({
-    root,
-    configFile: false,
-    envDir: false,
-    logLevel: "error",
-    appType: "custom",
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    optimizeDeps: { noDiscovery: true },
-    resolve: { alias: { "@": path.join(root, "src") } },
-    plugins: [
-      {
-        // Dialogs render through a portal, which server rendering skips, so
-        // render their content in place.
-        name: "inline-dialog",
-        enforce: "pre",
-        resolveId: (id) => (id.endsWith("/components/ui/dialog") ? DIALOG_STUB : null),
-        load: (id) =>
-          id === DIALOG_STUB
-            ? ["Dialog", "DialogContent", "DialogHeader", "DialogTitle", "DialogDescription"]
-                .map((name) => `export const ${name} = ({ children }) => children;`)
-                .join("\n")
-            : null,
-      },
-    ],
-  });
+  vite = await createViteTestServer([
+    {
+      // Dialogs render through a portal, which server rendering skips, so
+      // render their content in place.
+      name: "inline-dialog",
+      enforce: "pre",
+      resolveId: (id) => (id.endsWith("/components/ui/dialog") ? DIALOG_STUB : null),
+      load: (id) =>
+        id === DIALOG_STUB
+          ? ["Dialog", "DialogContent", "DialogHeader", "DialogTitle", "DialogDescription"]
+              .map((name) => `export const ${name} = ({ children }) => children;`)
+              .join("\n")
+          : null,
+    },
+  ]);
 });
 
 after(() => vite.close());

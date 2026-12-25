@@ -122,7 +122,12 @@ export function CreateTaskDialog({
   const [loadingMembers, setLoadingMembers] =
     useState(false);
 
-  const [creating, setCreating] = useState(false);
+  // Which create button is saving: the one that closes the dialog afterwards,
+  // or the one that goes on to the Subtask step.
+  const [saving, setSaving] = useState<
+    "then-close" | "then-subtask" | null
+  >(null);
+  const creating = saving !== null;
 
   const [error, setError] = useState<string | null>(
     null
@@ -170,6 +175,17 @@ useEffect(() => {
 }, [open, projectId]);
 
 
+/** What a Task and a Subtask are both created with. */
+function sharedFields(trimmedTitle: string) {
+  return {
+    title: trimmedTitle,
+    description: description.trim() || undefined,
+    priority,
+    startDate: startDate ? new Date(startDate).toISOString() : undefined,
+    dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
+  };
+}
+
 async function handleCreateParentForSubtask() {
   const trimmedTitle = title.trim();
 
@@ -179,7 +195,7 @@ async function handleCreateParentForSubtask() {
   }
 
   try {
-    setCreating(true);
+    setSaving("then-subtask");
     setError(null);
 
     let assigneeError: string | null = null;
@@ -189,17 +205,9 @@ async function handleCreateParentForSubtask() {
       { projectId, sectionId },
       async () => {
         const task = await createTask(projectId, {
-          title: trimmedTitle,
+          ...sharedFields(trimmedTitle),
           sectionId,
-          description: description.trim() || undefined,
           status,
-          priority,
-          startDate: startDate
-            ? new Date(startDate).toISOString()
-            : undefined,
-          dueDate: dueDate
-            ? new Date(dueDate).toISOString()
-            : undefined,
         });
 
         if (assigneeId === "unassigned") {
@@ -245,7 +253,7 @@ setError(assigneeError);
         : "Failed to create parent task."
     );
   } finally {
-    setCreating(false);
+    setSaving(null);
   }
 }
 
@@ -267,7 +275,7 @@ setError(assigneeError);
     }
 
     try {
-      setCreating(true);
+      setSaving("then-close");
       setError(null);
 
 
@@ -276,36 +284,20 @@ if (taskType === "subtask") {
     queryClient,
     { projectId, sectionId, parentTaskId },
     () =>
-      createSubtask(parentTaskId, {
-        title: trimmedTitle,
-        description: description.trim() || undefined,
-        priority,
-        startDate: startDate
-          ? new Date(startDate).toISOString()
-          : undefined,
-        dueDate: dueDate
-          ? new Date(dueDate).toISOString()
-          : undefined,
-      })
+      createSubtask(parentTaskId, sharedFields(trimmedTitle))
   );
 } else {
   await saveNewTask(queryClient, { projectId, sectionId }, () =>
     createTask(projectId, {
-      title: trimmedTitle,
+      ...sharedFields(trimmedTitle),
       sectionId,
-      description: description.trim() || undefined,
       status,
-      priority,
-      startDate: startDate
-        ? new Date(startDate).toISOString()
-        : undefined,
-      dueDate: dueDate
-        ? new Date(dueDate).toISOString()
-        : undefined,
     })
   );
 }
 
+      // Still `saving`, so the buttons stay disabled while the dialog animates
+      // closed. It is mounted afresh the next time it opens.
       onClose();
     } catch (err) {
       setError(
@@ -313,8 +305,7 @@ if (taskType === "subtask") {
           ? err.message
           : "Failed to create task."
       );
-    } finally {
-      setCreating(false);
+      setSaving(null);
     }
   }
 
@@ -548,7 +539,11 @@ if (taskType === "subtask") {
       disabled={creating || !title.trim()}
       onClick={() => submitOnce(handleCreateParentForSubtask)}
     >
-      <ListTree className="size-3.5" />
+      {saving === "then-subtask" ? (
+        <Loader2 className="size-3.5 animate-spin" />
+      ) : (
+        <ListTree className="size-3.5" />
+      )}
       Create subtask
     </Button>
   ) : (
@@ -585,7 +580,7 @@ if (taskType === "subtask") {
       disabled={creating || !title.trim()}
       onClick={() => submitOnce(handleCreate)}
     >
-      {creating && (
+      {saving === "then-close" && (
         <Loader2 className="size-3.5 animate-spin" />
       )}
 

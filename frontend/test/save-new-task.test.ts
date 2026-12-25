@@ -1,13 +1,12 @@
 import { after, before, beforeEach, afterEach, test } from "node:test";
 import assert from "node:assert/strict";
-import path from "node:path";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { createServer, type ViteDevServer } from "vite";
+import type { ViteDevServer } from "vite";
+import { createViteTestServer } from "./vite-test-server.ts";
 
 // App Polish ticket 03: a new Task is in the list, and counted, as soon as the
 // server has saved it. These run against a real query cache and a fake server.
 
-const root = path.resolve(import.meta.dirname, "..");
 const SECTION = { projectId: "p1", sectionId: "s1" };
 
 let vite: ViteDevServer;
@@ -16,16 +15,7 @@ let queryClient: QueryClient;
 let stopWatching: (() => void)[] = [];
 
 before(async () => {
-  vite = await createServer({
-    root,
-    configFile: false,
-    envDir: false,
-    logLevel: "error",
-    appType: "custom",
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    optimizeDeps: { noDiscovery: true },
-    resolve: { alias: { "@": path.join(root, "src") } },
-  });
+  vite = await createViteTestServer();
   ({ saveNewTask } = await vite.ssrLoadModule("/src/lib/save-new-task.ts") as
     typeof import("../src/lib/save-new-task.ts"));
 });
@@ -277,6 +267,63 @@ test("a refetch that lands during the save doesn't make the new Task count twice
   });
 
   assert.deepEqual(queryClient.getQueryData(SUMMARY), counted);
+});
+
+/** A refetch that starts and finishes while the Task is being saved. */
+async function refetchDuringSave(key: string[], data: unknown) {
+  await queryClient.fetchQuery({ queryKey: key, queryFn: async () => data, staleTime: 0 });
+}
+
+const summaryTotal = () => queryClient.getQueryData<{ total: number }>(SUMMARY)?.total;
+const subtaskCounts = () =>
+  queryClient.getQueryData<{ subtaskCount: number }[]>(LIST)?.map((task) => task.subtaskCount);
+
+test("a Section count refetched during the save that has the new Task isn't added to", async () => {
+  queryClient.setQueryData(SUMMARY, summary({ to_do: 5 }, 5, 0, 0));
+
+  await saveNewTask(queryClient, SECTION, async () => {
+    await refetchDuringSave(SUMMARY, summary({ to_do: 6 }, 6, 0, 0));
+    return savedTask("new");
+  });
+
+  assert.equal(summaryTotal(), 6);
+});
+
+test("a Section count refetched during the save without the new Task waits for the refresh", async () => {
+  queryClient.setQueryData(SUMMARY, summary({ to_do: 5 }, 5, 0, 0));
+  const shown: (number | undefined)[] = [];
+  let serverTotal = 5;
+  const observer = new QueryObserver<{ total: number }>(queryClient, {
+    queryKey: SUMMARY,
+    queryFn: async () => summary({ to_do: serverTotal }, serverTotal, 0, 0) as { total: number },
+  });
+  stopWatching.push(observer.subscribe(({ data }) => shown.push(data?.total)));
+
+  await saveNewTask(queryClient, SECTION, async () => {
+    await queryClient.refetchQueries({ queryKey: SUMMARY });
+    serverTotal = 6;
+    return savedTask("new");
+  });
+  assert.equal(summaryTotal(), 5);
+
+  await settle();
+  assert.equal(summaryTotal(), 6);
+  assert.ok(shown.every((total) => total === 5 || total === 6), `went through ${shown.join(" ")}`);
+});
+
+test("a parent's Subtask count refetched during the save is never one too many", async () => {
+  const subtask = { ...SECTION, parentTaskId: "parent" };
+
+  // Whether or not the refetch has the new Subtask, its count is kept.
+  for (const refetched of [2, 1]) {
+    queryClient.setQueryData(LIST, [row("parent", { subtaskCount: 1 })]);
+    await saveNewTask(queryClient, subtask, async () => {
+      await refetchDuringSave(LIST, [row("parent", { subtaskCount: refetched })]);
+      return savedTask("new", { parent_task_id: "parent" });
+    });
+
+    assert.deepEqual(subtaskCounts(), [refetched]);
+  }
 });
 
 test("an old refetch of a Status tab that isn't on screen can't drop the new Task", async () => {

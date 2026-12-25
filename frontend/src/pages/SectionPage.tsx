@@ -111,13 +111,6 @@ export function SectionPage({
   const activeTabLabel =
     TABS.find((tab) => tab.value === selectedTab)?.label ?? "All";
 
-  function refreshSectionAfterTaskChange(taskId?: string) {
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.sectionSummary(projectId, sectionId),
-    });
-    invalidateAfterTaskChange(queryClient, { projectId, taskId });
-  }
-
   function openCreateTaskDialog(parentTaskId: string | null) {
     setCreateTaskParentId(parentTaskId);
     setCreateTaskDialogKey((key) => key + 1);
@@ -231,7 +224,9 @@ export function SectionPage({
             emptyLabel={activeTabLabel}
             sorting={sorting}
             onSortingChange={setSorting}
-            onTaskUpdated={() => refreshSectionAfterTaskChange()}
+            onTaskUpdated={() =>
+              invalidateAfterTaskChange(queryClient, { projectId, sectionId })
+            }
             onAddSubtask={openCreateTaskDialog}
             taskToOpen={taskToOpen}
             onTaskOpened={() => setTaskToOpen(null)}

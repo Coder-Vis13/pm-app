@@ -4,6 +4,8 @@ import { queryKeys } from "@/lib/query-keys";
 
 export interface InvalidateAfterTaskChangeOptions {
   projectId?: string;
+  /** With `projectId`, also refreshes this Section's counts. */
+  sectionId?: string;
   taskId?: string;
 }
 
@@ -12,7 +14,7 @@ export function invalidateAfterTaskChange(
   queryClient: QueryClient,
   options: InvalidateAfterTaskChangeOptions = {}
 ): void {
-  const { projectId, taskId } = options;
+  const { projectId, sectionId, taskId } = options;
 
   void queryClient.invalidateQueries({ queryKey: queryKeys.myTasks() });
   void queryClient.invalidateQueries({ queryKey: ["section-tasks"] });
@@ -35,6 +37,12 @@ export function invalidateAfterTaskChange(
     });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.projectTasks(projectId),
+    });
+  }
+
+  if (projectId && sectionId) {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.sectionSummary(projectId, sectionId),
     });
   }
 

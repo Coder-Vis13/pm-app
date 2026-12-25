@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 import type { TaskDetailBundle } from "@/api/task";
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
@@ -20,6 +20,22 @@ interface NewTaskPlace {
 /** What a create endpoint replies with, plus any Assignee added after it. */
 type SavedTask = Task & { assignees?: TaskAssignee[] };
 
+/** A cached query that shows the new Task, and how to add the Task to it. */
+interface CachedView {
+  queryKey: QueryKey;
+  add: (data: unknown, row: SectionTask, query: ViewQuery) => unknown;
+}
+
+interface ViewQuery {
+  queryKey: QueryKey;
+  /**
+   * The data was fetched while the Task was being saved, so it may or may not
+   * include the Task. A list can tell by looking for the row. A count can't, so
+   * it stays as fetched: one too few until the refresh, but never one too many.
+   */
+  fetchedDuringSave: boolean;
+}
+
 /**
  * Runs `save`, then shows the Task it returns in every cached list and count it
  * belongs to, so the Task is on screen before the background refresh lands. If
@@ -30,16 +46,24 @@ export async function saveNewTask<T extends SavedTask>(
   place: NewTaskPlace,
   save: () => Promise<T>
 ): Promise<T> {
+  const views = cachedViews(place);
+
   // A refetch that lands during the save may or may not include the new Task,
-  // so its counts couldn't be trusted. The refresh below replaces it.
-  await cancelRefetches(queryClient, place);
+  // so stop any that are running. One can still start and finish during it.
+  await cancelRefetches(queryClient, views);
+  const fetchesBefore = countFetches(queryClient, views);
 
   try {
     const task = await save();
 
     // A refetch still running now could land later and drop the new row.
-    await cancelRefetches(queryClient, place);
-    showSavedTask(queryClient, place, task);
+    await cancelRefetches(queryClient, views);
+    showSavedTask(
+      queryClient,
+      views,
+      fetchesBefore,
+      toRow(task, assigneesOf(queryClient, place, task))
+    );
 
     return task;
   } finally {
@@ -48,38 +72,95 @@ export async function saveNewTask<T extends SavedTask>(
   }
 }
 
-/** The cached queries that `showSavedTask` changes. */
-function changedKeys({ projectId, sectionId, parentTaskId }: NewTaskPlace) {
-  return [
+/**
+ * Every cached query the new Task shows in. Refetches are cancelled, and the
+ * Task is added, for exactly these.
+ */
+function cachedViews({
+  projectId,
+  sectionId,
+  parentTaskId,
+}: NewTaskPlace): CachedView[] {
+  const summary = view<SectionTaskSummary>(
     queryKeys.sectionSummary(projectId, sectionId),
-    queryKeys.sectionTasksAllTabs(projectId, sectionId),
-    ...(parentTaskId
-      ? [
-          queryKeys.taskDetailBundle(parentTaskId),
-          queryKeys.taskSubtasks(parentTaskId),
-        ]
-      : []),
+    (counts, row, { fetchedDuringSave }) =>
+      fetchedDuringSave ? counts : withTaskCounted(counts, row)
+  );
+  const allTabs = queryKeys.sectionTasksAllTabs(projectId, sectionId);
+
+  if (!parentTaskId) {
+    return [
+      summary,
+      view<SectionTask[]>(allTabs, (tasks, row, { queryKey }) =>
+        ["all", row.status].includes(String(queryKey.at(-1)))
+          ? withRow(tasks, row)
+          : tasks
+      ),
+    ];
+  }
+
+  return [
+    summary,
+    view<SectionTask[]>(allTabs, (tasks, _row, { fetchedDuringSave }) =>
+      fetchedDuringSave
+        ? tasks
+        : tasks.map((parent) =>
+            parent.id === parentTaskId
+              ? { ...parent, subtaskCount: parent.subtaskCount + 1 }
+              : parent
+          )
+    ),
+    view<SectionTask[]>(
+      queryKeys.taskSubtasks(parentTaskId),
+      (subtasks, row) => withRow(subtasks, row)
+    ),
+    view<TaskDetailBundle>(
+      queryKeys.taskDetailBundle(parentTaskId),
+      (bundle, row) => ({
+        ...bundle,
+        subtasks: withRow(bundle.subtasks, row),
+      })
+    ),
   ];
 }
 
-async function cancelRefetches(queryClient: QueryClient, place: NewTaskPlace) {
+/** Declares the type of the data cached under `queryKey`. */
+function view<Data>(
+  queryKey: QueryKey,
+  add: (data: Data, row: SectionTask, query: ViewQuery) => Data
+): CachedView {
+  return {
+    queryKey,
+    add: (data, row, query) => add(data as Data, row, query),
+  };
+}
+
+async function cancelRefetches(queryClient: QueryClient, views: CachedView[]) {
   await Promise.all(
-    changedKeys(place).map((queryKey) => queryClient.cancelQueries({ queryKey }))
+    views.map(({ queryKey }) => queryClient.cancelQueries({ queryKey }))
   );
 }
 
-function refresh(queryClient: QueryClient, place: NewTaskPlace) {
-  invalidateAfterTaskChange(queryClient, { projectId: place.projectId });
+/** How many times each view's data has been set, by query hash. */
+function countFetches(queryClient: QueryClient, views: CachedView[]) {
+  return new Map(
+    views
+      .flatMap(({ queryKey }) => queryClient.getQueryCache().findAll({ queryKey }))
+      .map((query) => [query.queryHash, query.state.dataUpdateCount])
+  );
+}
 
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.sectionSummary(place.projectId, place.sectionId),
-  });
+function refresh(
+  queryClient: QueryClient,
+  { projectId, sectionId, parentTaskId }: NewTaskPlace
+) {
+  invalidateAfterTaskChange(queryClient, { projectId, sectionId });
 
-  if (place.parentTaskId) {
+  if (parentTaskId) {
     // The parent's dialog is closed while a Subtask is created, so force the
     // refetch: it should be fresh by the time the parent is opened again.
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.taskDetailBundle(place.parentTaskId),
+      queryKey: queryKeys.taskDetailBundle(parentTaskId),
       refetchType: "all",
     });
   }
@@ -87,48 +168,24 @@ function refresh(queryClient: QueryClient, place: NewTaskPlace) {
 
 function showSavedTask(
   queryClient: QueryClient,
-  { projectId, sectionId, parentTaskId }: NewTaskPlace,
-  task: SavedTask
+  views: CachedView[],
+  fetchesBefore: Map<string, number>,
+  row: SectionTask
 ) {
-  queryClient.setQueryData<SectionTaskSummary>(
-    queryKeys.sectionSummary(projectId, sectionId),
-    (summary) => summary && withTaskCounted(summary, task)
-  );
+  for (const { queryKey, add } of views) {
+    for (const query of queryClient.getQueryCache().findAll({ queryKey })) {
+      const fetchedDuringSave =
+        query.state.dataUpdateCount !== fetchesBefore.get(query.queryHash);
 
-  if (!parentTaskId) {
-    const row = toRow(task, task.assignees ?? []);
-
-    for (const tab of ["all", task.status]) {
-      queryClient.setQueryData<SectionTask[]>(
-        queryKeys.sectionTasks(projectId, sectionId, tab),
-        (tasks) => tasks && withRow(tasks, row)
+      // Data that hasn't loaded yet is left to load in full.
+      queryClient.setQueryData<unknown>(
+        query.queryKey,
+        (data: unknown) =>
+          data &&
+          add(data, row, { queryKey: query.queryKey, fetchedDuringSave })
       );
     }
-    return;
   }
-
-  const row = toRow(
-    task,
-    inheritedAssignees(queryClient, { projectId, sectionId, parentTaskId }, task)
-  );
-
-  queryClient.setQueriesData<SectionTask[]>(
-    { queryKey: queryKeys.sectionTasksAllTabs(projectId, sectionId) },
-    (tasks) =>
-      tasks?.map((parent) =>
-        parent.id === parentTaskId
-          ? { ...parent, subtaskCount: parent.subtaskCount + 1 }
-          : parent
-      )
-  );
-  queryClient.setQueryData<SectionTask[]>(
-    queryKeys.taskSubtasks(parentTaskId),
-    (subtasks) => subtasks && withRow(subtasks, row)
-  );
-  queryClient.setQueryData<TaskDetailBundle>(
-    queryKeys.taskDetailBundle(parentTaskId),
-    (bundle) => bundle && { ...bundle, subtasks: withRow(bundle.subtasks, row) }
-  );
 }
 
 /** A new Task has no Dependencies or Subtasks yet. */
@@ -141,11 +198,13 @@ function toRow(task: Task, assignees: TaskAssignee[]): SectionTask {
  * doesn't say so. Read it from the parent, so the Subtask doesn't show as
  * unassigned until the refresh.
  */
-function inheritedAssignees(
+function assigneesOf(
   queryClient: QueryClient,
-  { projectId, sectionId, parentTaskId }: Required<NewTaskPlace>,
-  subtask: Task
+  { projectId, sectionId, parentTaskId }: NewTaskPlace,
+  task: SavedTask
 ): TaskAssignee[] {
+  if (!parentTaskId) return task.assignees ?? [];
+
   const parentAssignees =
     queryClient.getQueryData<TaskDetailBundle>(
       queryKeys.taskDetailBundle(parentTaskId)
@@ -155,13 +214,13 @@ function inheritedAssignees(
         queryKey: queryKeys.sectionTasksAllTabs(projectId, sectionId),
       })
       .flatMap(([, tasks]) => tasks ?? [])
-      .find((task) => task.id === parentTaskId)?.assignees ??
+      .find((other) => other.id === parentTaskId)?.assignees ??
     [];
 
   return parentAssignees.slice(0, 1).map((assignee) => ({
     ...assignee,
-    id: `${subtask.id}:${assignee.user_id}`,
-    task_id: subtask.id,
+    id: `${task.id}:${assignee.user_id}`,
+    task_id: task.id,
   }));
 }
 
@@ -169,8 +228,10 @@ function inheritedAssignees(
 function withRow(rows: SectionTask[], row: SectionTask): SectionTask[] {
   if (rows.some((other) => other.id === row.id)) return rows;
 
-  const place = (task: Task) => task.position ?? Infinity;
-  const next = rows.findIndex((other) => place(other) > place(row));
+  const sortPosition = (task: Task) => task.position ?? Infinity;
+  const next = rows.findIndex(
+    (other) => sortPosition(other) > sortPosition(row)
+  );
 
   return next === -1 ? [...rows, row] : rows.toSpliced(next, 0, row);
 }
