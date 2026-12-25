@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/task-format";
 
 import type {
   AppUser,
@@ -72,21 +73,6 @@ const STATUSES: StatusType[] = [
   "blocked",
   "done",
 ];
-
-const PRIORITY_LABELS: Record<PriorityLevel, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  critical: "Critical",
-};
-
-const STATUS_LABELS: Record<StatusType, string> = {
-  to_do: "To do",
-  in_progress: "In progress",
-  waiting: "Waiting",
-  blocked: "Blocked",
-  done: "Done",
-};
 
 interface ProjectMemberWithUser extends ProjectMember {
   app_user?: AppUser | null;
@@ -362,6 +348,7 @@ if (taskType === "subtask") {
               >
                 <Select
                   value={status}
+                  items={STATUS_LABELS}
                   onValueChange={(value) =>
                     setStatus(
                       value as StatusType
@@ -391,6 +378,7 @@ if (taskType === "subtask") {
               >
                 <Select
                   value={priority}
+                  items={PRIORITY_LABELS}
                   onValueChange={(value) =>
                     setPriority(
                       value as PriorityLevel
