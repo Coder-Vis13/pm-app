@@ -49,7 +49,7 @@ Out of scope: dark mode, a redesign of any page, and the landing page (ticket 16
 ## Comments
 
 - 2026-12-25: brought back from deferred after a check of the live app as a first-time visitor. It is now first in the [App Polish tracker](../../app-polish/track-issues.md).
-- 2026-12-25: **built and code-reviewed** on `feature/responsive-layout` (`986ee3a`, `0847896`; not merged to main).
+- 2026-12-25: **built and code-reviewed** on `feature/responsive-layout` (`986ee3a`, `0847896`). Merged to `main` (`706387d`) and live since 2026-12-25.
   - **Review fixes:** the drawer now closes whenever the window crosses 768px (it used to reopen after rotating a phone and back), and one Escape no longer closes both a "…" menu and the drawer.
   - **Beyond the decisions:** the New task dialog has narrower side padding below `sm` and its footer can wrap, because the footer was clipped at 375px.
   - **Checks:** headless Chromium against the local Supabase stack. At 768px and 1280px, 16 views matched the old code pixel for pixel (compared before the review fixes). The page-wide checks were not repeated after those fixes, which only touch the sidebar. Lint, build and 184 frontend tests pass.
