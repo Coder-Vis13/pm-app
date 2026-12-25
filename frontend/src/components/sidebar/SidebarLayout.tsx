@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { PanelLeft } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { SidebarDialog, SidebarConfirmDialog } from "./SidebarDialog";
@@ -47,7 +48,9 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
   } = data;
 
   const {
+    isDrawer,
     isOpen,
+    isDrawerOpen,
     selected,
     dialog,
     setDialog,
@@ -58,6 +61,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
     selectNav,
   } = uiState;
 
+  const openButtonRef = useRef<HTMLButtonElement>(null);
   const viewRef = useViewEntrance<HTMLDivElement>(navTargetKey(selected));
 
   const openDialog = (next: NonNullable<typeof dialog>) => {
@@ -246,7 +250,10 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white">
-      <DemoBanner onReset={openProject} />
+      {/* Everything behind the open drawer is inert, so Tab stays inside it. */}
+      <div inert={isDrawerOpen} className="shrink-0">
+        <DemoBanner onReset={openProject} />
+      </div>
 
       <div className="flex min-h-0 flex-1">
         <Sidebar
@@ -254,6 +261,7 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
             ...uiState,
             setDialog: openDialog,
           }}
+          openButtonRef={openButtonRef}
           projects={projects}
           workspaces={workspaces}
           currentWorkspaceId={workspace?.id}
@@ -268,10 +276,11 @@ export function SidebarLayout({ appName, initialProjectId }: SidebarLayoutProps)
           appName={appName}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {!isOpen && (
+        <div inert={isDrawerOpen} className="flex min-w-0 flex-1 flex-col">
+          {(isDrawer || !isOpen) && (
             <div className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-3">
               <button
+                ref={openButtonRef}
                 type="button"
                 aria-label="Open sidebar"
                 onClick={toggleSidebar}

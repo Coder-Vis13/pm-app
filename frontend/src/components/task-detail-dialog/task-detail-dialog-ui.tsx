@@ -153,7 +153,7 @@ export function TaskField({
   value: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[110px_1fr] items-center gap-3">
+    <div className="grid items-center gap-1.5 sm:grid-cols-[110px_1fr] sm:gap-3">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span className="shrink-0">{icon}</span>
         <span>{label}</span>

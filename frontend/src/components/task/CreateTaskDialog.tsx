@@ -313,7 +313,7 @@ if (taskType === "subtask") {
     >
       <DialogContent className="w-[calc(100%-2rem)] max-w-3xl gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-3xl">
         {/* Header */}
-        <DialogHeader className="border-b border-neutral-100 px-7 py-5">
+        <DialogHeader className="border-b border-neutral-100 px-5 py-5 sm:px-7">
           <DialogTitle className="text-base font-semibold">
             New {taskType}
           </DialogTitle>
@@ -325,7 +325,7 @@ if (taskType === "subtask") {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[75vh] overflow-y-auto px-7 py-6">
+        <div className="max-h-[75vh] overflow-y-auto px-5 py-6 sm:px-7">
           <div className="space-y-6">
             
             {/* Title */}
@@ -514,7 +514,7 @@ if (taskType === "subtask") {
         </div>
 
         {/* Footer */}
-<div className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/40 px-7 py-3.5">
+<div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 bg-neutral-50/40 px-5 py-3.5 sm:px-7">
   {taskType === "task" ? (
     <Button
       type="button"
@@ -543,7 +543,7 @@ if (taskType === "subtask") {
     </Button>
   )}
 
-  <div className="flex items-center gap-2">
+  <div className="ml-auto flex items-center gap-2">
     <Button
       type="button"
       variant="ghost"

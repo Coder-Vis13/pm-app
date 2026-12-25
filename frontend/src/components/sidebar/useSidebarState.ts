@@ -1,12 +1,28 @@
 import { useCallback, useState } from "react";
 import type { NavTarget, OpenMenu, SidebarDialog } from "./types";
 import { toggleExpandedProject } from "./sidebar-utils";
+import {
+  closeDrawer as closeDrawerIn,
+  INITIAL_SIDEBAR_VISIBILITY,
+  isSidebarOpen,
+  toggleSidebarOpen,
+} from "./sidebar-visibility";
+import { useSidebarMode } from "./useSidebarMode";
 
 const defaultNav: NavTarget = { type: "home" };
 
 /** `initialProjectId`, if given, is selected and expanded on first render only. */
 export function useSidebarState(initialProjectId?: string) {
-  const [isOpen, setIsOpen] = useState(true);
+  const mode = useSidebarMode();
+  const [visibility, setVisibility] = useState(INITIAL_SIDEBAR_VISIBILITY);
+  // Crossing `md` closes the drawer, so it's never already open on the way back.
+  const [lastMode, setLastMode] = useState(mode);
+  if (mode !== lastMode) {
+    setLastMode(mode);
+    setVisibility(closeDrawerIn);
+  }
+  const isDrawer = mode === "drawer";
+  const isOpen = isSidebarOpen(visibility, mode);
   const [selected, setSelected] = useState<NavTarget>(() =>
     initialProjectId ? { type: "project", projectId: initialProjectId } : defaultNav
   );
@@ -27,15 +43,18 @@ export function useSidebarState(initialProjectId?: string) {
   }, []);
 
   const toggleSidebar = useCallback(() => {
-    setIsOpen((prev) => !prev);
-  }, []);
+    setVisibility((prev) => toggleSidebarOpen(prev, mode));
+  }, [mode]);
+
+  const closeDrawer = useCallback(() => setVisibility(closeDrawerIn), []);
 
   const selectNav = useCallback(
     (target: NavTarget) => {
       setSelected(target);
       closeMenu();
+      closeDrawer();
     },
-    [closeMenu]
+    [closeMenu, closeDrawer]
   );
 
   const expandProject = useCallback((projectId: string) => {
@@ -116,7 +135,10 @@ export function useSidebarState(initialProjectId?: string) {
   );
 
   return {
+    isDrawer,
     isOpen,
+    /** Open over the page, rather than docked beside it. */
+    isDrawerOpen: isDrawer && isOpen,
     selected,
     expandedProjectIds,
     openMenu,
@@ -125,6 +147,7 @@ export function useSidebarState(initialProjectId?: string) {
     closeDialog,
     closeMenu,
     toggleSidebar,
+    closeDrawer,
     selectNav,
     expandProject,
     openProject,

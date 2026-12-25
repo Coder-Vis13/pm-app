@@ -55,24 +55,29 @@ export function DemoBanner({ onReset }: DemoBannerProps) {
 
   return (
     <>
-      <div className="flex shrink-0 items-center justify-center gap-2 border-b border-brand-100 bg-brand-50 px-4 py-1.5 text-xs text-brand-700">
-        <span>Demo workspace · your changes are private ·</span>
-        <button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
-          className={INLINE_LINK_CLASS}
-        >
-          Reset demo
-        </button>
-        <span aria-hidden>·</span>
-        {/* A button: a link opened in a new tab would lose the state that ends the demo. */}
-        <button
-          type="button"
-          onClick={() => navigate(SIGN_UP_PATH, { state: END_DEMO_STATE })}
-          className={INLINE_LINK_CLASS}
-        >
-          Create account
-        </button>
+      <div className="flex shrink-0 flex-col items-center justify-center gap-x-2 gap-y-0.5 border-b border-brand-100 bg-brand-50 px-4 py-1.5 text-xs text-brand-700 sm:flex-row">
+        <span>
+          Demo workspace · your changes are private
+          <span className="max-sm:hidden"> ·</span>
+        </span>
+        <span className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(true)}
+            className={INLINE_LINK_CLASS}
+          >
+            Reset demo
+          </button>
+          <span aria-hidden>·</span>
+          {/* A button: a link opened in a new tab would lose the state that ends the demo. */}
+          <button
+            type="button"
+            onClick={() => navigate(SIGN_UP_PATH, { state: END_DEMO_STATE })}
+            className={INLINE_LINK_CLASS}
+          >
+            Create account
+          </button>
+        </span>
       </div>
 
       {confirmOpen && (
