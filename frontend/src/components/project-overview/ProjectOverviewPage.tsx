@@ -6,11 +6,13 @@ import {
   type ProjectOverviewViewModel,
 } from "@/data/project-overview/formatters";
 import {
+  countFocusInsights,
   fetchProjectOverviewCore,
-  fetchProjectOverviewSecondary,
+  fetchProjectOverviewInsights,
+  fetchProjectOverviewWorkflowTotals,
   type ProjectOverviewCoreData,
   type ProjectOverviewRawData,
-  type ProjectOverviewSecondaryData,
+  type WorkflowTotals,
 } from "@/data/project-overview/mockData";
 import { getWorkspaces } from "@/api/workspace";
 import { getProjectMembers } from "@/api/user";
@@ -42,13 +44,9 @@ function getLoadErrorMessage(error: unknown): string {
   return "Failed to load project overview";
 }
 
-const EMPTY_SECONDARY_DATA: ProjectOverviewSecondaryData = {
-  insights: [],
-  workflowMetrics: {
-    totalIdleHours: 0,
-    handoffCount: 0,
-    focusMemberCount: 0,
-  },
+const EMPTY_WORKFLOW_TOTALS: WorkflowTotals = {
+  totalIdleHours: 0,
+  handoffCount: 0,
 };
 
 const EMPTY_PROJECT_META: ProjectOverviewRawData["projectMeta"] = {
@@ -60,14 +58,19 @@ const EMPTY_PROJECT_META: ProjectOverviewRawData["projectMeta"] = {
   userLabels: {},
 };
 
-// Combine core and secondary data for the existing view model.
+// Combine the separately loaded parts for the existing view model.
 function buildRawData(
   core: ProjectOverviewCoreData,
-  secondary: ProjectOverviewSecondaryData
+  insights: ProjectOverviewRawData["insights"],
+  workflowTotals: WorkflowTotals
 ): ProjectOverviewRawData {
   return {
     ...core,
-    ...secondary,
+    insights,
+    workflowMetrics: {
+      ...workflowTotals,
+      focusMemberCount: countFocusInsights(insights),
+    },
     projectMeta: EMPTY_PROJECT_META,
   };
 }
@@ -93,14 +96,15 @@ export function ProjectOverviewPage({
     queryFn: () => fetchProjectOverviewCore(projectId),
   });
 
-  const {
-    data: secondaryData,
-    isPending: secondaryPending,
-    error: secondaryQueryError,
-  } = useQuery({
-    queryKey: queryKeys.projectOverviewSecondary(projectId),
-    queryFn: () => fetchProjectOverviewSecondary(projectId),
-    enabled: !!coreData,
+  // These load alongside the overview, and each shows when it is ready.
+  const insightsQuery = useQuery({
+    queryKey: queryKeys.projectOverviewInsights(projectId),
+    queryFn: () => fetchProjectOverviewInsights(projectId),
+  });
+
+  const workflowTotalsQuery = useQuery({
+    queryKey: queryKeys.projectOverviewWorkflowTotals(projectId),
+    queryFn: () => fetchProjectOverviewWorkflowTotals(projectId),
   });
 
   // Same key as Home and the sidebar, so this is served from cache.
@@ -116,22 +120,31 @@ export function ProjectOverviewPage({
 
   const loading = corePending;
   const error = coreError ? getLoadErrorMessage(coreError) : null;
-  const secondaryLoading = secondaryPending;
-  const secondaryError = secondaryQueryError
-    ? getLoadErrorMessage(secondaryQueryError)
+  const insightsData = insightsQuery.data;
+  const workflowTotals = workflowTotalsQuery.data;
+  const insightsError = insightsQuery.error
+    ? getLoadErrorMessage(insightsQuery.error)
     : null;
+  // Workflow Signals also count the Members with a Focus Insight.
+  const signalsUnavailable =
+    insightsQuery.isError || workflowTotalsQuery.isError;
+  const signalsLoading =
+    insightsQuery.isPending || workflowTotalsQuery.isPending;
 
   const data = useMemo((): ProjectOverviewViewModel | null => {
     if (!coreData) {
       return null;
     }
 
-    const secondary = secondaryData ?? EMPTY_SECONDARY_DATA;
     return buildProjectOverviewViewModel(
-      buildRawData(coreData, secondary),
+      buildRawData(
+        coreData,
+        insightsData ?? [],
+        workflowTotals ?? EMPTY_WORKFLOW_TOTALS
+      ),
       currentUserId
     );
-  }, [coreData, secondaryData, currentUserId]);
+  }, [coreData, insightsData, workflowTotals, currentUserId]);
 
   if (loading) {
     return (
@@ -197,12 +210,12 @@ export function ProjectOverviewPage({
         <Separator className="bg-neutral-100" />
 
         <section>
-          {secondaryLoading ? (
+          {insightsQuery.isPending ? (
             <p className="text-sm text-neutral-500">
               Loading Insights...
             </p>
-          ) : secondaryError ? (
-            <p className="text-sm text-red-600">{secondaryError}</p>
+          ) : insightsError ? (
+            <p className="text-sm text-red-600">{insightsError}</p>
           ) : (
             <ProjectInsights
               cards={data.insights}
@@ -216,13 +229,13 @@ export function ProjectOverviewPage({
 
         <section className="space-y-4">
           <SectionLabel>Workflow signals</SectionLabel>
-          {secondaryLoading ? (
-            <p className="text-sm text-neutral-500">
-              Loading workflow signals...
-            </p>
-          ) : secondaryError ? (
+          {signalsUnavailable ? (
             <p className="text-sm text-red-600">
               Workflow signals are unavailable.
+            </p>
+          ) : signalsLoading ? (
+            <p className="text-sm text-neutral-500">
+              Loading workflow signals...
             </p>
           ) : (
             <WorkflowSignals signals={data.workflowSignals} />

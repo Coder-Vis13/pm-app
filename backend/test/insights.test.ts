@@ -187,6 +187,27 @@ test("reading a Project with no stored Insights computes them", async (t) => {
   );
 });
 
+test("reading a Project's first Insights several times at once computes and stores them once", async (t) => {
+  const api = await startApi();
+  t.after(api.close);
+  const owner = await createRegisteredUser();
+  const { projectId } = await createProjectWithIdleTask(api, owner);
+
+  const reads = await Promise.all(
+    Array.from({ length: 4 }, () => readInsights(api, owner, projectId))
+  );
+
+  const ids = (insights: { id: string }[]) => insights.map((insight) => insight.id).sort();
+  assert.ok(reads[0].length > 0);
+  for (const read of reads) assert.deepEqual(ids(read), ids(reads[0]));
+  const { data: stored, error } = await adminClient()
+    .from("project_insights")
+    .select("id")
+    .eq("project_id", projectId);
+  assert.ifError(error);
+  assert.deepEqual(ids(stored!), ids(reads[0]));
+});
+
 test("a Baseline is each measure's median over the compared rows, not the mean", () => {
   const compared = (concurrentInProgress: number, tasksStarted: number) => ({
     method: "iqr" as const,

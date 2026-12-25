@@ -271,15 +271,48 @@ function toInsertRows(
   }));
 }
 
+/** The last compute queued for each Project, until it settles. */
+const computeQueues = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `work` once the Project's earlier queued work has settled. Two computes
+ * at the same time would both delete the old Insights and then both insert
+ * their own, storing every Insight twice. The queue is per process, which is
+ * enough while the API runs as a single instance.
+ */
+function inComputeQueue<T>(projectId: string, work: () => Promise<T>): Promise<T> {
+  const previous = computeQueues.get(projectId) ?? Promise.resolve();
+  const current = previous.then(work, work);
+  computeQueues.set(projectId, current);
+
+  const forget = () => {
+    if (computeQueues.get(projectId) === current) computeQueues.delete(projectId);
+  };
+  current.then(forget, forget);
+  return current;
+}
+
+/** Compute a fresh snapshot of a Project's Insights, after any already running. */
+export function computeProjectInsights(
+  projectId: string,
+  userId: string,
+  detectionConfig?: AnomalyDetectionConfig
+): Promise<ProjectInsight[]> {
+  return inComputeQueue(projectId, () =>
+    runInsightPipeline(projectId, userId, detectionConfig)
+  );
+}
+
 /**
  * Run the full analytics pipeline for a project and persist flagged insights.
+ * Call it only from the Project's compute queue.
  *
  * 1. Extract feature vectors
  * 2. Detect anomalies
  * 3. Generate deterministic narratives
  * 4. Replace prior project_insights rows with the new snapshot
  */
-export async function computeProjectInsights(
+async function runInsightPipeline(
   projectId: string,
   userId: string,
   detectionConfig?: AnomalyDetectionConfig
@@ -377,17 +410,10 @@ async function toListedInsights(
   return labelled.sort(inListOrder);
 }
 
-
-/**
- * Read a Project's Insights, in list order. When none are stored, the newest is
- * INSIGHT_CACHE_MINUTES or more old, or a Task has changed since they were
- * computed, this runs the Insight pipeline and stores its result in place of
- * the old Insights before returning it (§5.9, IC-7).
- */
-export async function getProjectInsights(
-  projectId: string,
-  userId: string
-): Promise<ProjectInsight[]> {
+/** A Project's stored Insights, or null when they need computing (§5.9, IC-7). */
+async function loadCurrentInsights(
+  projectId: string
+): Promise<ProjectInsight[] | null> {
   const { data, error } = await supabase
     .from("project_insights")
     .select("*")
@@ -404,8 +430,31 @@ export async function getProjectInsights(
     hasExpired(rows[0].computed_at) ||
     (await hasTaskChangedSince(projectId, rows[0].computed_at))
   ) {
-    return computeProjectInsights(projectId, userId);
+    return null;
   }
+  return rows;
+}
 
-  return toListedInsights(projectId, rows);
+/**
+ * Read a Project's Insights, in list order. When none are stored, the newest is
+ * INSIGHT_CACHE_MINUTES or more old, or a Task has changed since they were
+ * computed, this runs the Insight pipeline and stores its result in place of
+ * the old Insights before returning it (§5.9, IC-7).
+ *
+ * Once it is this read's turn it checks again, so reads that waited for the
+ * same compute return what it stored.
+ */
+export async function getProjectInsights(
+  projectId: string,
+  userId: string
+): Promise<ProjectInsight[]> {
+  const current = await loadCurrentInsights(projectId);
+  if (current) return toListedInsights(projectId, current);
+
+  return inComputeQueue(projectId, async () => {
+    const stored = await loadCurrentInsights(projectId);
+    return stored
+      ? toListedInsights(projectId, stored)
+      : runInsightPipeline(projectId, userId);
+  });
 }
