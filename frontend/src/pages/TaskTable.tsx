@@ -14,6 +14,7 @@ import {
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+import { useQueries } from "@tanstack/react-query";
 
 import { getSubtasks } from "@/api/task";
 
@@ -25,6 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+import { queryKeys } from "@/lib/query-keys";
 
 import type { MyTask, SectionTask } from "@/types/database";
 
@@ -80,13 +83,13 @@ export function TaskTable({
     new Set()
   );
 
-  const [subtasksByTask, setSubtasksByTask] = useState<
-    Record<string, SectionTask[]>
-  >({});
-
-  const [loadingSubtasks, setLoadingSubtasks] = useState<Set<string>>(
-    new Set()
-  );
+  const expandedIds = [...expandedTaskIds];
+  const subtaskQueries = useQueries({
+    queries: expandedIds.map((taskId) => ({
+      queryKey: queryKeys.taskSubtasks(taskId),
+      queryFn: () => getSubtasks(taskId),
+    })),
+  });
 
   const { openTask, closeTask, dialogKey, dialogProps } =
     useTaskDetailDialog();
@@ -98,61 +101,13 @@ export function TaskTable({
     onTaskOpened?.();
   }, [taskToOpen, onTaskOpened, openTask]);
 
-  const toggleSubtasks = useCallback(
-    async (task: TaskRow) => {
-      const isExpanded = expandedTaskIds.has(task.id);
-
-      if (isExpanded) {
-        setExpandedTaskIds((prev) => {
-          const next = new Set(prev);
-          next.delete(task.id);
-          return next;
-        });
-
-        return;
-      }
-
-      setExpandedTaskIds((prev) => {
-        const next = new Set(prev);
-        next.add(task.id);
-        return next;
-      });
-
-      if (subtasksByTask[task.id]) {
-        return;
-      }
-
-      setLoadingSubtasks((prev) => {
-        const next = new Set(prev);
-        next.add(task.id);
-        return next;
-      });
-
-      try {
-        const subtasks = await getSubtasks(task.id);
-
-        setSubtasksByTask((prev) => ({
-          ...prev,
-          [task.id]: subtasks,
-        }));
-      } catch (err) {
-        console.error("Failed to load subtasks:", err);
-
-        setExpandedTaskIds((prev) => {
-          const next = new Set(prev);
-          next.delete(task.id);
-          return next;
-        });
-      } finally {
-        setLoadingSubtasks((prev) => {
-          const next = new Set(prev);
-          next.delete(task.id);
-          return next;
-        });
-      }
-    },
-    [expandedTaskIds, subtasksByTask]
-  );
+  const toggleSubtasks = useCallback((task: TaskRow) => {
+    setExpandedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(task.id)) next.add(task.id);
+      return next;
+    });
+  }, []);
 
   const columns = useMemo<ColumnDef<TaskRow>[]>(() => {
     const columns: ColumnDef<TaskRow>[] = [
@@ -379,8 +334,9 @@ export function TaskTable({
                 {table.getRowModel().rows.map((row) => {
                   const task = row.original;
                   const isExpanded = expandedTaskIds.has(task.id);
-                  const subtasks = subtasksByTask[task.id] ?? [];
-                  const isLoadingSubtasks = loadingSubtasks.has(task.id);
+                  const subtaskQuery =
+                    subtaskQueries[expandedIds.indexOf(task.id)];
+                  const subtasks = subtaskQuery?.data;
 
                   return (
                     <Fragment key={row.id}>
@@ -398,20 +354,22 @@ export function TaskTable({
                         ))}
                       </TableRow>
 
-                      {isExpanded && isLoadingSubtasks ? (
+                      {isExpanded && !subtasks ? (
                         <TableRow className="border-neutral-100 bg-neutral-50/30">
                           <TableCell
                             colSpan={columns.length}
                             className="px-4 py-3"
                           >
                             <div className="ml-8 text-sm text-muted-foreground">
-                              Loading subtasks...
+                              {subtaskQuery?.isError
+                                ? "Couldn't load subtasks."
+                                : "Loading subtasks..."}
                             </div>
                           </TableCell>
                         </TableRow>
                       ) : (
                         isExpanded &&
-                        subtasks.map((subtask) => (
+                        subtasks?.map((subtask) => (
                           <TableRow
                             key={subtask.id}
                             className="border-neutral-100 bg-neutral-50/20 hover:bg-neutral-50/60"

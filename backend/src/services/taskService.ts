@@ -160,7 +160,16 @@ export async function createTask(input: CreateTaskInput) {
 
   if (error) throw new AppError(error.message, 500);
 
-  if (audit) await taskHistoryEntry(data.id);
+  // The Task is saved by now. Reporting a failure here would invite the user to
+  // create it again, so log it instead.
+  if (audit) {
+    try {
+      await taskHistoryEntry(data.id);
+    } catch (err) {
+      console.error(`Task ${data.id} was created without an audit entry:`, err);
+    }
+  }
+
   return data;
 }
 export async function createSubtask(
@@ -214,8 +223,12 @@ export async function createSubtask(
         user_id: parentAssignees[0].user_id,
       });
 
+    // The Subtask is saved by now, so don't report it as failed.
     if (error) {
-      throw new AppError(error.message, 500);
+      console.error(
+        `Subtask ${subtask.id} was created without its parent's Assignee:`,
+        error
+      );
     }
   }
 
