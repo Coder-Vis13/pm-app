@@ -1,6 +1,9 @@
-import type {
-  Dispatch,
-  SetStateAction,
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 
 import {
@@ -26,6 +29,7 @@ import type {
   ActivityEntry,
   DependencyDetails,
 } from "./task-detail-dialog-utils";
+import { createBackdropPress, listenForEscape } from "./task-dialog-close";
 import { TaskDetailDialogFields } from "./task-detail-dialog-ui";
 import { TaskDetailDialogSections } from "./task-detail-dialog-sections";
 
@@ -151,9 +155,24 @@ export function TaskDetailDialogView({
   activityOpen,
   setActivityOpen,
 }: TaskDetailDialogViewProps) {
+  const windowRef = useRef<HTMLDivElement>(null);
+
+  const [backdropPress] = useState(createBackdropPress);
+
+  useEffect(() => {
+    if (!windowRef.current) return;
+    return listenForEscape(document, windowRef.current, onClose);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-[2px] animate-in fade-in-0 duration-200 sm:p-6">
-      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-background sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-neutral-200 shadow-[0_24px_80px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-soft">
+    <div
+      onPointerDownCapture={(event) => backdropPress.start(event, windowRef.current)}
+      onClick={(event) => {
+        if (backdropPress.isClick(event)) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-[2px] animate-in fade-in-0 duration-200 sm:p-6"
+    >
+      <div ref={windowRef} className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-background sm:h-auto sm:max-h-[92vh] sm:rounded-2xl sm:border sm:border-neutral-200 shadow-[0_24px_80px_rgba(0,0,0,0.16)] animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-soft">
 
         {/* Top bar */}
         <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3">
