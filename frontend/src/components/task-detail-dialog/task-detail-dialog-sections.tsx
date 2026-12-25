@@ -339,8 +339,8 @@ export function TaskDetailDialogSections({
               >
                 <span className="text-xs text-muted-foreground">
                   {isBlockedBy
-                    ? "Blocked by"
-                    : "Blocks"}
+                    ? DEPENDENCY_TYPE_LABELS.blocked_by
+                    : DEPENDENCY_TYPE_LABELS.blocking}
                 </span>
 
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">
