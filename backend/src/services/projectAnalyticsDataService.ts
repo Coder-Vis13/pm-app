@@ -148,6 +148,14 @@ export async function loadProjectAnalyticsSnapshot(
     () => requireProjectAccess(userId, projectId, "viewer")
   );
 
+  return loadProjectAnalyticsSnapshotUnchecked(projectId, performanceLabel);
+}
+
+/** `loadProjectAnalyticsSnapshot` without its access check. Call only after `requireProjectAccess`. */
+export async function loadProjectAnalyticsSnapshotUnchecked(
+  projectId: string,
+  performanceLabel?: string
+): Promise<ProjectAnalyticsSnapshot> {
   const [tasksResult, sectionsResult] = await Promise.all([
     timePerformanceOperation(
       performanceLabel ? `${performanceLabel}.taskLoading` : undefined,

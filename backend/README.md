@@ -48,6 +48,10 @@ sign-up; `name` goes in the signup metadata), which returns
 `{ id, accessToken, email }`.
 `startApi().requestAs(user, …)` sends that token as `Authorization: Bearer`.
 
+`test/support/databaseReads.ts` records which tables a request reads (GET or
+HEAD) and in how many sequential rounds, by watching Node's `fetch`. A chain of
+reads beside a slower read counts as one round. `test/pageData.test.ts` uses it.
+
 ## Authentication
 
 Every `/api/*` route requires a Supabase access token in
