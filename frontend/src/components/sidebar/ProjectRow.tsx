@@ -1,4 +1,5 @@
 import { ChevronRight, MoreHorizontal } from "lucide-react";
+import { usePrefetch } from "../../lib/use-prefetch";
 import type { ProjectWithSections, OpenMenu } from "./types";
 import { SectionRow } from "./SectionRow";
 import {
@@ -43,6 +44,7 @@ export function ProjectRow({
   onRenameSection,
   onDeleteSection,
 }: ProjectRowProps) {
+  const prefetch = usePrefetch();
   const expanded = isProjectExpanded(expandedProjectIds, project.id);
   const isSelected = isNavSelected(selected, {
     type: "project",
@@ -83,6 +85,7 @@ export function ProjectRow({
         <button
           type="button"
           onClick={onSelectProject}
+          {...prefetch({ type: "project", projectId: project.id })}
           className={cn(
             "flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-1.5 pr-1 text-left text-sm transition-colors",
             isSelected && selected.type === "project"

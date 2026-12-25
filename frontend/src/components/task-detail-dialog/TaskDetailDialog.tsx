@@ -10,7 +10,6 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getSubtasks,
   getTaskAssignees,
-  getTaskDetailBundle,
   updateTask,
   updateTaskStatus,
   removeTaskAssignee,
@@ -47,6 +46,7 @@ import type {
 
 import { TaskDetailDialogView } from "./task-detail-dialog-view";
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
+import { taskDetailQuery } from "@/lib/page-queries";
 import { queryKeys } from "@/lib/query-keys";
 import {
   buildActivity,
@@ -143,20 +143,19 @@ export function TaskDetailDialog({
 
   const taskQueriesEnabled = open && !!currentTaskId;
 
-  const taskDetailQuery = useQuery({
-    queryKey: queryKeys.taskDetailBundle(currentTaskId ?? ""),
-    queryFn: currentTaskId
-      ? () => getTaskDetailBundle(currentTaskId)
-      : skipToken,
+  const detailOptions = taskDetailQuery(currentTaskId ?? "");
+  const detailQuery = useQuery({
+    ...detailOptions,
+    queryFn: currentTaskId ? detailOptions.queryFn : skipToken,
     enabled: taskQueriesEnabled,
   });
 
-  const loading = taskQueriesEnabled && taskDetailQuery.isPending;
+  const loading = taskQueriesEnabled && detailQuery.isPending;
   let loadError: string | null = null;
-  if (taskQueriesEnabled && taskDetailQuery.error) {
+  if (taskQueriesEnabled && detailQuery.error) {
     loadError =
-      taskDetailQuery.error instanceof Error
-        ? taskDetailQuery.error.message
+      detailQuery.error instanceof Error
+        ? detailQuery.error.message
         : "Failed to load task.";
   }
 
@@ -171,8 +170,8 @@ export function TaskDetailDialog({
   // so a task switch reloads them, and a bundle arriving after their fetch
   // has started (or a refetch after a save) must not wipe them.
   const bundle =
-    taskQueriesEnabled && !taskDetailQuery.error && !loading
-      ? taskDetailQuery.data
+    taskQueriesEnabled && !detailQuery.error && !loading
+      ? detailQuery.data
       : undefined;
   const [syncedBundle, setSyncedBundle] = useState<typeof bundle>(undefined);
 

@@ -14,15 +14,12 @@ import {
 } from "@/components/ui/progress";
 import { Tabs } from "@/components/ui/tabs";
 
-import {
-  getSectionTaskSummary,
-  getSectionTasks,
-} from "@/api/task";
-
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
-import { queryKeys } from "@/lib/query-keys";
-
-import type { StatusType } from "@/types/database";
+import {
+  sectionSummaryQuery,
+  sectionTasksQuery,
+  type SectionTaskTab,
+} from "@/lib/page-queries";
 
 import { TaskTable } from "./TaskTable";
 import {
@@ -43,9 +40,7 @@ interface SectionPageProps {
   sectionName?: string;
 }
 
-type TaskTab = "all" | StatusType;
-
-const TABS: { value: TaskTab; label: string }[] = [
+const TABS: { value: SectionTaskTab; label: string }[] = [
   { value: "all", label: "All" },
   { value: "to_do", label: "To do" },
   { value: "in_progress", label: "In progress" },
@@ -60,7 +55,7 @@ export function SectionPage({
   sectionName,
 }: SectionPageProps) {
   const queryClient = useQueryClient();
-  const [selectedTab, setSelectedTab] = useState<TaskTab>("all");
+  const [selectedTab, setSelectedTab] = useState<SectionTaskTab>("all");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [createTaskParentId, setCreateTaskParentId] = useState<string | null>(null);
@@ -80,24 +75,13 @@ export function SectionPage({
     data: summary = null,
     isPending: summaryPending,
     error: summaryQueryError,
-  } = useQuery({
-    queryKey: queryKeys.sectionSummary(projectId, sectionId),
-    queryFn: () => getSectionTaskSummary(projectId, sectionId),
-  });
+  } = useQuery(sectionSummaryQuery(projectId, sectionId));
 
   const {
     data: tasks = [],
     isPending: tasksPending,
     error: tasksQueryError,
-  } = useQuery({
-    queryKey: queryKeys.sectionTasks(projectId, sectionId, selectedTab),
-    queryFn: () =>
-      getSectionTasks(
-        projectId,
-        sectionId,
-        selectedTab === "all" ? undefined : selectedTab
-      ),
-  });
+  } = useQuery(sectionTasksQuery(projectId, sectionId, selectedTab));
 
   const summaryLoading = summaryPending;
   const loading = tasksPending;
@@ -206,7 +190,7 @@ export function SectionPage({
           <Tabs
             value={selectedTab}
             onValueChange={(value) =>
-              setSelectedTab(value as TaskTab)
+              setSelectedTab(value as SectionTaskTab)
             }
           >
             <StatusTabsList>

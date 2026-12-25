@@ -1,16 +1,21 @@
 import type { ProjectOverviewViewModel } from "@/data/project-overview/formatters";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { cn } from "@/lib/utils";
 import { MetricBar } from "./shared";
 
 interface SectionProgressProps {
+  projectId: string;
   sections: ProjectOverviewViewModel["sections"];
   onSectionSelect?: (sectionId: string) => void;
 }
 
 export function SectionProgress({
+  projectId,
   sections,
   onSectionSelect,
 }: SectionProgressProps) {
+  const prefetch = usePrefetch();
+
   return (
     <div className="overflow-hidden rounded-lg border border-neutral-200">
       <div className="grid grid-cols-[1fr_4rem_7rem] gap-4 border-b border-neutral-100 bg-neutral-50/80 px-4 py-2.5 text-xs font-medium text-neutral-500 sm:grid-cols-[1fr_5rem_8rem] sm:px-5">
@@ -25,6 +30,11 @@ export function SectionProgress({
             <button
               type="button"
               onClick={() => onSectionSelect?.(section.sectionId)}
+              {...prefetch({
+                type: "section",
+                projectId,
+                sectionId: section.sectionId,
+              })}
               className={cn(
                 "grid w-full grid-cols-[1fr_4rem_7rem] items-center gap-4 px-4 py-3.5 text-left transition-colors sm:grid-cols-[1fr_5rem_8rem] sm:px-5",
                 onSectionSelect && "hover:bg-neutral-50"

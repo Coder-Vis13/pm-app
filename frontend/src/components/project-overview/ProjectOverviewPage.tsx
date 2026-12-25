@@ -7,7 +7,6 @@ import {
 } from "@/data/project-overview/formatters";
 import {
   countFocusInsights,
-  fetchProjectOverviewCore,
   fetchProjectOverviewInsights,
   fetchProjectOverviewWorkflowTotals,
   type ProjectOverviewCoreData,
@@ -18,6 +17,7 @@ import { getWorkspaces } from "@/api/workspace";
 import { getProjectMembers } from "@/api/user";
 import { useSession } from "@/auth/useSession";
 import { ApiError } from "@/lib/api-client";
+import { projectOverviewCoreQuery } from "@/lib/page-queries";
 import { queryKeys } from "@/lib/query-keys";
 import { ProjectHealth } from "./ProjectHealth";
 import { ProjectInsights } from "./ProjectInsights";
@@ -91,10 +91,7 @@ export function ProjectOverviewPage({
     data: coreData,
     isPending: corePending,
     error: coreError,
-  } = useQuery({
-    queryKey: queryKeys.projectOverviewCore(projectId),
-    queryFn: () => fetchProjectOverviewCore(projectId),
-  });
+  } = useQuery(projectOverviewCoreQuery(projectId));
 
   // These load alongside the overview, and each shows when it is ready.
   const insightsQuery = useQuery({
@@ -202,6 +199,7 @@ export function ProjectOverviewPage({
         <section className="space-y-4">
           <SectionLabel>Section progress</SectionLabel>
           <SectionProgress
+            projectId={projectId}
             sections={data.sections}
             onSectionSelect={onSectionSelect}
           />
