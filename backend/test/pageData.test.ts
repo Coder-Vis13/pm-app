@@ -33,7 +33,7 @@ async function workspaceViewer(workspaceId: string): Promise<TestUser> {
   return member;
 }
 
-test("a Section's Task list takes 3 rounds of reads, the access check first", async (t) => {
+test("a Section's Task list takes at most 3 rounds of reads, the access check first", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
@@ -63,7 +63,7 @@ test("a Section's Task list takes 3 rounds of reads, the access check first", as
   assert.ok(rounds.length <= 3, JSON.stringify(rounds));
 });
 
-test("a Section's Task list takes 4 rounds for someone with access only through the Workspace", async (t) => {
+test("a Section's Task list takes at most 4 rounds for someone with access only through the Workspace", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();
@@ -118,7 +118,7 @@ test("the Workspace list reads owned Workspaces and memberships in one round", a
   assert.deepEqual(rounds, [WORKSPACE_ACCESS]);
 });
 
-test("the project overview takes 3 rounds of reads, the access check first", async (t) => {
+test("the project overview takes at most 3 rounds of reads, the access check first", async (t) => {
   const api = await startApi();
   t.after(api.close);
   const owner = await createRegisteredUser();

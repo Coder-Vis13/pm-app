@@ -1,14 +1,15 @@
 import { subscribe, unsubscribe } from "node:diagnostics_channel";
 
 interface FetchEvent {
-  request: { origin: string; path: string };
+  request: { origin: string; path: string; method: string };
 }
 
 /**
- * Runs `action` and returns its result with the database requests made
- * meanwhile, as rounds of table names (sorted). A new round starts when a
- * request is sent while none is in flight, so everything in one round finished
- * before the next began. Watches Node's `fetch`, so nothing is stubbed.
+ * Runs `action` and returns its result with the database reads (GET or HEAD)
+ * made meanwhile, as rounds of table names (sorted). A new round starts when a
+ * read is sent while none is in flight, so everything in one round finished
+ * before the next began. A chain of reads running beside a slower read
+ * therefore counts as one round. Watches Node's `fetch`, so nothing is stubbed.
  */
 export async function recordReadRounds<T>(action: () => Promise<T>): Promise<{ result: T; rounds: string[][] }> {
   const rounds: string[][] = [];
@@ -16,6 +17,7 @@ export async function recordReadRounds<T>(action: () => Promise<T>): Promise<{ r
 
   const onStart = (message: unknown) => {
     const { request } = message as FetchEvent;
+    if (request.method !== "GET" && request.method !== "HEAD") return;
     const url = new URL(request.path, request.origin);
     if (url.origin !== new URL(process.env.SUPABASE_URL!).origin) return;
     const table = url.pathname.match(/^\/rest\/v1\/(\w+)$/)?.[1];

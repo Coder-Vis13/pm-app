@@ -13,9 +13,8 @@ import {
 } from "./historyService";
 import { getDependenciesForTaskIds } from "./dependencyService";
 import {
-  loadProjectAnalyticsData,
   loadProjectAnalyticsSnapshot,
-  timePerformanceOperation,
+  loadProjectAnalyticsSnapshotUnchecked,
 } from "./projectAnalyticsDataService";
 import type { ProjectAnalyticsSnapshot } from "./projectAnalyticsDataService";
 import {
@@ -571,12 +570,10 @@ export async function getProjectOverviewCore(
   sectionProgress: ProjectSectionProgress;
   lastUpdatedAt: string;
 }> {
-  await timePerformanceOperation("overview.requireProjectAccess", () =>
-    requireProjectAccess(userId, projectId, "viewer")
-  );
+  await requireProjectAccess(userId, projectId, "viewer");
 
   const [snapshot, lastUpdatedAt] = await Promise.all([
-    loadProjectAnalyticsData(projectId, "overview"),
+    loadProjectAnalyticsSnapshotUnchecked(projectId, "overview"),
     fetchProjectLastUpdatedAt(projectId),
   ]);
 
