@@ -4,6 +4,7 @@ import { ToneDot } from "@/components/task/ToneBadges";
 import { assignedTo } from "@/lib/member-tasks";
 import { queryKeys } from "@/lib/query-keys";
 import { statusTone } from "@/lib/tones";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { EvidenceLoadNotice } from "./EvidenceLoadNotice";
 
 /**
@@ -19,6 +20,7 @@ export function InProgressTasks({
   memberId: string;
   onTaskSelect?: (taskId: string) => void;
 }) {
+  const prefetch = usePrefetch();
   const projectTasks = useQuery({
     queryKey: queryKeys.projectTasks(projectId),
     queryFn: () => getTasks(projectId),
@@ -67,6 +69,7 @@ export function InProgressTasks({
               <button
                 type="button"
                 onClick={() => onTaskSelect?.(task.id)}
+                {...prefetch({ type: "task", taskId: task.id })}
                 className="cursor-pointer rounded-sm text-left text-neutral-700 underline-offset-4 outline-none hover:text-neutral-900 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {task.title}

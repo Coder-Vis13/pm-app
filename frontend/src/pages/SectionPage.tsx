@@ -14,13 +14,8 @@ import {
 } from "@/components/ui/progress";
 import { Tabs } from "@/components/ui/tabs";
 
-import {
-  getSectionTaskSummary,
-  getSectionTasks,
-} from "@/api/task";
-
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
-import { queryKeys } from "@/lib/query-keys";
+import { sectionSummaryQuery, sectionTasksQuery } from "@/lib/page-queries";
 
 import type { StatusType } from "@/types/database";
 
@@ -80,24 +75,13 @@ export function SectionPage({
     data: summary = null,
     isPending: summaryPending,
     error: summaryQueryError,
-  } = useQuery({
-    queryKey: queryKeys.sectionSummary(projectId, sectionId),
-    queryFn: () => getSectionTaskSummary(projectId, sectionId),
-  });
+  } = useQuery(sectionSummaryQuery(projectId, sectionId));
 
   const {
     data: tasks = [],
     isPending: tasksPending,
     error: tasksQueryError,
-  } = useQuery({
-    queryKey: queryKeys.sectionTasks(projectId, sectionId, selectedTab),
-    queryFn: () =>
-      getSectionTasks(
-        projectId,
-        sectionId,
-        selectedTab === "all" ? undefined : selectedTab
-      ),
-  });
+  } = useQuery(sectionTasksQuery(projectId, sectionId, selectedTab));
 
   const summaryLoading = summaryPending;
   const loading = tasksPending;

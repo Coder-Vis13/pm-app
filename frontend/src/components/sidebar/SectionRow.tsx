@@ -1,4 +1,5 @@
 import { LayoutList, MoreHorizontal } from "lucide-react";
+import { usePrefetch } from "../../lib/use-prefetch";
 import type { Section } from "../../types/database";
 import type { OpenMenu } from "./types";
 import {
@@ -31,6 +32,7 @@ export function SectionRow({
   onRename,
   onDelete,
 }: SectionRowProps) {
+  const prefetch = usePrefetch();
   const isSelected = isNavSelected(selected, {
     type: "section",
     projectId,
@@ -51,6 +53,7 @@ export function SectionRow({
       <button
         type="button"
         onClick={onSelect}
+        {...prefetch({ type: "section", projectId, sectionId: section.id })}
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-9 pr-1 text-left text-sm transition-colors",
           isSelected

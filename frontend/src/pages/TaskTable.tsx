@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 
 import { queryKeys } from "@/lib/query-keys";
+import { usePrefetch } from "@/lib/use-prefetch";
 
 import type { MyTask, SectionTask } from "@/types/database";
 
@@ -91,6 +92,7 @@ export function TaskTable({
     })),
   });
 
+  const prefetch = usePrefetch();
   const { openTask, closeTask, dialogKey, dialogProps } =
     useTaskDetailDialog();
 
@@ -119,6 +121,7 @@ export function TaskTable({
             <button
               type="button"
               onClick={() => openTask(row.original.id)}
+              {...prefetch({ type: "task", taskId: row.original.id })}
               className="min-w-0 truncate text-left text-sm font-medium text-foreground transition-colors hover:text-neutral-600"
             >
               {row.original.title}
@@ -258,7 +261,7 @@ export function TaskTable({
     );
 
     return columns;
-  }, [expandedTaskIds, toggleSubtasks, showProjectContext, openTask]);
+  }, [expandedTaskIds, toggleSubtasks, showProjectContext, openTask, prefetch]);
 
   // The lint rule warns that React Compiler will skip memoizing this
   // component, because useReactTable returns functions that read changing

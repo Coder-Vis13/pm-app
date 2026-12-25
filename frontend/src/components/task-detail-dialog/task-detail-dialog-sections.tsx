@@ -42,6 +42,7 @@ import {
 } from "./task-detail-dialog-utils";
 
 import { StatusBadge } from "@/components/task/ToneBadges";
+import { usePrefetch } from "@/lib/use-prefetch";
 
 const DEPENDENCY_TYPE_LABELS = {
   blocked_by: "Blocked by",
@@ -120,6 +121,8 @@ export function TaskDetailDialogSections({
   activityOpen,
   setActivityOpen,
 }: TaskDetailDialogSectionsProps) {
+  const prefetch = usePrefetch();
+
   return (
     <>
     {/* Subtasks */}
@@ -164,6 +167,7 @@ export function TaskDetailDialogSections({
                     setParentTaskId(task.id);
                     setCurrentTaskId(subtask.id);
                   }}
+                  {...prefetch({ type: "task", taskId: subtask.id })}
                   className="truncate text-left text-sm font-medium hover:text-neutral-600"
                 >
                   {subtask.title}

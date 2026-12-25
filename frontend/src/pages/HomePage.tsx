@@ -15,6 +15,7 @@ import { getHomeProjectOverviews } from "@/api/metrics";
 import { getMyTasks } from "@/api/task";
 import { invalidateAfterTaskChange } from "@/lib/invalidate-after-task-change";
 import { queryKeys } from "@/lib/query-keys";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { EMPTY_ARRAY } from "@/lib/utils";
 
 import type { ProjectOverview, WorkspaceWithRole } from "@/types/database";
@@ -43,6 +44,7 @@ export function HomePage({
   onMyTasksSelect,
 }: HomePageProps) {
   const queryClient = useQueryClient();
+  const prefetch = usePrefetch();
   const { selectedTaskId, openTask, dialogKey, dialogProps } =
     useTaskDetailDialog();
 
@@ -242,6 +244,7 @@ export function HomePage({
                     key={project.id}
                     type="button"
                     onClick={() => onProjectSelect(project.id)}
+                    {...prefetch({ type: "project", projectId: project.id })}
                     className="block w-full border-b border-neutral-100 px-5 py-5 text-left transition-colors last:border-b-0 hover:bg-neutral-50/60"
                   >
                     <div className="flex items-start justify-between gap-5">
@@ -363,6 +366,7 @@ export function HomePage({
   key={task.id}
   type="button"
   onClick={() => openTask(task.id)}
+  {...prefetch({ type: "task", taskId: task.id })}
   className="flex w-full items-center gap-4 border-b border-neutral-100 px-5 py-4 text-left transition-colors last:border-b-0 hover:bg-neutral-50/60"
 >
                   <div className="min-w-0 flex-1">

@@ -4,6 +4,7 @@ import type { InsightCardViewModel } from "@/data/project-overview/formatters";
 import type { BaselineComparison } from "@/lib/insight-comparison";
 import { InsightIconTile } from "@/components/insights/InsightIconTile";
 import { StatusBadge } from "@/components/task/ToneBadges";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { cn } from "@/lib/utils";
 import { EvidenceDisclosure } from "./EvidenceDisclosure";
 import { StatusTimelineStrip } from "./StatusTimelineStrip";
@@ -38,6 +39,7 @@ export function InsightCard({
   onTaskSelect,
 }: InsightCardProps) {
   const titleId = useId();
+  const prefetch = usePrefetch();
   const { taskId, evidenceSource: source } = card;
 
   return (
@@ -87,6 +89,7 @@ export function InsightCard({
               <button
                 type="button"
                 onClick={() => onTaskSelect?.(taskId)}
+                {...prefetch({ type: "task", taskId })}
                 className="text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
               >
                 {card.title}
