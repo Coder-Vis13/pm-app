@@ -13,6 +13,10 @@ import { useSidebarMode } from "./useSidebarMode";
 
 const home: Screen = { type: "home" };
 
+// A delete can finish after Back or Forward has left the screen it started on,
+// so ask the browser rather than the render that started it.
+const screenNow = () => screenAt(window.location.pathname);
+
 export function useSidebarState() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -124,24 +128,24 @@ export function useSidebarState() {
       next.delete(projectId);
       return next;
     });
-    const open = screenAt(pathname);
+    const open = screenNow();
     if ("projectId" in open && open.projectId === projectId) {
       selectNav(home, { replace: true });
     }
     setOpenMenu(null);
     closeDialog();
-  }, [pathname, selectNav, closeDialog]);
+  }, [selectNav, closeDialog]);
 
   const handleSectionDeleted = useCallback(
     (projectId: string, sectionId: string) => {
-      const open = screenAt(pathname);
+      const open = screenNow();
       if (open.type === "section" && open.sectionId === sectionId) {
         selectNav({ type: "project", projectId }, { replace: true });
       }
       setOpenMenu(null);
       closeDialog();
     },
-    [pathname, selectNav, closeDialog]
+    [selectNav, closeDialog]
   );
 
   return {
