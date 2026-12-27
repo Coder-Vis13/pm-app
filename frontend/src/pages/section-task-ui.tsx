@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  ArrowUpDown,
   Calendar,
   ChevronDown,
   ChevronRight,
@@ -261,12 +262,13 @@ export function EmptyTasksState({ tabLabel }: { tabLabel: string }) {
 
 export function SortIcon({ direction }: { direction: false | "asc" | "desc" }) {
   if (direction === "asc") {
-    return <ArrowUp className="size-3 opacity-60" strokeWidth={1.75} />;
+    return <ArrowUp className="size-3.5 text-foreground" strokeWidth={2} />;
   }
 
   if (direction === "desc") {
-    return <ArrowDown className="size-3 opacity-60" strokeWidth={1.75} />;
+    return <ArrowDown className="size-3.5 text-foreground" strokeWidth={2} />;
   }
 
-  return null;
+  // Shown before any click, so it's clear the column can be sorted.
+  return <ArrowUpDown className="size-3.5 opacity-60" strokeWidth={1.75} />;
 }
